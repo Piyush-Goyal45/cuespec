@@ -274,4 +274,4 @@ Used for local testing on a real project; shared here as a method plus working t
 
 ## License
 
-[MIT](LICENSE). Built by Piyush Goyal with AI-assisted coding (Claude Code).
+[MIT](LICENSE). Built by Piyush Goyal.
