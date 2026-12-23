@@ -112,9 +112,10 @@ Read [01 — The method](docs/01-method.md), then the topic you need:
 
 ## Quick start
 
-**Try it in your browser:** the hosted playground (<playground link>) opens the Forkful example. Drag, edit, add
-and save steps freely: your changes live only in your browser tab, nobody else sees them, and a reload starts
-fresh.
+**Try it in your browser:** the [CueSpec Canvas playground](https://cuespec.vercel.app) opens the Forkful example.
+Drag, edit, add and save steps freely: your changes live only in your browser tab, nobody else sees them, and a
+reload starts fresh. The [Forkful website](https://cuespec-forkful.vercel.app) those flows describe is live too:
+use **Act as** to play the customer, the restaurant, the admin and the courier.
 
 **Run it locally:**
 
