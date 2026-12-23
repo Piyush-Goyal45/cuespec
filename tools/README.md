@@ -15,7 +15,8 @@ repo (or the file named by `CUESPEC_CONFIG`); see [`config.mjs`](config.mjs) for
 | `demo/` | `build-demo.mjs`: builds the static playground (`npm run build:demo [-- --data <dir>]`); edits stay in the visitor's tab | [canvas](../docs/canvas.md) |
 
 Run the tools **from your repo root** (where `cuespec.config.mjs` lives) or set `CUESPEC_CONFIG=<path>`.
-Runtime needs beyond Node: the co-run engine calls `npx playwright`, `flutter` and `adb`.
+Runtime needs beyond Node: the co-run engine calls your project's own Playwright (never a downloaded one),
+`flutter` and `adb`.
 
 ## Environment settings
 

@@ -302,6 +302,6 @@ const roots = new Map();
 for (const { t } of blocked.filter((x) => why.has(x.t.key))) roots.set(root(t.key), [...(roots.get(root(t.key)) ?? []), nameOf(t)]);
 for (const [gate, ids] of roots) say(`  ${gate} failed, so ${ids.length} below it didn't run: ${[...new Set(ids)].join(', ')}`);
 if (pace) say(`\n${pace}`);
-if (existsSync(report)) say(`Report: npx playwright show-report "${report}"`);
+if (existsSync(report)) say(`Report: npx --no-install playwright show-report "${report}"`);
 if (broken.length) say(`Playwright reported errors outside the tests. Read: ${broken.join(', ')}`);
 process.exit(failed || blocked.length || broken.length ? 1 : 0);

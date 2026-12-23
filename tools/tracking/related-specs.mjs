@@ -134,7 +134,7 @@ const result = {
     // WHOLE files, never `--grep <id>`: a test can rely on state an earlier test in the same file built (a
     // notification check that only reads the bell, after an earlier test in the file placed the bid) without the
     // file being marked serial. Measured: a grep-only run of such a test went red because its setup never ran.
-    web: [...web].map(([file, ids]) => `npx playwright test ${file}   # affected: ${[...ids].join(', ')}`),
+    web: [...web].map(([file, ids]) => `npx --no-install playwright test ${file}   # affected: ${[...ids].join(', ')}`),
     crossDevice: [...cross].map((orch) => `node ${ENGINE.replace(/\\/g, '/')} ${orch}`),
   },
 };

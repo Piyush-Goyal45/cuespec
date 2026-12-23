@@ -36,7 +36,8 @@ when only they can answer.
 ## Stage 1: check the tools
 
 Run read-only checks and report in one short table: `node --version` (needs 20.19+ or 22.12+), `git --version`,
-`npx playwright --version` in the project's test folder if one exists. If the product has a phone app:
+`npm ls @playwright/test` in the project's test folder if one exists (not `npx playwright`, which can download or
+reuse a different version). If the product has a phone app:
 `flutter --version` and `adb devices`. Also look for an existing E2E setup (`playwright.config.*`, an `e2e/`
 folder, `integration_test/`) and say what you found; existing tests are kept, never replaced.
 

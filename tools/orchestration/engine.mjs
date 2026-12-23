@@ -129,6 +129,7 @@ const APP_ID = CFG.mobile.appId;
 import { createBaton } from './baton.mjs';
 import { buildIndex } from './index-runs.mjs';
 import { appendRun } from '../run-ledger/ledger.mjs';
+import { playwrightCli } from '../run/suite.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -412,6 +413,9 @@ async function main() {
   const orchPath = process.argv[2];
   if (!orchPath) throw new Error('usage: node tools/orchestration/engine.mjs <path-to.orch.mjs>');
   const recipe = await loadRecipe(orchPath);
+  // The project's own Playwright, found before anything starts. Not `npx`: without a local install it downloads
+  // another version, or runs one left from an earlier download, and that finds no tests.
+  const webCli = recipe.web ? playwrightCli(TOOL_DIR) : null;
   // A recipe may pin E2E_* settings for ITS run (`env: { E2E_LC_CASE: 'agree' }`) — one script pair run as
   // several flow versions, each version its own .orch.mjs. They reach the web half (process env) and the
   // mobile half (--dart-define) exactly like an E2E_* var set on the command line; the recipe wins.
@@ -491,12 +495,13 @@ async function main() {
     // is shared by workerIndex 0 across every Playwright process; a concurrent web suite (run directly via
     // `npx playwright`, not this engine) reuses that same dir and deletes our trace zip mid-write → a
     // spurious `ENOENT ...\.playwright-artifacts-0\*.zip` that fails the web half though its assertions passed.
-    const args = ['playwright', 'test', recipe.web, ...headed, '--reporter=list',
+    const args = [webCli, 'test', recipe.web, ...headed, '--reporter=list',
       '--output', resolve(outDir, 'pw-artifacts')];
     runners.push({
       side: 'web',
       file: recipe.web,
-      ...run('web', 'npx', args, {
+      ...run('web', process.execPath, args, {
+        shell: false, // a real program path, which may hold spaces
         cwd: TOOL_DIR,
         env: { ...process.env, BATON_URL: webBatonUrl, BATON_DEADLINE_MS: deadlineMs, PW_TEST_HTML_REPORT_OPEN: 'never' },
       }, resolve(outDir, 'web', 'run.log')),

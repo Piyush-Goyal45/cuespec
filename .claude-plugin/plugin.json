@@ -2,7 +2,7 @@
   "name": "cuespec",
   "displayName": "CueSpec",
   "version": "0.1.0",
-  "description": "Flow-first end-to-end QA with AI agents, nothing seeded and every check through the real UI: draft product flows for human review on a canvas, turn approved flows into Playwright + Flutter tests, run web and phone halves as one test, and predict which flows a code change breaks.",
+  "description": "Plan, write and run end-to-end tests with Claude. Map your product's flows on a visual canvas, approve them, then get Playwright (web) and Flutter (phone) tests that check every feature through the real screens. When your code changes, see which flows it probably broke.",
   "author": { "name": "Piyush Goyal" },
   "homepage": "https://github.com/Piyush-Goyal45/cuespec",
   "repository": "https://github.com/Piyush-Goyal45/cuespec",

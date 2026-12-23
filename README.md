@@ -185,6 +185,61 @@ npm run build:demo -- --data path/to/data   # or your own flows
 `packages/web/dist` is a plain static site: deploy it to any static host. On Vercel, import the repo and the
 included [`vercel.json`](vercel.json) does the rest. Only publish flows you are allowed to share.
 
+## Example requests
+
+After installing the plugin, type or say:
+
+1. `/cuespec:start`: set up testing for my project.
+2. *"Draft the checkout flow so I can review it on the canvas."*
+3. *"What did my last commit break?"*
+
+## What CueSpec runs, downloads and stores
+
+CueSpec has no hooks, no background service and no tracking. Everything below happens on your computer, when you or
+Claude start it.
+
+**It runs:**
+
+- **The canvas**, a small server that only your computer can reach (`127.0.0.1:7790`). It reads and writes the flow
+  files in the folder you give it.
+- **Your tests**, with your project's own Playwright and Flutter, against the address you give it. Tests create real
+  records there, so point them at a test environment.
+- **Phone tests** through `adb`: it installs your app on the connected phone, grants it the permissions listed in
+  `cuespec.config.mjs`, forwards ports, takes screenshots and keeps the screen on while it's plugged in (that phone
+  setting stays on afterwards).
+- **Git**, only to read history: change tracking compares commits and the run log notes the current one.
+- **The list of running programs**, read by the run log to note which copy of your app was tested. It saves only the
+  folders of the app servers it finds.
+- **On Windows, a small PowerShell helper** during parallel runs. It asks Windows to keep the test programs at full
+  speed, needs no administrator rights and ends with the run. `run.fullSpeed: false` turns it off
+  ([why it exists](docs/11-slow-runs.md)).
+
+**It downloads** its own packages from the public npm registry, and the canvas page loads the Inter font from Google
+Fonts.
+
+**It sends** nothing to the author or to any analytics service. As in every Claude Code session, Claude processes
+what the agents read.
+
+**It stores** plain files in your project, kept until you delete them:
+
+| Where | What |
+| --- | --- |
+| `e2e/data/`, `e2e/docs/`, `CLAUDE.md` files | your flows, rules and decisions |
+| `e2e/run-ledger/` | one line per test run |
+| `e2e/results/` | reports, screenshots and recordings of the last runs |
+| `e2e/tracking-out/` | change-tracking summaries of your code changes, and the predictions |
+| `e2e/.store/` | logins of the test accounts. Use made-up accounts only; setup adds this folder to `.gitignore` |
+| `.cuespec-cache/` | how many tests this computer can run at once |
+
+To remove the plugin: `/plugin uninstall cuespec@cuespec`.
+
+## Help
+
+- **The canvas doesn't open:** port 7790 may be taken; add `--port <number>` to the `serve` command.
+- **"Playwright isn't installed":** run `npm install` in your test folder.
+- **Runs are suddenly slow:** see [Slow runs](docs/11-slow-runs.md).
+- **Anything else:** [open an issue](https://github.com/Piyush-Goyal45/cuespec/issues).
+
 ## Repository map
 
 ```

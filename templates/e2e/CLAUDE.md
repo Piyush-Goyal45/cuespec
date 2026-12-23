@@ -631,8 +631,9 @@ delivery address), "low value" (a required field is neither deep nor edge).
 
 - **Stack under test:** `<how to start the database, server, web app, mail catcher, stubs; ports>`. Check every
   port is listening before a run.
-- **Web, one file:** `cd e2e && E2E_BASE_URL=<url> npx playwright test <file>`, one test at a time. UI mode for
-  watching or debugging: `npx playwright test --ui`. `E2E_SETUP=ui` or `=api` overrides the setup mode for one
+- **Web, one file:** `cd e2e && E2E_BASE_URL=<url> npx --no-install playwright test <file>`, one test at a time. UI
+  mode for watching or debugging: `npx --no-install playwright test --ui`. Run both inside `e2e/`: elsewhere there is no
+  local Playwright, and `npx` would run another version that finds no tests. `E2E_SETUP=ui` or `=api` overrides the setup mode for one
   run (§4); schedule a full-UI run nightly or before a release.
 - **Web, many tests at once:** from the repo root, `E2E_BASE_URL=<url> node <cuespec>/tools/run/run.mjs [ids or
   folders]` (no address needed when `run.server` is set in `cuespec.config.mjs`). It reads the canvas and prints **what runs right away and what each gate unlocks**. Nothing has run at that point.

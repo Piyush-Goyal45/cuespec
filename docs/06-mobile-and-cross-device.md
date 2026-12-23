@@ -133,7 +133,7 @@ Write these into your mirror contract. Each one was paid for:
 
 ## Running one half alone
 
-- Web: `npx playwright test <spec> --headed` (the baton calls are no-ops).
+- Web: `npx --no-install playwright test <spec> --headed` (the baton calls are no-ops).
 - Phone: `flutter test integration_test/.../x.mobile.dart -d <device> --dart-define=E2E_BASE_URL=...`
 
 Alone, a half won't interleave with its partner. Use this to iterate on one side's steps; use the engine for the

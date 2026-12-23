@@ -43,7 +43,8 @@ may be coded. If a node is still flagged, stop and say so.
    coordinated through the baton (`${CLAUDE_PLUGIN_ROOT}/harness/`).
 6. **Independent review.** Spawn the `test-reviewer` agent with the spec paths and the flow section. Fix what it
    proves.
-7. **Live run**, file by file first, against the real stack (`npx playwright test <file>`, or
+7. **Live run**, file by file first, against the real stack (`npx --no-install playwright test <file>` in the test
+   folder, so only the project's own Playwright runs; or
    `node ${CLAUDE_PLUGIN_ROOT}/tools/orchestration/engine.mjs <recipe>` with a phone attached). Use the
    `triage-red` skill for every red.
 8. **Link.** Set each node's `specRef` (comma-separated ids) and `status: "coded"`. On the step before a producing
