@@ -2,6 +2,8 @@
 
 **Draw the flow. Approve it. Prove it.**
 
+**Try it live:** [CueSpec Canvas](https://cuespec.vercel.app) · [Forkful demo website](https://cuespec-forkful.vercel.app)
+
 CueSpec is a method and a toolkit for **complete end-to-end QA with AI coding agents**, for web and phone apps.
 
 **Every test checks its feature through the real UI, and nothing is ever seeded.** Many end-to-end suites write
@@ -269,8 +271,7 @@ Used for local testing on a real project; shared here as a method plus working t
 - The canvas does not yet colour nodes green/red from test results (the data for it, `specRef` + the ledger,
   is in place).
 - Cross-section lines on the canvas can clip a card ([why](docs/EDGE_ROUTING.md)).
-- `npm audit` reports advisories in some dependency versions (Vite, Zod, @fastify/static) whose fixes need
-  major-version upgrades. The canvas runs on `localhost` only by default.
+- The canvas runs on `localhost` only by default.
 
 ## License
 
