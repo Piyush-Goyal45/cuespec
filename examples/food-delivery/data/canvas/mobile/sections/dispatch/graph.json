@@ -1,0 +1,195 @@
+{
+  "id": "dispatch",
+  "title": "Dispatch",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "dp-start",
+      "type": "workflow-start",
+      "workflowTitle": "ACCEPT DELIVERY",
+      "version": "1",
+      "feature": "offers",
+      "requires": [
+        "store-courier"
+      ]
+    },
+    {
+      "id": "p-ready",
+      "type": "precondition",
+      "describes": "Input: an order marked Ready for pickup on the WEB canvas (Order Handling -> MARK READY), rebuilt through the web UI by the web half of this test."
+    },
+    {
+      "id": "dp-online",
+      "type": "action",
+      "feature": "offers",
+      "action": "The courier opens the app and switches 'Go online'.",
+      "expectedByRole": {
+        "courier": "The status bar says 'Online — waiting for offers'."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-DP-001"
+    },
+    {
+      "id": "dp-offer",
+      "type": "action",
+      "feature": "offers",
+      "action": "A delivery offer arrives for the ready order.",
+      "expectedByRole": {
+        "courier": "The offer card shows the restaurant name, the distance and the payout $6.25 exactly, with a 60-second countdown."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-DP-001"
+    },
+    {
+      "id": "dp-accept",
+      "type": "action",
+      "feature": "offers",
+      "action": "The courier accepts the offer.",
+      "expectedByRole": {
+        "courier": "The app shows the route to the restaurant and the order number.",
+        "customer": "My orders shows 'Courier on the way to the restaurant' with the courier's first name.",
+        "restaurant": "The Ready order shows the assigned courier.",
+        "courier-other": "The offer disappears from its screen (anchored: its 'Online' bar is shown first)."
+      },
+      "kind": "golden",
+      "notes": "courier-other's half is NOT asserted yet: it needs a second phone, which the harness does not drive (harness constraint H-2).",
+      "status": "coded",
+      "specRef": "E2E-DP-001"
+    },
+    {
+      "id": "dp-decline",
+      "type": "action",
+      "feature": "offers",
+      "action": "The courier declines the offer.",
+      "expectedByRole": {
+        "courier": "The offer closes; the courier stays online.",
+        "courier-other": "Gets the same offer next.",
+        "customer": "Still sees 'Ready — finding a courier'."
+      },
+      "kind": "variant",
+      "variantOf": "dp-accept",
+      "status": "coded",
+      "specRef": "E2E-DP-002"
+    },
+    {
+      "id": "dp-timeout",
+      "type": "action",
+      "feature": "offers",
+      "action": "The courier lets the 60-second countdown run out.",
+      "expectedByRole": {
+        "courier": "The offer closes with 'Missed offer'; the courier stays online.",
+        "courier-other": "Gets the offer next."
+      },
+      "kind": "variant",
+      "variantOf": "dp-accept",
+      "status": "coded",
+      "specRef": "E2E-DP-003",
+      "hidden": true
+    },
+    {
+      "id": "dp-end",
+      "type": "workflow-end",
+      "workflowTitle": "ACCEPT DELIVERY",
+      "version": "1.1",
+      "feature": "offers",
+      "produces": [
+        "assigned-order"
+      ],
+      "producesDefault": [
+        "assigned-order"
+      ]
+    },
+    {
+      "id": "dp-end-dec",
+      "type": "workflow-end",
+      "workflowTitle": "ACCEPT DELIVERY",
+      "version": "1.2",
+      "feature": "offers",
+      "produces": [
+        "re-offered-order"
+      ]
+    },
+    {
+      "id": "dp-end-to",
+      "type": "workflow-end",
+      "workflowTitle": "ACCEPT DELIVERY",
+      "version": "1.3",
+      "feature": "offers",
+      "hidden": true
+    },
+    {
+      "id": "c-two-couriers",
+      "type": "comment",
+      "text": "! Offer scoping is proven on BOTH sides: the courier who gets it sees it, and the courier who should not does NOT.",
+      "flavor": "feature",
+      "feature": "offers"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-p-ready-dp-start",
+      "source": "p-ready",
+      "target": "dp-start",
+      "kind": "reference"
+    },
+    {
+      "id": "e2-dp-start-dp-online",
+      "source": "dp-start",
+      "target": "dp-online",
+      "kind": "flow"
+    },
+    {
+      "id": "e3-dp-online-dp-offer",
+      "source": "dp-online",
+      "target": "dp-offer",
+      "kind": "flow"
+    },
+    {
+      "id": "e4-dp-offer-dp-accept",
+      "source": "dp-offer",
+      "target": "dp-accept",
+      "kind": "flow",
+      "label": "accept"
+    },
+    {
+      "id": "e5-dp-offer-dp-decline",
+      "source": "dp-offer",
+      "target": "dp-decline",
+      "kind": "flow",
+      "label": "decline"
+    },
+    {
+      "id": "e6-dp-offer-dp-timeout",
+      "source": "dp-offer",
+      "target": "dp-timeout",
+      "kind": "flow",
+      "label": "time out"
+    },
+    {
+      "id": "e7-dp-accept-dp-end",
+      "source": "dp-accept",
+      "target": "dp-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e8-dp-decline-dp-end-dec",
+      "source": "dp-decline",
+      "target": "dp-end-dec",
+      "kind": "flow"
+    },
+    {
+      "id": "e9-dp-timeout-dp-end-to",
+      "source": "dp-timeout",
+      "target": "dp-end-to",
+      "kind": "flow"
+    },
+    {
+      "id": "e10-c-two-couriers-dp-accept",
+      "source": "c-two-couriers",
+      "target": "dp-accept",
+      "kind": "comment"
+    }
+  ]
+}

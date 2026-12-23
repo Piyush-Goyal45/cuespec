@@ -1,0 +1,511 @@
+{
+  "id": "accounts",
+  "title": "Accounts & Onboarding",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "su-start",
+      "type": "workflow-start",
+      "workflowTitle": "CUSTOMER SIGN UP",
+      "version": "1",
+      "feature": "customer-signup"
+    },
+    {
+      "id": "su-open",
+      "type": "action",
+      "feature": "customer-signup",
+      "action": "A visitor opens Forkful's home page and clicks 'Sign up'.",
+      "expectedByRole": {
+        "visitor": "The sign-up form opens with name, email, phone and password, and a link to the current Terms."
+      },
+      "notes": "Reach step (navigation canary for sign-up): home -> Sign up button. Not a case on its own.",
+      "status": "coded"
+    },
+    {
+      "id": "su-fill",
+      "type": "looper",
+      "feature": "customer-signup",
+      "action": "The visitor fills the sign-up form and submits it (one test per sheet row).",
+      "expectedByRole": {
+        "visitor": "Golden row: the form is accepted and a 'Check your email' screen appears. Every other row: the form is refused IN PLACE with the row's message next to the field, everything typed is kept, and no account is created."
+      },
+      "sheetRef": "sheets/customer-signup.csv",
+      "notes": "Coverage = what a QA would try (business list) UNION every rule the sign-up validator enforces (code list). Diffed both ways before coding.",
+      "status": "coded",
+      "specRef": "E2E-01-001,E2E-01-002,E2E-01-003,E2E-01-004,E2E-01-005,E2E-01-006,E2E-01-007,E2E-01-008"
+    },
+    {
+      "id": "su-verify",
+      "type": "action",
+      "feature": "customer-signup",
+      "action": "The visitor opens the verification email and clicks 'Verify my email'.",
+      "expectedByRole": {
+        "visitor": "They land on the home page signed in, with their first name in the header. A second email ('Welcome to Forkful') arrives.",
+        "admin": "The new customer appears in Customers with status Verified."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-01-009"
+    },
+    {
+      "id": "su-end",
+      "type": "workflow-end",
+      "workflowTitle": "CUSTOMER SIGN UP",
+      "version": "1",
+      "feature": "customer-signup",
+      "produces": [
+        "verified-customer"
+      ],
+      "producesDefault": [
+        "verified-customer"
+      ]
+    },
+    {
+      "id": "su2-start",
+      "type": "workflow-start",
+      "workflowTitle": "CUSTOMER SIGN UP",
+      "version": "2",
+      "feature": "customer-signup",
+      "requires": [
+        "verified-customer"
+      ]
+    },
+    {
+      "id": "su2-dup",
+      "type": "action",
+      "feature": "customer-signup",
+      "action": "A second visitor signs up with an email that already has a Forkful account.",
+      "expectedByRole": {
+        "visitor": "A banner at the top of the form says 'An account with this email already exists. Sign in instead?'; the form keeps everything typed; no second account and no email is sent.",
+        "customer": "The existing account is untouched and receives no email."
+      },
+      "kind": "variant",
+      "variantOf": "su-fill",
+      "negative": true,
+      "notes": "A server refusal after submit (a banner, needs an existing account) is its own workflow, not a looper row.",
+      "status": "refined",
+      "specRef": "E2E-02-001"
+    },
+    {
+      "id": "su2-end",
+      "type": "workflow-end",
+      "workflowTitle": "CUSTOMER SIGN UP",
+      "version": "2",
+      "feature": "customer-signup"
+    },
+    {
+      "id": "ra-start",
+      "type": "workflow-start",
+      "workflowTitle": "RESTAURANT APPLY",
+      "version": "1",
+      "feature": "restaurant-apply"
+    },
+    {
+      "id": "ra-open",
+      "type": "action",
+      "feature": "restaurant-apply",
+      "action": "A restaurant owner opens 'Partner with us' and starts an application.",
+      "expectedByRole": {
+        "restaurant": "A five-step application opens: business, address, food licence, bank details, review."
+      },
+      "notes": "Reach step.",
+      "status": "coded"
+    },
+    {
+      "id": "ra-fill",
+      "type": "looper",
+      "feature": "restaurant-apply",
+      "action": "The owner fills the application and submits it (one test per sheet row).",
+      "expectedByRole": {
+        "restaurant": "Golden row: the application is submitted. Every other row: refused in place on the step that carries the problem, with the row's message, nothing lost."
+      },
+      "sheetRef": "sheets/restaurant-apply.csv",
+      "status": "refined",
+      "specRef": "E2E-03-001,E2E-03-002,E2E-03-003,E2E-03-004,E2E-03-005,E2E-03-006,E2E-03-007,E2E-03-008,E2E-03-009",
+      "review": "CHANGED sheet rows to single-fault: \"zip-state-mismatch\" now swaps only the ZIP (90210 with the baseline state IL → \"That ZIP code isn't in Illinois\"), and \"opening-hours-reversed\" swaps only the closing time (09:00). Each row used to change two fields at once."
+    },
+    {
+      "id": "ra-auto",
+      "type": "action",
+      "feature": "restaurant-apply",
+      "action": "The food licence number checks out against the licence registry.",
+      "expectedByRole": {
+        "restaurant": "The application is approved straight away: 'You're live! Add your menu.' The Menu area unlocks.",
+        "admin": "The restaurant appears as Approved (auto), with no item in the review queue."
+      },
+      "kind": "golden",
+      "status": "refined",
+      "specRef": "E2E-03-010"
+    },
+    {
+      "id": "ra-manual",
+      "type": "action",
+      "feature": "restaurant-apply",
+      "action": "The licence number is flagged by the registry (expired or not found).",
+      "expectedByRole": {
+        "restaurant": "Status 'Under review — we'll email you within 2 working days'. The Menu area stays locked.",
+        "admin": "The application appears in the review queue with the registry's reason shown."
+      },
+      "kind": "variant",
+      "variantOf": "ra-auto",
+      "status": "refined",
+      "specRef": "E2E-03-011"
+    },
+    {
+      "id": "ra-down",
+      "type": "action",
+      "feature": "restaurant-apply",
+      "action": "The licence registry is unreachable when the owner submits.",
+      "expectedByRole": {
+        "restaurant": "Refused in place: 'We couldn't check your licence right now. Please try again in a few minutes.' The application is kept as a draft — nothing typed is lost — and no raw error is shown.",
+        "admin": "Nothing appears in the review queue."
+      },
+      "kind": "variant",
+      "variantOf": "ra-auto",
+      "negative": true,
+      "notes": "An outside service failing is a business negative: the owner really meets it.",
+      "status": "refined",
+      "specRef": "E2E-03-012",
+      "hidden": true
+    },
+    {
+      "id": "ra-end-auto",
+      "type": "workflow-end",
+      "workflowTitle": "RESTAURANT APPLY",
+      "version": "1.1",
+      "feature": "restaurant-apply",
+      "produces": [
+        "approved-restaurant"
+      ],
+      "producesDefault": [
+        "approved-restaurant"
+      ]
+    },
+    {
+      "id": "ra-end-manual",
+      "type": "workflow-end",
+      "workflowTitle": "RESTAURANT APPLY",
+      "version": "1.2",
+      "feature": "restaurant-apply",
+      "produces": [
+        "restaurant-in-review"
+      ]
+    },
+    {
+      "id": "ra-end-down",
+      "type": "workflow-end",
+      "workflowTitle": "RESTAURANT APPLY",
+      "version": "1.3",
+      "feature": "restaurant-apply",
+      "hidden": true
+    },
+    {
+      "id": "c-both-branches",
+      "type": "comment",
+      "text": "! Both branches of the licence check are built and tested: auto-approve AND manual review. A comment that only mentions the other branch is a to-do, not coverage.",
+      "flavor": "feature",
+      "feature": "restaurant-apply"
+    },
+    {
+      "id": "cr-admin",
+      "type": "credential",
+      "key": "platformAdmin",
+      "produces": [
+        "admin-login"
+      ],
+      "describes": "The first platform admin. PROVIDED by the environment (there is no sign-up for it); the password comes from an env variable, never from this file.",
+      "label": "Platform admin (provided)",
+      "feature": "admin-review"
+    },
+    {
+      "id": "ar-start",
+      "type": "workflow-start",
+      "workflowTitle": "ADMIN REVIEW",
+      "version": "1",
+      "feature": "admin-review",
+      "requires": [
+        "restaurant-in-review",
+        "admin-login",
+        "store-restaurant"
+      ]
+    },
+    {
+      "id": "ar-open",
+      "type": "action",
+      "feature": "admin-review",
+      "action": "The admin opens Partners -> Review queue, searches the restaurant by name and opens it.",
+      "expectedByRole": {
+        "admin": "The application opens with the registry's reason, the documents and Approve / Reject buttons."
+      },
+      "notes": "Reach step: the queue, the search and the row click are part of what is tested.",
+      "status": "coded"
+    },
+    {
+      "id": "ar-approve",
+      "type": "action",
+      "feature": "admin-review",
+      "action": "The admin approves the restaurant.",
+      "expectedByRole": {
+        "admin": "The restaurant leaves the review queue and shows as Approved under All partners.",
+        "restaurant": "An email and an in-app notice say 'Your restaurant is approved'. The Menu area unlocks.",
+        "restaurant-other": "Sees nothing — no notice, no change."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-04-001"
+    },
+    {
+      "id": "ar-reject",
+      "type": "action",
+      "feature": "admin-review",
+      "action": "The admin rejects the restaurant with a reason.",
+      "expectedByRole": {
+        "admin": "The restaurant leaves the queue and shows as Rejected, with the reason, under All partners.",
+        "restaurant": "Email + in-app notice carry the reason word for word. The Menu area stays locked and the application can be edited and resubmitted."
+      },
+      "kind": "variant",
+      "variantOf": "ar-approve",
+      "status": "coded",
+      "specRef": "E2E-04-002"
+    },
+    {
+      "id": "ar-noreason",
+      "type": "action",
+      "feature": "admin-review",
+      "action": "The admin tries to reject without a reason.",
+      "expectedByRole": {
+        "admin": "Refused in place: 'Tell the restaurant why.' The application stays in the queue."
+      },
+      "kind": "variant",
+      "variantOf": "ar-reject",
+      "negative": true,
+      "status": "coded",
+      "specRef": "E2E-04-003",
+      "hidden": true
+    },
+    {
+      "id": "ar-end-ok",
+      "type": "workflow-end",
+      "workflowTitle": "ADMIN REVIEW",
+      "version": "1.1",
+      "feature": "admin-review",
+      "produces": [
+        "approved-restaurant"
+      ]
+    },
+    {
+      "id": "ar-end-no",
+      "type": "workflow-end",
+      "workflowTitle": "ADMIN REVIEW",
+      "version": "1.2",
+      "feature": "admin-review",
+      "produces": [
+        "rejected-restaurant"
+      ]
+    },
+    {
+      "id": "ar-end-noreason",
+      "type": "workflow-end",
+      "workflowTitle": "ADMIN REVIEW",
+      "version": "1.3",
+      "feature": "admin-review",
+      "hidden": true
+    },
+    {
+      "id": "p-review",
+      "type": "precondition",
+      "describes": "Input: a restaurant application held for manual review (handle restaurant-in-review), reached by re-running RESTAURANT APPLY v1.2 through the UI — never seeded."
+    },
+    {
+      "id": "ar2-start",
+      "type": "workflow-start",
+      "workflowTitle": "RESUBMIT APPLICATION",
+      "version": "1",
+      "feature": "admin-review",
+      "requires": [
+        "rejected-restaurant"
+      ]
+    },
+    {
+      "id": "ar2-resubmit",
+      "type": "action",
+      "feature": "admin-review",
+      "action": "The rejected owner fixes the licence number and resubmits.",
+      "expectedByRole": {
+        "restaurant": "Status 'Resubmitted — under review'. The earlier rejection reason stays visible in the history.",
+        "admin": "The application is back in the queue marked 'Resubmitted', with the previous reason and what changed."
+      },
+      "kind": "golden",
+      "notes": "A second pass is its own state with its own differences (history, the Resubmitted marker) — never a re-run of the first pass.",
+      "status": "refined"
+    },
+    {
+      "id": "ar2-end",
+      "type": "workflow-end",
+      "workflowTitle": "RESUBMIT APPLICATION",
+      "version": "1",
+      "feature": "admin-review",
+      "produces": [
+        "restaurant-in-review"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-su-start-su-open",
+      "source": "su-start",
+      "target": "su-open",
+      "kind": "flow"
+    },
+    {
+      "id": "e2-su-open-su-fill",
+      "source": "su-open",
+      "target": "su-fill",
+      "kind": "flow"
+    },
+    {
+      "id": "e3-su-fill-su-verify",
+      "source": "su-fill",
+      "target": "su-verify",
+      "kind": "flow"
+    },
+    {
+      "id": "e4-su-verify-su-end",
+      "source": "su-verify",
+      "target": "su-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e5-su2-start-su2-dup",
+      "source": "su2-start",
+      "target": "su2-dup",
+      "kind": "flow"
+    },
+    {
+      "id": "e6-su2-dup-su2-end",
+      "source": "su2-dup",
+      "target": "su2-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e7-ra-start-ra-open",
+      "source": "ra-start",
+      "target": "ra-open",
+      "kind": "flow"
+    },
+    {
+      "id": "e8-ra-open-ra-fill",
+      "source": "ra-open",
+      "target": "ra-fill",
+      "kind": "flow"
+    },
+    {
+      "id": "e9-ra-fill-ra-auto",
+      "source": "ra-fill",
+      "target": "ra-auto",
+      "kind": "flow",
+      "label": "licence verified"
+    },
+    {
+      "id": "e10-ra-fill-ra-manual",
+      "source": "ra-fill",
+      "target": "ra-manual",
+      "kind": "flow",
+      "label": "licence flagged"
+    },
+    {
+      "id": "e11-ra-fill-ra-down",
+      "source": "ra-fill",
+      "target": "ra-down",
+      "kind": "flow",
+      "label": "registry down"
+    },
+    {
+      "id": "e12-ra-auto-ra-end-auto",
+      "source": "ra-auto",
+      "target": "ra-end-auto",
+      "kind": "flow"
+    },
+    {
+      "id": "e13-ra-manual-ra-end-manual",
+      "source": "ra-manual",
+      "target": "ra-end-manual",
+      "kind": "flow"
+    },
+    {
+      "id": "e14-ra-down-ra-end-down",
+      "source": "ra-down",
+      "target": "ra-end-down",
+      "kind": "flow"
+    },
+    {
+      "id": "e15-c-both-branches-ra-fill",
+      "source": "c-both-branches",
+      "target": "ra-fill",
+      "kind": "comment"
+    },
+    {
+      "id": "e16-ar-start-ar-open",
+      "source": "ar-start",
+      "target": "ar-open",
+      "kind": "flow"
+    },
+    {
+      "id": "e17-ar-open-ar-approve",
+      "source": "ar-open",
+      "target": "ar-approve",
+      "kind": "flow",
+      "label": "approve"
+    },
+    {
+      "id": "e18-ar-open-ar-reject",
+      "source": "ar-open",
+      "target": "ar-reject",
+      "kind": "flow",
+      "label": "reject"
+    },
+    {
+      "id": "e19-ar-open-ar-noreason",
+      "source": "ar-open",
+      "target": "ar-noreason",
+      "kind": "flow",
+      "label": "no reason"
+    },
+    {
+      "id": "e20-ar-approve-ar-end-ok",
+      "source": "ar-approve",
+      "target": "ar-end-ok",
+      "kind": "flow"
+    },
+    {
+      "id": "e21-ar-reject-ar-end-no",
+      "source": "ar-reject",
+      "target": "ar-end-no",
+      "kind": "flow"
+    },
+    {
+      "id": "e22-ar-noreason-ar-end-noreason",
+      "source": "ar-noreason",
+      "target": "ar-end-noreason",
+      "kind": "flow"
+    },
+    {
+      "id": "e23-p-review-ar-start",
+      "source": "p-review",
+      "target": "ar-start",
+      "kind": "reference"
+    },
+    {
+      "id": "e24-ar2-start-ar2-resubmit",
+      "source": "ar2-start",
+      "target": "ar2-resubmit",
+      "kind": "flow"
+    },
+    {
+      "id": "e25-ar2-resubmit-ar2-end",
+      "source": "ar2-resubmit",
+      "target": "ar2-end",
+      "kind": "flow"
+    }
+  ]
+}

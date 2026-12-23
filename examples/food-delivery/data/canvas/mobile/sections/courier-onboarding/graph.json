@@ -1,0 +1,189 @@
+{
+  "id": "courier-onboarding",
+  "title": "Courier Onboarding",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "cr-admin-m",
+      "type": "credential",
+      "key": "platformAdmin",
+      "produces": [
+        "admin-login"
+      ],
+      "describes": "The provided platform admin (env login). Same identity as on the web canvas.",
+      "label": "Platform admin (provided)",
+      "feature": "invite"
+    },
+    {
+      "id": "ci-start",
+      "type": "workflow-start",
+      "workflowTitle": "INVITE COURIER",
+      "version": "1",
+      "feature": "invite",
+      "requires": [
+        "admin-login"
+      ]
+    },
+    {
+      "id": "ci-do",
+      "type": "action",
+      "feature": "invite",
+      "action": "On the web, the admin opens Couriers -> 'Invite courier' and sends an invite to a new email.",
+      "expectedByRole": {
+        "admin": "The invite shows under Couriers -> Invited with status 'Sent'.",
+        "courier": "An email arrives with a link that opens the Forkful Courier app."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-CO-001"
+    },
+    {
+      "id": "ci-end",
+      "type": "workflow-end",
+      "workflowTitle": "INVITE COURIER",
+      "version": "1",
+      "feature": "invite",
+      "produces": [
+        "courier-invite"
+      ]
+    },
+    {
+      "id": "ca-start",
+      "type": "workflow-start",
+      "workflowTitle": "COURIER APPLY",
+      "version": "1",
+      "feature": "apply",
+      "requires": [
+        "courier-invite"
+      ]
+    },
+    {
+      "id": "ca-claim",
+      "type": "action",
+      "feature": "apply",
+      "action": "On the phone, the courier opens the invite link and sets a password.",
+      "expectedByRole": {
+        "courier": "The app opens the application wizard (5 steps) signed in."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-CO-002"
+    },
+    {
+      "id": "ca-wizard",
+      "type": "looper",
+      "feature": "apply",
+      "action": "The courier fills the 5-step application and submits (one test per sheet row).",
+      "expectedByRole": {
+        "courier": "Golden row: 'Application sent — we'll let you know.' Other rows: the wizard jumps to the step with the problem and shows the row's message; nothing typed is lost.",
+        "admin": "Golden row only: the application appears under Couriers -> To review."
+      },
+      "sheetRef": "sheets/courier-application.csv",
+      "notes": "Phone looper: rows arrive from the web half over the baton; each row is a full app fill on a real handset.",
+      "status": "coded",
+      "specRef": "E2E-CO-003"
+    },
+    {
+      "id": "ca-end",
+      "type": "workflow-end",
+      "workflowTitle": "COURIER APPLY",
+      "version": "1",
+      "feature": "apply",
+      "produces": [
+        "courier-applied"
+      ]
+    },
+    {
+      "id": "cv-start",
+      "type": "workflow-start",
+      "workflowTitle": "APPROVE COURIER",
+      "version": "1",
+      "feature": "approve",
+      "requires": [
+        "courier-applied",
+        "admin-login"
+      ]
+    },
+    {
+      "id": "cv-do",
+      "type": "action",
+      "feature": "approve",
+      "action": "On the web, the admin opens the application from To review and approves it.",
+      "expectedByRole": {
+        "admin": "The courier moves from To review to Active.",
+        "courier": "The phone shows 'You're approved!' and the Go online switch becomes available (push notification + in-app)."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-CO-004"
+    },
+    {
+      "id": "cv-end",
+      "type": "workflow-end",
+      "workflowTitle": "APPROVE COURIER",
+      "version": "1",
+      "feature": "approve",
+      "produces": [
+        "active-courier"
+      ]
+    },
+    {
+      "id": "courier-store",
+      "type": "credential",
+      "key": "courierCast",
+      "produces": [
+        "store-courier"
+      ],
+      "requires": [
+        "active-courier"
+      ],
+      "describes": "THE COURIER STORE: 2 approved couriers (courier, courier-other) built once through invite -> apply -> approve, then reused by Dispatch and Delivery.",
+      "label": "Courier cast (built once)",
+      "feature": "store"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-ci-start-ci-do",
+      "source": "ci-start",
+      "target": "ci-do",
+      "kind": "flow"
+    },
+    {
+      "id": "e2-ci-do-ci-end",
+      "source": "ci-do",
+      "target": "ci-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e3-ca-start-ca-claim",
+      "source": "ca-start",
+      "target": "ca-claim",
+      "kind": "flow"
+    },
+    {
+      "id": "e4-ca-claim-ca-wizard",
+      "source": "ca-claim",
+      "target": "ca-wizard",
+      "kind": "flow"
+    },
+    {
+      "id": "e5-ca-wizard-ca-end",
+      "source": "ca-wizard",
+      "target": "ca-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e6-cv-start-cv-do",
+      "source": "cv-start",
+      "target": "cv-do",
+      "kind": "flow"
+    },
+    {
+      "id": "e7-cv-do-cv-end",
+      "source": "cv-do",
+      "target": "cv-end",
+      "kind": "flow"
+    }
+  ]
+}

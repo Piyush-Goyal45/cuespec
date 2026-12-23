@@ -1,0 +1,8 @@
+case,step,field,value,expected_message
+golden,-,-,all fields valid,(sent)
+under-18,personal,date of birth,17 years old,Couriers must be 18 or older
+bad-licence,vehicle,licence number,AB,Enter your full licence number
+no-vehicle-type,vehicle,vehicle type,none,Choose how you deliver
+insurance-expired,vehicle,insurance expiry,yesterday,Your insurance has expired
+no-photo,documents,ID photo,none,Add a photo of your ID
+bad-iban,payouts,bank account,123,Enter a valid account number

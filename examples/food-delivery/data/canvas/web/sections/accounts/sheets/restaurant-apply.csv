@@ -1,0 +1,26 @@
+id,field,value,kind,expected,expectedMessage
+baseline,businessName,@unique:name,positive-baseline,accepted,
+baseline,ownerName,Mia Chen,positive-baseline,accepted,
+baseline,email,@unique:email,positive-baseline,accepted,
+baseline,password,forkful-pass-1,positive-baseline,accepted,
+baseline,phone,@unique:phone,positive-baseline,accepted,
+baseline,opens,10:00,positive-baseline,accepted,
+baseline,closes,22:00,positive-baseline,accepted,
+baseline,street,200 Lake St,positive-baseline,accepted,
+baseline,city,Chicago,positive-baseline,accepted,
+baseline,state,IL,positive-baseline,accepted,
+baseline,zip,60601,positive-baseline,accepted,
+baseline,licenceNumber,FL-100200,positive-baseline,accepted,
+baseline,licenceFile,@file:20KB,positive-baseline,accepted,
+baseline,routingNumber,021000021,positive-baseline,accepted,
+baseline,accountNumber,000123456789,positive-baseline,accepted,
+baseline,billingAddress,"200 Lake St, Chicago, IL 60601",positive-baseline,accepted,
+golden,-,,positive-baseline,accepted,
+empty-business-name,businessName,,empty-required,refused,Enter the business name
+bad-postcode,zip,1234,boundary,refused,Enter a 5-digit ZIP code
+zip-state-mismatch,zip,90210,format-invalid,refused,That ZIP code isn't in Illinois
+empty-licence,licenceNumber,,empty-required,refused,Enter your food licence number
+licence-file-missing,licenceFile,@none,empty-required,refused,Upload your food licence
+short-routing,routingNumber,12345,boundary,refused,Enter the 9-digit routing number
+billing-address-empty,billingAddress,,empty-required,refused,Enter the billing address
+opening-hours-reversed,closes,09:00,format-invalid,refused,Closing time must be after opening time

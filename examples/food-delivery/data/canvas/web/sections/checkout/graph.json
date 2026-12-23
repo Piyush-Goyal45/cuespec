@@ -1,0 +1,235 @@
+{
+  "id": "checkout",
+  "title": "Cart & Checkout",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "ct-start",
+      "type": "workflow-start",
+      "workflowTitle": "FILL CART",
+      "version": "1",
+      "feature": "cart",
+      "requires": [
+        "active-menu",
+        "store-customer"
+      ]
+    },
+    {
+      "id": "ct-browse",
+      "type": "action",
+      "feature": "cart",
+      "action": "The customer searches the restaurant by name and opens it from the results.",
+      "expectedByRole": {
+        "customer": "The restaurant page shows Open, the dishes, and an empty cart."
+      },
+      "notes": "Reach step: search + result click are part of the test.",
+      "status": "coded"
+    },
+    {
+      "id": "ct-add",
+      "type": "action",
+      "feature": "cart",
+      "action": "The customer adds 2 x Pad Thai ($12.50) and 1 x Spring rolls ($6.00).",
+      "expectedByRole": {
+        "customer": "The cart shows 3 items and Subtotal $31.00 exactly; Checkout is enabled."
+      },
+      "kind": "golden",
+      "status": "refined",
+      "specRef": "E2E-20-001"
+    },
+    {
+      "id": "ct-min",
+      "type": "action",
+      "feature": "cart",
+      "action": "The customer adds only 1 x Spring rolls ($6.00) when the minimum order is $15.00.",
+      "expectedByRole": {
+        "customer": "Checkout is disabled and the cart says 'Add $9.00 more to order' — the exact difference."
+      },
+      "kind": "variant",
+      "variantOf": "ct-add",
+      "negative": true,
+      "status": "refined",
+      "specRef": "E2E-20-002"
+    },
+    {
+      "id": "ct-end",
+      "type": "workflow-end",
+      "workflowTitle": "FILL CART",
+      "version": "1.1",
+      "feature": "cart",
+      "produces": [
+        "filled-cart"
+      ],
+      "producesDefault": [
+        "filled-cart"
+      ]
+    },
+    {
+      "id": "ct-end-min",
+      "type": "workflow-end",
+      "workflowTitle": "FILL CART",
+      "version": "1.2",
+      "feature": "cart"
+    },
+    {
+      "id": "co-start",
+      "type": "workflow-start",
+      "workflowTitle": "CHECKOUT",
+      "version": "1",
+      "feature": "payment",
+      "requires": [
+        "filled-cart"
+      ]
+    },
+    {
+      "id": "co-address",
+      "type": "looper",
+      "feature": "payment",
+      "action": "The customer enters the delivery address (one test per sheet row).",
+      "expectedByRole": {
+        "customer": "Golden row: the address is accepted and the delivery fee appears. Other rows: refused in place with the row's message."
+      },
+      "sheetRef": "sheets/delivery-address.csv",
+      "status": "coded",
+      "specRef": "E2E-21-001,E2E-21-002,E2E-21-003,E2E-21-004,E2E-21-005"
+    },
+    {
+      "id": "co-pay",
+      "type": "action",
+      "feature": "payment",
+      "action": "The customer pays with a valid test card.",
+      "expectedByRole": {
+        "customer": "The confirmation shows an order number and Total $36.49 (subtotal $31.00 + delivery $3.99 + service fee $1.50). The order shows under My orders as 'Waiting for the restaurant'.",
+        "restaurant": "The order appears under Incoming with the same number, the exact items and the customer's note.",
+        "restaurant-other": "Sees no new order.",
+        "courier": "Is not offered anything yet (the kitchen has not accepted)."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-21-006"
+    },
+    {
+      "id": "co-declined",
+      "type": "action",
+      "feature": "payment",
+      "action": "The card is declined by the bank.",
+      "expectedByRole": {
+        "customer": "Refused in place: 'Your card was declined. Try another card.' The cart and the address are kept; no order is created and no money is taken.",
+        "restaurant": "Nothing appears under Incoming."
+      },
+      "kind": "variant",
+      "variantOf": "co-pay",
+      "negative": true,
+      "status": "coded",
+      "specRef": "E2E-21-007"
+    },
+    {
+      "id": "co-end",
+      "type": "workflow-end",
+      "workflowTitle": "CHECKOUT",
+      "version": "1.1",
+      "feature": "payment",
+      "produces": [
+        "placed-order"
+      ],
+      "producesDefault": [
+        "placed-order"
+      ]
+    },
+    {
+      "id": "co-end-declined",
+      "type": "workflow-end",
+      "workflowTitle": "CHECKOUT",
+      "version": "1.2",
+      "feature": "payment",
+      "produces": [
+        "returned-to-cart"
+      ]
+    },
+    {
+      "id": "c-returned",
+      "type": "comment",
+      "text": "! A declined payment LEAVES the cart in a returned state — its own handle 'returned-to-cart', never the fresh 'filled-cart'.",
+      "flavor": "feature",
+      "feature": "payment"
+    },
+    {
+      "id": "c-fees",
+      "type": "comment",
+      "text": "Ask the product owner: should the service fee be shown before the address step? (Open question — not asserted until answered.)",
+      "flavor": "personal"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-ct-start-ct-browse",
+      "source": "ct-start",
+      "target": "ct-browse",
+      "kind": "flow"
+    },
+    {
+      "id": "e2-ct-browse-ct-add",
+      "source": "ct-browse",
+      "target": "ct-add",
+      "kind": "flow",
+      "label": "over minimum"
+    },
+    {
+      "id": "e3-ct-browse-ct-min",
+      "source": "ct-browse",
+      "target": "ct-min",
+      "kind": "flow",
+      "label": "under minimum"
+    },
+    {
+      "id": "e4-ct-add-ct-end",
+      "source": "ct-add",
+      "target": "ct-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e5-ct-min-ct-end-min",
+      "source": "ct-min",
+      "target": "ct-end-min",
+      "kind": "flow"
+    },
+    {
+      "id": "e6-co-start-co-address",
+      "source": "co-start",
+      "target": "co-address",
+      "kind": "flow"
+    },
+    {
+      "id": "e7-co-address-co-pay",
+      "source": "co-address",
+      "target": "co-pay",
+      "kind": "flow",
+      "label": "card ok"
+    },
+    {
+      "id": "e8-co-address-co-declined",
+      "source": "co-address",
+      "target": "co-declined",
+      "kind": "flow",
+      "label": "card declined"
+    },
+    {
+      "id": "e9-co-pay-co-end",
+      "source": "co-pay",
+      "target": "co-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e10-co-declined-co-end-declined",
+      "source": "co-declined",
+      "target": "co-end-declined",
+      "kind": "flow"
+    },
+    {
+      "id": "e11-c-returned-co-end-declined",
+      "source": "c-returned",
+      "target": "co-end-declined",
+      "kind": "comment"
+    }
+  ]
+}

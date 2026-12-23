@@ -1,0 +1,537 @@
+/**
+ * Trick cases for the run plan and the scheduler: `node tools/run/selftest.mjs`. No browser, no site, under a second.
+ * Every case is a way this could quietly go wrong: a child that runs although its parent failed, a child that waits
+ * for a test it doesn't depend on, a loop on the canvas that hangs the run.
+ */
+import assert from 'node:assert/strict';
+import { wantsFullSpeed } from './full-speed.mjs';
+import { verdict } from './live-reporter.mjs';
+import { drift, macFreeMB } from './machine.mjs';
+import { judgePace, renderPace, usualTimes } from './pace.mjs';
+import { buildPlan, isOrdered, renderPlan } from './plan.mjs';
+import { schedule } from './schedule.mjs';
+
+// ---- tiny builders ----
+/** One workflow: steps are [kind, ids]. Every step leads to the end that `makes` a state. */
+const flow = (name, needs, golden, makes, variants = []) => ({
+  nodes: [
+    { id: `${name}-start`, type: 'workflow-start', workflowTitle: name.toUpperCase(), version: '1', requires: needs },
+    { id: `${name}-go`, type: 'action', kind: 'golden', action: name, specRef: golden },
+    ...variants.map((v, i) => ({ id: `${name}-v${i}`, type: 'action', kind: 'variant', action: v, specRef: v })),
+    { id: `${name}-end`, type: 'workflow-end', workflowTitle: name.toUpperCase(), version: '1', produces: makes },
+  ],
+  edges: [
+    { source: `${name}-start`, target: `${name}-go` },
+    ...variants.map((_, i) => ({ source: `${name}-start`, target: `${name}-v${i}` })),
+    { source: `${name}-go`, target: `${name}-end` },
+  ],
+});
+const graph = (...flows) => ({ nodes: flows.flatMap((f) => f.nodes), edges: flows.flatMap((f) => f.edges) });
+const on = (canvas, g) => ({ canvas, section: 's', graph: g });
+const T = (id, file = `${id}.spec.ts`, extra = {}) => ({ key: id, id, title: `${id} · test`, file, project: 'web', tags: [], fill: false, ...extra });
+const FILL = (title, file = 'fill.ts') => ({ key: `${file} › ${title}`, id: null, title, file, project: 'fill', tags: [], fill: true });
+
+/** Run a plan on a fake clock: `ms` per test (default 10), `fail` = ids that fail. Returns the story of the run. */
+async function play(plan, { workers = 4, fail = [], ms = {}, skip = [], crash = [] } = {}) {
+  const startedAt = new Map();
+  const endedAt = new Map();
+  let running = 0;
+  let peak = 0;
+  let clock = 0;
+  const queue = [];
+  const sleep = (d) => new Promise((r) => queue.push({ at: clock + d, r }));
+  const alongside = new Map();
+  const live = new Set();
+  let circular = 0;
+  const done = schedule({
+    plan,
+    workers,
+    on: { circular: () => (circular += 1) },
+    start: async (task, slots, onResult) => {
+      const todo = [...task.tests];
+      let broke = false;
+      const lane = async () => {
+        for (let t; (t = todo.shift()); ) {
+          if (broke) {
+            onResult(t.key, 'blocked'); // Playwright doesn't run the rest of a journey after a failed step
+            continue;
+          }
+          if (task.ordered && fail.includes(t.key)) broke = true;
+          running += 1;
+          peak = Math.max(peak, running);
+          live.add(t.key);
+          for (const k of live) alongside.set(k, new Set([...(alongside.get(k) ?? []), ...live]));
+          startedAt.set(t.key, clock);
+          await sleep(ms[`${t.project}|${t.key}`] ?? ms[t.key] ?? 10);
+          running -= 1;
+          live.delete(t.key);
+          endedAt.set(t.key, clock);
+          if (!crash.includes(t.key)) onResult(t.key, fail.includes(t.key) ? 'failed' : skip.includes(t.key) ? 'skipped' : 'passed');
+        }
+      };
+      await Promise.all(Array.from({ length: slots }, lane));
+    },
+  });
+  let state = null;
+  done.then((s) => (state = s));
+  for (let i = 0; i < 10_000 && !state; i += 1) {
+    await new Promise((r) => setImmediate(r)); // let everything that can start, start
+    if (state || !queue.length) continue;
+    queue.sort((a, b) => a.at - b.at);
+    const next = queue.shift();
+    clock = next.at;
+    next.r();
+  }
+  assert.ok(state, 'the run never finished');
+  return { state, startedAt, endedAt, peak, alongside, circular, clock };
+}
+
+const cases = {
+  async 'A passes -> B..K all run together'() {
+    const kids = 'BCDEFGHIJK'.split('').map((k) => `E2E-${k}-1`);
+    const plan = buildPlan({ graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['load']), ...kids.map((k) => flow(k.toLowerCase(), ['load'], k, []))))], tests: ['E2E-A-1', ...kids].map((k) => T(k)) });
+    const r = await play(plan, { workers: 10 });
+    assert.equal(r.peak, 10);
+    for (const k of kids) assert.equal(r.startedAt.get(k), r.endedAt.get('E2E-A-1'));
+    assert.equal((await play(plan, { workers: 3 })).peak, 3); // never more than asked for
+  },
+
+  async 'A fails -> nothing below it runs, at any depth'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['load']), flow('b', ['load'], 'E2E-B-1', ['bid']), flow('c', ['bid'], 'E2E-C-1', []), flow('x', [], 'E2E-X-1', [])))],
+      tests: ['E2E-A-1', 'E2E-B-1', 'E2E-C-1', 'E2E-X-1'].map((k) => T(k)),
+    });
+    const r = await play(plan, { fail: ['E2E-A-1'] });
+    assert.deepEqual([...r.state].sort(), [['E2E-A-1', 'failed'], ['E2E-B-1', 'blocked'], ['E2E-C-1', 'blocked'], ['E2E-X-1', 'passed']]);
+    assert.ok(!r.startedAt.has('E2E-B-1') && !r.startedAt.has('E2E-C-1'));
+  },
+
+  async 'a child starts when ITS parent passes, not when the slowest unrelated test ends'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['load']), flow('b', ['load'], 'E2E-B-1', []), flow('slow', [], 'E2E-S-1', [])))],
+      tests: ['E2E-A-1', 'E2E-B-1', 'E2E-S-1'].map((k) => T(k)),
+    });
+    const r = await play(plan, { ms: { 'E2E-S-1': 1000 } });
+    assert.equal(r.startedAt.get('E2E-B-1'), 10);
+  },
+
+  async 'a child does not wait for the rest of its parent\'s file'() {
+    const f = '21-checkout.spec.ts';
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('pay', [], 'E2E-21-006', ['order'], ['E2E-21-001', 'E2E-21-002']), flow('accept', ['order'], 'E2E-30-001', [])))],
+      tests: [T('E2E-21-001', f), T('E2E-21-002', f), T('E2E-21-006', f), T('E2E-30-001')],
+    });
+    const r = await play(plan, { workers: 2, ms: { 'E2E-21-001': 500, 'E2E-21-002': 500 } });
+    assert.equal(r.startedAt.get('E2E-30-001'), 10);
+  },
+
+  async 'a parent\'s failed variant blocks nobody'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['order'], ['E2E-A-2']), flow('b', ['order'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-A-2', 'E2E-B-1'].map((k) => T(k, 'a.spec.ts')),
+    });
+    const r = await play(plan, { fail: ['E2E-A-2'] });
+    assert.equal(r.state.get('E2E-B-1'), 'passed');
+  },
+
+  async 'a known-bug test on the gate\'s step does not block: only the first id is the gate'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('pay', [], 'E2E-A-1,E2E-A-2', ['order']), flow('b', ['order'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-A-2', 'E2E-B-1'].map((k) => T(k)),
+    });
+    assert.deepEqual(plan.gatesOf('E2E-B-1'), ['E2E-A-1']);
+    assert.equal((await play(plan, { fail: ['E2E-A-2'] })).state.get('E2E-B-1'), 'passed');
+  },
+
+  async 'an unwritten parent is looked through to the grandparent, and reported'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['dish']), flow('publish', ['dish'], 'E2E-P-1', ['menu']), flow('b', ['menu'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-B-1'].map((k) => T(k)),
+    });
+    assert.deepEqual(plan.gatesOf('E2E-B-1'), ['E2E-A-1']);
+    assert.match(renderPlan(plan, { workers: 1 }), /"menu" from PUBLISH v1: E2E-P-1 not written/);
+    assert.equal((await play(plan, { fail: ['E2E-A-1'] })).state.get('E2E-B-1'), 'blocked');
+  },
+
+  async 'a state two workflows can make: one pass is enough, blocked only when both fail'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('auto', [], 'E2E-A-1', ['approved']), flow('manual', [], 'E2E-M-1', ['approved']), flow('b', ['approved'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-M-1', 'E2E-B-1'].map((k) => T(k)),
+    });
+    assert.equal((await play(plan, { fail: ['E2E-A-1'] })).state.get('E2E-B-1'), 'passed');
+    assert.equal((await play(plan, { fail: ['E2E-A-1', 'E2E-M-1'] })).state.get('E2E-B-1'), 'blocked');
+  },
+
+  async 'the plan says "one of" for alternatives, "and" for two needed states, and stays short when it is long'() {
+    const many = Array.from({ length: 70 }, (_, i) => `E2E-L-${i + 1}`);
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('auto', [], 'E2E-A-1', ['ok']), flow('manual', [], 'E2E-M-1', ['ok']), flow('c', [], 'E2E-C-1', ['cust']), flow('b', ['ok', 'cust'], many.join(','), [])))],
+      tests: [...['E2E-A-1', 'E2E-M-1', 'E2E-C-1'].map((k) => T(k)), ...many.map((k) => T(k, 'specs/long.spec.ts'))],
+    });
+    const text = renderPlan(plan, { workers: 4 });
+    assert.match(text, /When one of E2E-A-1 \/ E2E-M-1 and E2E-C-1 pass, together:\n {5}\+ {2}70 in long\.spec\.ts/);
+    assert.ok(text.split('\n').length < 20);
+    assert.ok(renderPlan(plan, { workers: 4, full: true }).split('\n').length > 70);
+  },
+
+  async 'two needed states: both must pass'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['menu']), flow('c', [], 'E2E-C-1', ['customer']), flow('b', ['menu', 'customer'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-C-1', 'E2E-B-1'].map((k) => T(k)),
+    });
+    assert.equal((await play(plan, { fail: ['E2E-C-1'] })).state.get('E2E-B-1'), 'blocked');
+    assert.equal((await play(plan, { ms: { 'E2E-C-1': 90 } })).startedAt.get('E2E-B-1'), 90);
+  },
+
+  async 'a loop on the canvas (reject -> resubmit -> review again) neither hangs nor gates backwards'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('apply', [], 'E2E-A-1', ['in-review']), flow('reject', ['in-review'], 'E2E-R-1', ['rejected']), flow('resubmit', ['rejected'], 'E2E-S-1', ['in-review'])))],
+      tests: ['E2E-A-1', 'E2E-R-1', 'E2E-S-1'].map((k) => T(k)),
+    });
+    assert.deepEqual(plan.gatesOf('E2E-R-1'), ['E2E-A-1']);
+    const r = await play(plan);
+    assert.equal(r.circular, 0);
+    assert.ok([...r.state.values()].every((s) => s === 'passed'));
+  },
+
+  async 'a loop with no way in is reported and still runs'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', ['y'], 'E2E-A-1', ['x']), flow('b', ['x'], 'E2E-B-1', ['y'])))],
+      tests: ['E2E-A-1', 'E2E-B-1'].map((k) => T(k)),
+    });
+    assert.match(renderPlan(plan, { workers: 1 }), /only reachable from a loop/);
+    assert.equal((await play(plan)).state.size, 2);
+  },
+
+  async 'the same state name on two canvases is two different states'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['order']))), on('phone', graph(flow('p', [], 'E2E-P-1', ['order']), flow('b', ['order'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-P-1', 'E2E-B-1'].map((k) => T(k)),
+    });
+    assert.deepEqual(plan.gatesOf('E2E-B-1'), ['E2E-P-1']);
+  },
+
+  async '@serial runs with nothing else running, and does not hold others up'() {
+    const ids = ['E2E-A-1', 'E2E-A-2', 'E2E-A-3'];
+    const plan = buildPlan({
+      graphs: [on('web', graph(...ids.map((k, i) => flow(`f${i}`, [], k, [])), flow('terms', [], 'E2E-T-1', [])))],
+      tests: [...ids.map((k) => T(k)), T('E2E-T-1', 't.spec.ts', { tags: ['serial'] })],
+    });
+    const r = await play(plan, { ms: { 'E2E-A-3': 50 } });
+    assert.deepEqual([...r.alongside.get('E2E-T-1')], ['E2E-T-1']);
+    assert.equal(r.startedAt.get('E2E-A-2'), 0);
+  },
+
+  async 'a @serial gate frees its children only when its whole file is done'() {
+    const f = 'terms.spec.ts';
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('terms', [], 'E2E-T-1', ['new-terms'], ['E2E-T-2']), flow('b', ['new-terms'], 'E2E-B-1', [])))],
+      tests: [T('E2E-T-1', f, { tags: ['serial'] }), T('E2E-T-2', f, { tags: ['serial'] }), T('E2E-B-1')],
+      sources: new Map([[f, "test.describe.serial('x', () => {"]]),
+    });
+    const r = await play(plan, { ms: { 'E2E-T-2': 80 } });
+    assert.equal(r.startedAt.get('E2E-B-1'), 90);
+  },
+
+  async 'a file whose tests share an order stays in one piece, and still frees children early'() {
+    const f = 'ordered.spec.ts';
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['load'], ['E2E-A-2', 'E2E-A-3']), flow('b', ['load'], 'E2E-B-1', [])))],
+      tests: [T('E2E-A-1', f), T('E2E-A-2', f), T('E2E-A-3', f), T('E2E-B-1')],
+      sources: new Map([[f, "test.describe.serial('x', () => {"]]),
+    });
+    assert.equal(plan.tasks.filter((t) => t.file === f).length, 1);
+    const r = await play(plan, { ms: { 'E2E-A-2': 300 } });
+    assert.equal(r.startedAt.get('E2E-A-2'), 10); // in order, although workers are free
+    assert.equal(r.startedAt.get('E2E-B-1'), 10); // the gate's result is enough
+  },
+
+  async 'comments that mention describe.serial do not make a file ordered'() {
+    assert.equal(isOrdered('/** used to be describe.serial */\n// test.beforeAll(\ntest("x")'), false);
+    assert.equal(isOrdered("test.describe.configure({ mode: 'serial' })"), true);
+    assert.equal(isOrdered('  test.beforeAll(async () => {})'), true);
+    assert.equal(isOrdered("route('**/api/*');\ntest.describe.serial('x', () => {});\nroute('**/y');"), true); // a glob is not a comment
+    assert.equal(isOrdered("goto('http://x'); // describe.serial('y')"), false);
+  },
+
+  async 'independent tests of one file spread over spare workers, never over the limit'() {
+    const f = 'loop.spec.ts';
+    const ids = Array.from({ length: 8 }, (_, i) => `E2E-L-${i + 1}`);
+    const plan = buildPlan({ graphs: [on('web', graph(flow('l', [], ids.join(','), [])))], tests: ids.map((k) => T(k, f)) });
+    const r = await play(plan, { workers: 4 });
+    assert.equal(r.peak, 4);
+    assert.equal(r.clock, 20);
+  },
+
+  async 'a Store waits for what it saves, and its users wait for the filler'() {
+    const g = graph(flow('signup', [], 'E2E-A-1', ['customer']), flow('b', ['saved-customer'], 'E2E-B-1', []));
+    g.nodes.push({ id: 'cast', type: 'credential', key: 'cast', requires: ['customer'], produces: ['saved-customer'] });
+    const fill = FILL('fill: cast');
+    const plan = buildPlan({ graphs: [on('web', g)], tests: [T('E2E-A-1'), T('E2E-B-1'), fill] });
+    const ok = await play(plan);
+    assert.equal(ok.startedAt.get(fill.key), 10);
+    assert.equal(ok.startedAt.get('E2E-B-1'), 20);
+    assert.equal((await play(plan, { fail: ['E2E-A-1'] })).state.get('E2E-B-1'), 'blocked');
+    assert.equal((await play(plan, { fail: [fill.key] })).state.get('E2E-B-1'), 'blocked');
+  },
+
+  async 'a Store no filler names is looked through, and reported (another app\'s Store never borrows a filler)'() {
+    const web = graph(flow('signup', [], 'E2E-A-1', ['customer']), flow('b', ['saved-customer'], 'E2E-B-1', []));
+    web.nodes.push({ id: 'cast', type: 'credential', key: 'forkfulCast', requires: ['customer'], produces: ['saved-customer'] });
+    const phone = graph(flow('courier', [], 'E2E-C-1', ['courier']), flow('d', ['saved-courier'], 'E2E-D-1', []));
+    phone.nodes.push({ id: 'cc', type: 'credential', key: 'courierCast', requires: ['courier'], produces: ['saved-courier'] });
+    const fill = FILL('fill: Forkful cast (1 customer + 2 restaurants)');
+    const plan = buildPlan({ graphs: [on('web', web), on('phone', phone)], tests: [...['E2E-A-1', 'E2E-B-1', 'E2E-C-1', 'E2E-D-1'].map((k) => T(k)), fill] });
+    assert.deepEqual(plan.gatesOf(fill.key), ['E2E-A-1']);
+    assert.deepEqual(plan.gatesOf('E2E-D-1'), ['E2E-C-1']);
+    assert.match(renderPlan(plan, { workers: 1 }), /"saved-courier" from Store courierCast: no filler test/);
+  },
+
+  async 'a Store used by the workflow that also feeds it: the other way in fills it'() {
+    // applying makes an approved restaurant; so does the admin's approval, whose test needs a SAVED bystander
+    const g = graph(flow('apply', [], 'E2E-A-1', ['approved']), flow('review', ['saved'], 'E2E-R-1', ['approved']));
+    g.nodes.push({ id: 'cast', type: 'credential', key: 'cast', requires: ['approved'], produces: ['saved'] });
+    const fill = FILL('fill: cast');
+    const plan = buildPlan({ graphs: [on('web', g)], tests: [T('E2E-A-1'), T('E2E-R-1'), fill] });
+    assert.deepEqual(plan.gatesOf(fill.key), ['E2E-A-1']);
+    const r = await play(plan);
+    assert.equal(r.circular, 0);
+    assert.equal(r.startedAt.get('E2E-R-1'), 20);
+  },
+
+  async 'a provided identity needs no filler and gates nobody'() {
+    const g = graph(flow('b', ['admin'], 'E2E-B-1', []));
+    g.nodes.push({ id: 'adm', type: 'credential', key: 'admin', produces: ['admin'] });
+    const plan = buildPlan({ graphs: [on('web', g)], tests: [T('E2E-B-1'), FILL('fill: cast')] });
+    assert.deepEqual(plan.gatesOf('E2E-B-1'), []);
+    assert.doesNotMatch(renderPlan(plan, { workers: 1 }), /without a test/);
+  },
+
+  async 'asking for one test brings the gates above it, and says so'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['x']), flow('b', ['x'], 'E2E-B-1', ['y']), flow('c', ['y'], 'E2E-C-1', []), flow('z', [], 'E2E-Z-1', [])))],
+      tests: ['E2E-A-1', 'E2E-B-1', 'E2E-C-1', 'E2E-Z-1'].map((k) => T(k)),
+      select: ['E2E-C-1', 'E2E-NOPE-1'],
+    });
+    assert.deepEqual(plan.tests.map((t) => t.id).sort(), ['E2E-A-1', 'E2E-B-1', 'E2E-C-1']);
+    assert.deepEqual(plan.unknownSelectors, ['E2E-NOPE-1']);
+    assert.match(renderPlan(plan, { workers: 1 }), /Added because your selection depends on them/);
+  },
+
+  async 'a human can run past a gate that is red for a known bug'() {
+    const base = {
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['x']), flow('b', ['x'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-B-1'].map((k) => T(k)),
+    };
+    const r = await play(buildPlan({ ...base, ignoreGates: ['E2E-A-1'] }), { fail: ['E2E-A-1'] });
+    assert.equal(r.state.get('E2E-A-1'), 'failed'); // still red, never hidden
+    assert.equal(r.state.get('E2E-B-1'), 'passed');
+  },
+
+  async 'a gate that crashes without reporting counts as failed'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['x']), flow('b', ['x'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-B-1'].map((k) => T(k)),
+    });
+    const r = await play(plan, { crash: ['E2E-A-1'] });
+    assert.deepEqual([r.state.get('E2E-A-1'), r.state.get('E2E-B-1')], ['failed', 'blocked']);
+  },
+
+  async 'a test in two browsers gates only when both pass'() {
+    const both = [T('E2E-A-1'), { ...T('E2E-A-1'), project: 'firefox' }, T('E2E-B-1')];
+    const plan = buildPlan({ graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['x']), flow('b', ['x'], 'E2E-B-1', [])))], tests: both });
+    const r = await play(plan, { workers: 2, ms: { 'firefox|E2E-A-1': 50 } });
+    assert.equal(r.startedAt.get('E2E-B-1'), 50);
+  },
+
+  async 'a skipped gate proves nothing and blocks nothing'() {
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['x']), flow('b', ['x'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-B-1'].map((k) => T(k)),
+    });
+    assert.equal((await play(plan, { skip: ['E2E-A-1'] })).state.get('E2E-B-1'), 'passed');
+  },
+
+  async 'a gate that never ran, because an earlier step of its journey failed, blocks its children'() {
+    const f = 'journey.spec.ts';
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('award', [], 'E2E-A-3', ['awarded'], ['E2E-A-1', 'E2E-A-2']), flow('b', ['awarded'], 'E2E-B-1', [])))],
+      tests: [T('E2E-A-1', f), T('E2E-A-2', f), T('E2E-A-3', f), T('E2E-B-1')],
+      sources: new Map([[f, "test.describe.serial('x', () => {"]]),
+    });
+    const r = await play(plan, { fail: ['E2E-A-1'] });
+    assert.deepEqual([r.state.get('E2E-A-3'), r.state.get('E2E-B-1')], ['blocked', 'blocked']);
+    assert.ok(!r.startedAt.has('E2E-B-1'));
+  },
+
+  async 'asking for a child of a journey step brings the whole journey, never one step of it'() {
+    const f = 'journey.spec.ts';
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('award', [], 'E2E-A-3', ['awarded'], ['E2E-A-1', 'E2E-A-2']), flow('b', ['awarded'], 'E2E-B-1', [])))],
+      tests: [T('E2E-A-1', f), T('E2E-A-2', f), T('E2E-A-3', f), T('E2E-B-1')],
+      sources: new Map([[f, "test.describe.serial('x', () => {"]]),
+      select: ['E2E-B-1'],
+    });
+    assert.deepEqual(plan.tasks.find((t) => t.file === f).keys, ['E2E-A-1', 'E2E-A-2', 'E2E-A-3']);
+    assert.ok(plan.tasks.find((t) => t.file === f).whole);
+  },
+
+  async 'two ordered files that need each other run, and their real gates still hold'() {
+    // f1 = A then B (B needs C's state); f2 = C (needs A's state). The canvas has no loop, the files do.
+    const base = {
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['s1']), flow('c', ['s1'], 'E2E-C-1', ['s2']), flow('b', ['s2'], 'E2E-B-1', []), flow('d', [], 'E2E-D-1', ['s4']), flow('e', ['s4'], 'E2E-E-1', [])))],
+      tests: [T('E2E-A-1', 'f1.ts'), T('E2E-B-1', 'f1.ts'), T('E2E-C-1', 'f2.ts'), T('E2E-D-1'), T('E2E-E-1')],
+      sources: new Map([['f1.ts', 'test.describe.serial('], ['f2.ts', 'test.describe.serial(']]),
+    };
+    const plan = buildPlan(base);
+    assert.match(renderPlan(plan, { workers: 1 }), /f1\.ts starts before E2E-C-1/);
+    const ok = await play(plan);
+    assert.equal(ok.circular, 0);
+    assert.equal(ok.startedAt.get('E2E-A-1'), 0); // at once, not when everything else is done
+    assert.ok([...ok.state.values()].every((s) => s === 'passed'));
+    const red = await play(plan, { fail: ['E2E-A-1', 'E2E-D-1'] });
+    assert.equal(red.state.get('E2E-C-1'), 'blocked');
+    assert.equal(red.state.get('E2E-E-1'), 'blocked'); // one tangle never opens the other gates
+  },
+
+  async 'neighbours in one file never wait for each other\'s parents'() {
+    // X needs A or B; Y needs A and B. Same gates, different question.
+    const f = 'mixed.spec.ts';
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['s', 's1']), flow('b', [], 'E2E-B-1', ['s', 's2']), flow('x', ['s'], 'E2E-X-1', []), flow('y', ['s1', 's2'], 'E2E-Y-1', [])))],
+      tests: [T('E2E-A-1'), T('E2E-B-1'), T('E2E-X-1', f), T('E2E-Y-1', f)],
+    });
+    const r = await play(plan, { fail: ['E2E-A-1'] });
+    assert.deepEqual([r.state.get('E2E-X-1'), r.state.get('E2E-Y-1')], ['passed', 'blocked']);
+    assert.match(renderPlan(plan, { workers: 1 }), /◆ E2E-A-1 .*1 below don't run/); // Y only: X has another way in
+  },
+
+  async 'a worker that comes free is used at once, not when its whole file is done'() {
+    const f = 'loop.spec.ts';
+    const ids = ['E2E-L-1', 'E2E-L-2', 'E2E-L-3', 'E2E-L-4'];
+    const kids = ['E2E-B-1', 'E2E-C-1', 'E2E-D-1'];
+    const plan = buildPlan({
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['x']), ...kids.map((k) => flow(k, ['x'], k, [])), flow('l', [], ids.join(','), [])))],
+      tests: [T('E2E-A-1'), ...kids.map((k) => T(k)), ...ids.map((k) => T(k, f))],
+    });
+    const r = await play(plan, { workers: 4, ms: { 'E2E-A-1': 30, 'E2E-L-1': 1000 } });
+    assert.deepEqual(kids.map((k) => r.startedAt.get(k)), [30, 30, 30]);
+    assert.equal(r.peak, 4);
+  },
+
+  async 'a setup project gates every test of the projects that depend on it, canvas or not'() {
+    const login = { ...FILL('sign in', 'auth.setup.ts'), project: 'setup', fill: false };
+    const base = { graphs: [on('web', graph(flow('a', [], 'E2E-A-1', [])))], tests: [T('E2E-A-1'), T('E2E-Q-9'), login], deps: { web: ['setup'], setup: [] } };
+    for (const gate of [true, false]) {
+      const plan = buildPlan({ ...base, gate });
+      const r = await play(plan, { fail: [login.key] });
+      assert.deepEqual([r.state.get('E2E-A-1'), r.state.get('E2E-Q-9')], ['blocked', 'blocked']);
+    }
+    assert.equal(buildPlan({ ...base, select: ['E2E-Q-9'] }).tests.length, 2);
+  },
+
+  async 'a test the canvas doesn\'t know waits for the saved accounts; one it does know follows the canvas'() {
+    const fill = FILL('fill: cast');
+    const plan = buildPlan({ graphs: [on('web', graph(flow('a', [], 'E2E-A-1', [])))], tests: [T('E2E-A-1'), T('E2E-Q-9'), fill], deps: { web: ['fill'] } });
+    const r = await play(plan);
+    assert.deepEqual([r.startedAt.get('E2E-A-1'), r.startedAt.get('E2E-Q-9')], [0, 10]);
+  },
+
+  async 'a mistyped or phone-only first id never hands the gate to the known-bug id behind it'() {
+    const base = {
+      graphs: [on('web', graph(flow('a', [], 'E2E-A-1', ['dish']), flow('pay', ['dish'], 'E2E-P-1,E2E-P-2', ['order']), flow('b', ['order'], 'E2E-B-1', [])))],
+      tests: ['E2E-A-1', 'E2E-P-2', 'E2E-B-1'].map((k) => T(k)),
+    };
+    assert.deepEqual(buildPlan(base).gatesOf('E2E-B-1'), ['E2E-A-1']);
+    assert.match(renderPlan(buildPlan(base), { workers: 1 }), /E2E-P-1 not written/);
+    assert.match(renderPlan(buildPlan({ ...base, phoneIds: new Set(['E2E-P-1']) }), { workers: 1 }), /E2E-P-1 runs with a phone, through the engine/);
+  },
+
+  async 'a state the environment provides stays open when another way to it fails'() {
+    const g = graph(flow('signup', [], 'E2E-A-1', ['admin']), flow('b', ['admin'], 'E2E-B-1', []));
+    g.nodes.push({ id: 'adm', type: 'credential', key: 'admin', produces: ['admin'] });
+    const plan = buildPlan({ graphs: [on('web', g)], tests: [T('E2E-A-1'), T('E2E-B-1')] });
+    assert.equal((await play(plan, { fail: ['E2E-A-1'] })).state.get('E2E-B-1'), 'passed');
+  },
+
+  async 'a filler is matched by whole words, and the longer Store name wins'() {
+    const g = graph(flow('a', [], 'E2E-A-1', ['x']), flow('b', ['s1'], 'E2E-B-1', []), flow('c', ['s2'], 'E2E-C-1', []));
+    g.nodes.push({ id: 's1', type: 'credential', key: 'cast', requires: ['x'], produces: ['s1'] }, { id: 's2', type: 'credential', key: 'forkfulCast', requires: ['x'], produces: ['s2'] });
+    const [cast, forkful, other] = [FILL('fill: cast', 'f1.ts'), FILL('fill: Forkful cast', 'f2.ts'), FILL('broadcast settings', 'f3.ts')];
+    const plan = buildPlan({ graphs: [on('web', g)], tests: [...['E2E-A-1', 'E2E-B-1', 'E2E-C-1'].map((k) => T(k)), cast, forkful, other] });
+    assert.deepEqual([plan.gatesOf('E2E-B-1'), plan.gatesOf('E2E-C-1')], [[cast.key], [forkful.key]]);
+  },
+
+  async 'what one attempt means: retries, known bugs, and tests that never ran'() {
+    const v = (status, expected = 'passed', retry = 0, retries = 0) => verdict({ status, expected, retry, retries });
+    assert.deepEqual([v('passed'), v('failed'), v('timedOut'), v('skipped', 'skipped')], ['passed', 'failed', 'failed', 'skipped']);
+    assert.equal(v('skipped'), 'notrun'); // an earlier step failed: not a declared skip
+    assert.deepEqual([v('failed', 'passed', 0, 2), v('failed', 'passed', 2, 2), v('passed', 'passed', 1, 2)], [null, 'failed', 'passed']);
+    assert.equal(v('failed', 'failed', 0, 2), 'pinned'); // Playwright doesn't retry an expected failure
+    assert.equal(v('passed', 'failed'), 'failed'); // the bug is fixed: the mark must go
+  },
+
+  async 'free memory on a Mac counts what the system can hand out at once'() {
+    const text = 'Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:    1000.\nPages active:   9999.\nPages inactive:   2000.\nPages speculative:   500.\nPages purgeable:   500.\n';
+    assert.equal(macFreeMB(text), Math.round((4000 * 16384) / 1024 / 1024));
+  },
+
+  async 'a slow run: many tests slower blames the machine, a few are named'() {
+    const names = Array.from({ length: 10 }, (_, i) => `t${i}`);
+    const usual = new Map(names.map((n) => [`f\n${n}`, 3000]));
+    const run = (slow, x) => names.map((n, i) => ({ flow: 'f', name: n, label: n, ms: i < slow ? 3000 * x : 3100 }));
+    assert.equal(judgePace(run(0, 1), usual), null);
+    assert.equal(judgePace(run(10, 1.2), usual), null); // ordinary noise
+    assert.equal(judgePace(run(10, 2.5), usual).kind, 'all');
+    assert.equal(judgePace(run(5, 4), usual).kind, 'all'); // a slow spell that ended halfway
+    const few = judgePace(run(1, 4), usual);
+    assert.deepEqual([few.kind, few.tests.map((t) => t.label)], ['some', ['t0']]);
+    assert.match(renderPace(few), /t0 {2}12\.0s, usually 3\.0s/);
+    assert.equal(judgePace([{ flow: 'f', name: 't0', label: 't0', ms: 900 }], new Map([['f\nt0', 200]])), null); // 4x, but under a second
+    assert.equal(judgePace(run(10, 5), new Map()), null); // no history: say nothing
+  },
+
+  async 'the usual time of a test comes only from passes under the same conditions'() {
+    const here = { machine: 'm1', workers: 4, setup: 'api', target: 'local' };
+    const line = (ms, extra = {}, ok = true) => ({ ...here, flow: 'f', cases: [{ name: 'a', ok, ms }], ...extra });
+    const of = (...lines) => usualTimes(lines, here).get('f\na');
+    assert.equal(of(line(1000), line(2000)), undefined); // two passes are not a habit
+    assert.equal(of(line(1000), line(9000), line(2000)), 2000); // the middle one: a single slow run doesn't move it
+    const others = [{ machine: 'm2' }, { workers: 1 }, { setup: 'ui' }, { target: 'deployed' }].map((x) => line(50, x));
+    assert.equal(of(line(1000), line(1000), line(1000), ...others, line(50, {}, false), { ...here, flow: 'f', cases: [{ name: 'a', ok: true }] }), 1000);
+    assert.equal(of(...Array(20).fill(line(9000)), ...Array(10).fill(line(1000))), 1000); // follows the suite
+  },
+
+  async 'full speed: Windows only, on by default, and one run can override the setting'() {
+    const w = (o) => wantsFullSpeed({ platform: 'win32', env: '', ...o });
+    assert.deepEqual([w({}), w({ setting: false }), w({ env: 'off' }), w({ setting: false, env: 'on' })], [true, false, false, true]);
+    assert.deepEqual(['darwin', 'linux'].map((platform) => wantsFullSpeed({ platform, env: 'on' })), [false, false]);
+    const all = { kind: 'all', ratio: 2, slower: 9, of: 10 };
+    assert.match(renderPace(all, { windows: true }), /another window/);
+    assert.doesNotMatch(renderPace(all, { windows: true, fullSpeed: true }) + renderPace(all), /another window/); // don't blame what was ruled out
+  },
+
+  async 'a measurement on a machine that changed speed is refused'() {
+    assert.deepEqual([drift(38, 40), drift(40, 33)], [null, null]);
+    assert.ok(drift(38, 76) === 2 && drift(76, 38) === 2); // slower or faster at the end: both spoil it
+  },
+
+  async 'a test that is not on the canvas runs, and is listed'() {
+    const plan = buildPlan({ graphs: [on('web', graph(flow('a', [], 'E2E-A-1', [])))], tests: [T('E2E-A-1'), T('E2E-Q-9')] });
+    assert.match(renderPlan(plan, { workers: 1 }), /Not on the canvas, so no flow gates them.*:\n {3}- E2E-Q-9/);
+    assert.equal((await play(plan)).state.get('E2E-Q-9'), 'passed');
+  },
+};
+
+let bad = 0;
+for (const [name, run] of Object.entries(cases)) {
+  try {
+    await run();
+    console.log(`ok    ${name}`);
+  } catch (e) {
+    bad += 1;
+    console.log(`FAIL  ${name}\n      ${String(e.message).split('\n').slice(0, 8).join('\n      ')}`);
+  }
+}
+console.log(`\n${Object.keys(cases).length - bad} of ${Object.keys(cases).length} cases pass`);
+process.exit(bad ? 1 : 0);

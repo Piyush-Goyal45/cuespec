@@ -1,0 +1,18 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.local
+*.log
+packages/web/dist/
+coverage/
+.cuespec-cache/
+
+# CueSpec run output (the ledger is the record; commit it in YOUR repo)
+e2e/results/
+e2e/tracking-out/
+**/.store/
+examples/**/e2e/results/
+# the EXAMPLE's own run log would record folder paths of whoever runs it
+examples/**/e2e/run-ledger/

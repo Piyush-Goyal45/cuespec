@@ -1,0 +1,14 @@
+id,field,value,kind,expected,expectedMessage
+baseline,name,Sam Rivera,positive-baseline,accepted,
+baseline,email,@unique:email,positive-baseline,accepted,
+baseline,phone,@unique:phone,positive-baseline,accepted,
+baseline,password,forkful-pass-1,positive-baseline,accepted,
+baseline,terms,@ticked,positive-baseline,accepted,
+golden,-,,positive-baseline,accepted,
+empty-name,name,,empty-required,refused,Enter your name
+spaces-only-name,name,"   ",whitespace-only,refused,Enter your name
+bad-email,email,sam@forkful,format-invalid,refused,Enter a valid email address
+short-phone,phone,555-01,boundary,refused,Enter a 10-digit phone number
+short-password,password,abc12,boundary,refused,Use at least 8 characters
+password-no-number,password,abcdefgh,format-invalid,refused,Include at least one number
+terms-not-ticked,terms,@unticked,empty-required,refused,Accept the Terms to continue

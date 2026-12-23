@@ -1,0 +1,43 @@
+---
+name: author-flow
+description: Draft or update CueSpec flows (graph.json sections on the canvas) for a product feature, for human review before any test code. Use when asked to add, change or review flows, map a feature into the canvas, or update flows after a product change.
+---
+
+# Draft or update a flow
+
+**Read first, every time:** the project's `e2e/CLAUDE.md`, `e2e/docs/FLOW_AUTHORING.md` (or
+`${CLAUDE_PLUGIN_ROOT}/docs/04-flow-authoring.md`), `e2e/docs/DECISIONS.md`, and the business document for this
+feature.
+
+## Steps
+
+1. **Intent.** List what the feature must do, each item with its source (a decision or a document). Anything
+   without a source is a **question** for the user, not a step.
+2. **Trace the code.** For each journey, follow UI control → UI module → server handler → guards → what is saved.
+   Note the exact labels and messages. Flag unreachable or dead code.
+3. **Two lists → one coverage.** List 1: every way a real user could use or break it (business view). List 2:
+   every rule the code enforces (validation schemas, status rules, server checks). Merge them. Each difference
+   becomes a case, a deferred deep case, a harness constraint or a comment. Never nowhere.
+4. **Write the section** (`e2e/data/canvas/<canvas>/sections/<id>/graph.json`, register it in `manifest.json`
+   in spine order):
+   - Workflows with versions (same start, different ends → `1`, `1.1`, `1.2`; never different starts → same end).
+   - Steps in business language; `expectedByRole` for **every** party, including the passive or losing one; scoped
+     visibility on both sides.
+   - `kind: golden|variant` on every case step; `negative: true` on business negatives; loopers + CSV sheets for
+     every validated input; both branches of any outside check.
+   - State handles: ends `produce`, starts `require`; returned states get their own handle names; a Store only
+     when durable and reused.
+   - **Draw it to run together** (`FLOW_AUTHORING.md` rules 29–31): one clear step before each producing end (its
+     test is the gate for everything below); `requires` lists everything the workflow uses and nothing more; branches
+     from one state instead of a long chain; a note on any workflow that changes something everyone shares.
+   - **Every new or changed node: `status: "draft"` and `review: "<NEW|CHANGED …: why>"`.**
+5. **Validate:** run `npm run validate -- --data <repo>/e2e/data` from a CueSpec checkout. Fix every ERROR;
+   explain or fix every WARN.
+6. **Hand over for review.** Tell the user which sections have how many flagged nodes, which workflows will run at
+   the same time once the state they share is proven, and list the open questions. **Stop. Do not write test code until the user approves on the canvas.**
+
+## After a product change
+
+Update only the nodes the change makes wrong. A coded node whose expected result changes goes back to `draft`
+with a `review` reason. Record any decision the user makes in `DECISIONS.md` the same turn, replacing what it
+overturns.

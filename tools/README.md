@@ -1,0 +1,41 @@
+# tools/
+
+Pure Node 20 scripts (no dependencies) except `canvas/validate.ts` and `reporters/triage.ts` (TypeScript, run
+with `tsx` / Playwright). Every script reads project paths from `cuespec.config.mjs` at the root of **your**
+repo (or the file named by `CUESPEC_CONFIG`); see [`config.mjs`](config.mjs) for every setting and its default.
+
+| Folder | What | Docs |
+| --- | --- | --- |
+| `orchestration/` | `engine.mjs` runs a web + phone flow as one test (`node tools/orchestration/engine.mjs <recipe.orch.mjs>`); `baton.mjs` is the coordination server; `index-runs.mjs` / `regen-gallery.mjs` rebuild the run viewers | [06](../docs/06-mobile-and-cross-device.md) |
+| `run/` | `run.mjs` runs many web tests at once, in the order the canvas allows (shows the plan first); `size-workers.mjs` measures how many this machine can take; `pace.mjs` says when a run was slower than usual, and where; `full-speed.mjs` keeps the run off the slow cores on Windows; `selftest.mjs` → 44 trick cases | [05](../docs/05-writing-web-tests.md#running-tests-in-parallel), [09](../docs/09-ci-cd-and-resources.md#how-many-tests-at-once), [11](../docs/11-slow-runs.md) |
+| `tracking/` | `pack.mjs` → change cards + canvas snapshot + agent guide; `related-specs.mjs` → tests to run; `selftest.mjs` → 8 trick tests | [07](../docs/07-change-tracking.md) |
+| `run-ledger/` | `ledger.mjs` (append / read), `status.mjs` (STATUS.md incl. never-run flows), `backfill.mjs` | [08](../docs/08-run-ledger-and-triage.md) |
+| `reporters/` | Playwright reporters: `ledger.mjs` (web runs into the ledger), `triage.ts` (BROKEN vs VERDICT) | [08](../docs/08-run-ledger-and-triage.md) |
+| `canvas/` | `validate.ts`: the flow checker (`npm run validate -- --data <dir>`) | [04](../docs/04-flow-authoring.md) |
+| `demo/` | `build-demo.mjs`: builds the static playground (`npm run build:demo [-- --data <dir>]`); edits stay in the visitor's tab | [canvas](../docs/canvas.md) |
+
+Run the tools **from your repo root** (where `cuespec.config.mjs` lives) or set `CUESPEC_CONFIG=<path>`.
+Runtime needs beyond Node: the co-run engine calls `npx playwright`, `flutter` and `adb`.
+
+## Environment settings
+
+| Variable | Used by | Meaning |
+| --- | --- | --- |
+| `CUESPEC_CONFIG` | all | path to `cuespec.config.mjs` (default: `./cuespec.config.mjs`) |
+| `CUESPEC_TRACKING_OUT` | tracking | where cards and packs go (default `<e2eDir>/tracking-out`) |
+| `E2E_BASE_URL` | engine, tests | the running web app (required for web halves) |
+| `E2E_DEVICE` | engine | adb device id (default `emulator-5554`; a USB serial switches to `adb reverse`) |
+| `E2E_MOBILE_HOST` | engine | host the phone dials (default `10.0.2.2` for an emulator, `localhost` for USB) |
+| `E2E_MOBILE_BASE_URL` | engine | the backend URL as the phone sees it (default: `mobile.backendUrl` from config) |
+| `E2E_MOBILE_DIR` | engine, ledger | build the app from another checkout |
+| `E2E_PRODUCT_DIR` / `E2E_PRODUCT_SHA` | ledger | which app code the run tested (local checkout / deployed build commit) |
+| `E2E_KEEP_APP=0` | engine | don't reinstall the app after the run |
+| `E2E_TRACE=0` | engine | no per-step screenshots |
+| `E2E_UI_STRICT=1` | phone harness | layout findings fail the run |
+| `E2E_WORKERS` | run | tests at the same time, for one run (default: `run.workers` in the config) |
+| `E2E_FULL_SPEED` | run | `off` or `on`: keep the tests at full speed on Windows, for one run (default: `run.fullSpeed`) |
+| `E2E_SETUP` | run, engine, tests | `api` or `ui`: how starting states are built, for one run (default: `setupMode`) |
+| `E2E_LEDGER=off` | ledger reporter | don't record this web run |
+| `HEADLESS=1` | engine | run the web half headless |
+| `BATON_DEADLINE_MS` | engine, baton clients | crash backstop (default 30 min) |
+| `CUESPEC_LAN=1` | canvas | expose the dev canvas on your network |

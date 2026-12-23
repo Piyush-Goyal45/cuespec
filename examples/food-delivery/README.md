@@ -1,0 +1,59 @@
+# Example: Forkful (food delivery)
+
+A made-up marketplace used to show the method end to end. It has three parts:
+
+- **`app/`**: a small, working Forkful website (customer, restaurant, admin, and the courier in the browser).
+  See [app/README.md](app/README.md).
+- **`data/`**: the flows, open in the canvas.
+- **`e2e/`**: example Playwright tests for the site, written the CueSpec way. Five specs, not full coverage:
+  each one shows a different pattern.
+
+| Party | App |
+| --- | --- |
+| customer | web: browse, cart, checkout, follow the order |
+| restaurant | web: apply, menu, accept / reject, mark ready |
+| courier | **phone** (Flutter): apply, go online, accept offers, pick up, deliver |
+| admin | web: review restaurants, invite and approve couriers |
+
+## The flows: `data/`
+
+9 sections, 123 nodes, 2 canvases. Open them:
+
+```bash
+npm install && npm run dev        # from the repo root → http://localhost:5290
+```
+
+| Canvas | Sections (spine order) | Shows |
+| --- | --- | --- |
+| Web App | Accounts & Onboarding → Cast Store → Menu Management → Cart & Checkout → Order Handling | loopers with sheets, auto vs manual branches, an outside service failing, a provided admin Store, a resubmit as its own state, exact money, versions per source state, the block layout |
+| Courier App | Courier Onboarding → Dispatch → Location Consent → Delivery | web + phone in one flow, a courier Store, scoped offers proven on both sides, an in-app consent dialog, offline-first pickup, a draft waiting for review |
+
+Five nodes carry REVIEW flags, so you can see the review loop. `npm run validate -- --data examples/food-delivery/data`
+checks every rule.
+
+## The example tests: `e2e/`
+
+| File | Pattern |
+| --- | --- |
+| [`specs/web/accounts/01-customer-sign-up-v1.spec.ts`](e2e/specs/web/accounts/01-customer-sign-up-v1.spec.ts) | A **looper**: one test per row of the flow's own CSV sheet; refused in place, nothing lost; the email checked in the demo inbox; the admin's view of the same account |
+| [`specs/web/accounts/04-admin-review-v1.spec.ts`](e2e/specs/web/accounts/04-admin-review-v1.spec.ts) | A **provided** login (the admin, from an env variable); a precondition rebuilt by calling its golden (always UI); every party, including the one that must see nothing |
+| [`specs/web/menu/10-add-dish-v1.spec.ts`](e2e/specs/web/menu/10-add-dish-v1.spec.ts) | A looper with a file row (`@file:12MB`); refused rows use the Store, the accepted row mints its own restaurant ("dirties it → mint on the spot") |
+| [`specs/web/checkout/21-checkout-v1.spec.ts`](e2e/specs/web/checkout/21-checkout-v1.spec.ts) | Exact money, a card in a payment frame, a declined card, a **load-anchored absence check** for the restaurant that must not see the order |
+| [`specs/web/order-handling/30-accept-order-v1.spec.ts`](e2e/specs/web/order-handling/30-accept-order-v1.spec.ts) | Two people in two browsers; a consumable order minted fresh by a **reacher** |
+| [`specs/_store/`](e2e/specs/_store/) | The **Store** (`get*`), its **filler** (skipped while the saved logins still sign in), and the provided admin login |
+| `specs/web/**/*.golden.ts` | **Goldens**: the only copy of each happy path, always through the UI |
+| [`checkout.reach.ts`](e2e/specs/web/checkout/checkout.reach.ts) · [`menu.reach.ts`](e2e/specs/web/menu/menu.reach.ts) | **Reachers.** `buildPlacedOrder` has both **setup modes** behind one name: the site's own API (default) or the screens (`E2E_SETUP=ui`). `buildLiveMenu` stays UI in both modes, because its parity tests aren't written yet: the **parity rule** in action |
+| [`api/`](e2e/api/) | **API objects**: one class per area, calling only the endpoint the site's own pages call |
+| [`pages/`](e2e/pages/) · [`helpers/`](e2e/helpers/) · [`fixtures/`](e2e/fixtures/index.ts) | Page objects found by role and label; the sheet loader, the hostile-strings list, the absence check; `test`/`expect` and the `actor` fixture |
+| [`specs/mobile/dispatch/`](e2e/specs/mobile/dispatch/) + [`mobile/…/accept-delivery-v1.mobile.dart`](mobile/integration_test/mobile/dispatch/accept-delivery-v1.mobile.dart) | A **cross-device trio** (read-only sample): web half, recipe, phone half, coordinated by the baton |
+
+To run them: `cd e2e && npm install && npx playwright install chromium`, then `npx playwright test --ui`. The
+config starts the site for you, and the "fill" project builds the Store first. `E2E_SETUP=ui npx playwright test`
+builds every starting point through the screens instead of the API. `npm run parallel` runs many tests at once: it
+shows which test unlocks which, asks, then runs (`npm run size-workers` first measures how many this machine can
+take). The other flows on the canvas
+are marked `refined`: designed, but no test written.
+
+## Config
+
+[`cuespec.config.mjs`](cuespec.config.mjs) shows the tool settings for this layout.

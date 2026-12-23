@@ -1,0 +1,21 @@
+{
+  "name": "forkful-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Runnable end-to-end tests for the Forkful example site, written the CueSpec way.",
+  "type": "commonjs",
+  "scripts": {
+    "fill": "playwright test --project=fill",
+    "test": "playwright test --project=web",
+    "ui": "playwright test --ui",
+    "parallel": "cd .. && node ../../tools/run/run.mjs",
+    "size-workers": "cd .. && node ../../tools/run/size-workers.mjs",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.9.0",
+    "typescript": "^5.6.3"
+  }
+}

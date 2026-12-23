@@ -1,0 +1,20 @@
+{
+  "name": "forkful-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Forkful: a small, made-up food delivery site to practise end-to-end testing with CueSpec.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:playground": "vite build --mode playground",
+    "typecheck": "tsc --noEmit",
+    "reset": "node -e \"require('fs').rmSync('.data',{recursive:true,force:true});console.log('Forkful data cleared')\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "typescript": "^5.6.3",
+    "vite": "^8.4.5"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "cuespec",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Draw the flow. Approve it. Prove it. A visual canvas for product flows plus an AI-agent method that turns approved flows into end-to-end tests (web + mobile).",
+  "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "bin": {
+    "cuespec": "packages/server/bin/cuespec.mjs"
+  },
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,green \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "tsx watch packages/server/src/cli.ts --data ./examples/food-delivery/data --port 7790",
+    "dev:web": "npm run dev -w @cuespec/web",
+    "build": "npm run build -w @cuespec/web",
+    "build:demo": "node tools/demo/build-demo.mjs",
+    "start": "tsx packages/server/src/cli.ts --data ./examples/food-delivery/data --web packages/web/dist --port 7790",
+    "serve": "tsx packages/server/src/cli.ts --web packages/web/dist --port 7790",
+    "validate": "tsx tools/canvas/validate.ts",
+    "typecheck": "npm run typecheck -w @cuespec/schema && npm run typecheck -w @cuespec/server && npm run typecheck -w @cuespec/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.3",
+    "@types/node": "^22.7.5"
+  }
+}

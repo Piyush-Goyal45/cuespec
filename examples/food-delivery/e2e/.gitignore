@@ -1,0 +1,6 @@
+node_modules/
+test-results/
+playwright-report/
+results/
+# Store data: built by the filler, holds test logins. Never commit it.
+.store/

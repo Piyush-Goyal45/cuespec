@@ -1,0 +1,5 @@
+case,value,expected_message
+golden,(the code shown to the customer),(delivered)
+wrong-code,0000,That code doesn't match. Ask the customer to check the app.
+three-digits,123,Enter all 4 digits
+empty,,Enter the delivery code

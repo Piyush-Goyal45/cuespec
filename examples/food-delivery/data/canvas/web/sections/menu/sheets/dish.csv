@@ -1,0 +1,13 @@
+id,field,value,kind,expected,expectedMessage
+baseline,name,Pad Thai,positive-baseline,accepted,
+baseline,description,"Rice noodles, tamarind, peanuts",positive-baseline,accepted,
+baseline,price,12.50,positive-baseline,accepted,
+baseline,category,Mains,positive-baseline,accepted,
+baseline,photo,@none,positive-baseline,accepted,
+baseline,allergens,Peanuts,positive-baseline,accepted,
+golden,-,,positive-baseline,accepted,
+empty-name,name,,empty-required,refused,Name the dish
+zero-price,price,0,boundary,refused,Price must be more than $0
+three-decimals,price,12.505,format-invalid,refused,Use dollars and cents (for example 12.50)
+no-category,category,,empty-required,refused,Choose a category
+photo-too-big,photo,@file:12MB,over-length,refused,Photos must be under 5 MB

@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #ffffff;
+  --foreground: #111827;
+  --muted: #f1f5f9;
+  --muted-foreground: #4b5563;
+  --border: #e5e7eb;
+  --primary: #111827;
+  --primary-foreground: #ffffff;
+}
+
+/* Sharp corners by default (the house style)... */
+* {
+  border-radius: 0 !important;
+}
+
+/* ...except the flow node cards, which get a soft radius for aesthetics.
+   Higher selector specificity + !important overrides the universal rule above. */
+.pm-card {
+  border-radius: 12px !important;
+}
+.pm-card-header {
+  border-top-left-radius: 11px !important;
+  border-top-right-radius: 11px !important;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Feature group containers: the whole node wrapper is click-through so the canvas pans
+   over a section; only the header (drag handle) and resize handles stay interactive.
+   !important overrides React Flow's inline pointer-events on draggable nodes. */
+.pm-group-node {
+  pointer-events: none !important;
+}
+.pm-group-node .pm-group-header,
+.pm-group-node .react-flow__resize-control {
+  pointer-events: auto !important;
+}
+
+/* Connection handles: visible + grabbable for manual edge drawing. Small white-ringed
+   square (on-brand sharp corner), grows on node-hover and when dragging a connection. */
+.pm-handle.react-flow__handle {
+  width: 6px;
+  height: 6px;
+  border: 1px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  /* sit above the card header/content so a mousedown always lands on the handle, not the card */
+  z-index: 5;
+}
+/* Invisible enlarged hit area so a drag can be reliably STARTED from the tiny dot (dropping is
+   already forgiving via connectionRadius). Keeps the visible dot 6px but makes the grab target
+   ~20px. The pseudo-element forwards pointer events to the handle it belongs to. */
+.pm-handle.react-flow__handle::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: inherit;
+}
+.react-flow__node:hover .pm-handle.react-flow__handle,
+.pm-handle.react-flow__handle.connectionindicator {
+  transform: scale(1.4);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+
+/* Selected edge: marching-ants. Gaps reveal a sibling edge sharing the same handle (so two
+   stacked lines stop reading as one) and the motion lets the eye trace the picked path. */
+.pm-edge-selected {
+  stroke-dasharray: 7 4;
+  animation: pm-edge-march 0.55s linear infinite;
+}
+@keyframes pm-edge-march {
+  to {
+    stroke-dashoffset: -11;
+  }
+}

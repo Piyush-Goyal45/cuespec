@@ -1,0 +1,11 @@
+id,field,value,kind,expected,expectedMessage
+baseline,street,12 Elm St,positive-baseline,accepted,
+baseline,apartment,,positive-baseline,accepted,
+baseline,city,Springfield,positive-baseline,accepted,
+baseline,state,IL,positive-baseline,accepted,
+baseline,zip,62704,positive-baseline,accepted,
+golden,-,,positive-baseline,accepted,
+empty-street,street,,empty-required,refused,Enter the street address
+bad-zip,zip,6270,boundary,refused,Enter a 5-digit ZIP code
+outside-area,zip,99501,format-invalid,refused,"Sorry, we don't deliver to this address yet"
+apartment-too-long,apartment,@len:41,over-length,refused,Use 40 characters or fewer

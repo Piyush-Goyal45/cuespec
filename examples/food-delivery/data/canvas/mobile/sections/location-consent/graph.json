@@ -1,0 +1,121 @@
+{
+  "id": "location-consent",
+  "title": "Location Consent",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "lc-start",
+      "type": "workflow-start",
+      "workflowTitle": "LOCATION CONSENT",
+      "version": "1",
+      "feature": "consent",
+      "requires": [
+        "assigned-order"
+      ]
+    },
+    {
+      "id": "lc-shown",
+      "type": "action",
+      "feature": "consent",
+      "action": "Right after accepting, the app shows \"Share your location while delivering?\"",
+      "expectedByRole": {
+        "courier": "A dialog explains why and offers 'Agree and continue' / 'Not now'.",
+        "customer": "The map says 'Waiting for the courier's location' — nothing is shared before the courier answers."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-LC-001"
+    },
+    {
+      "id": "lc-agree",
+      "type": "action",
+      "feature": "consent",
+      "action": "The courier taps 'Agree and continue'.",
+      "expectedByRole": {
+        "courier": "The dialog closes and is not shown again, even after the app is closed and reopened.",
+        "customer": "The map shows the courier's live position within 30 seconds."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-LC-001"
+    },
+    {
+      "id": "lc-notnow",
+      "type": "action",
+      "feature": "consent",
+      "action": "The courier taps 'Not now'.",
+      "expectedByRole": {
+        "courier": "A 'Location sharing is off' bar appears with an 'Enable' button. Pickup and delivery still work.",
+        "customer": "The map keeps saying 'Waiting for the courier's location'."
+      },
+      "kind": "variant",
+      "variantOf": "lc-agree",
+      "status": "coded",
+      "specRef": "E2E-LC-002"
+    },
+    {
+      "id": "lc-end",
+      "type": "workflow-end",
+      "workflowTitle": "LOCATION CONSENT",
+      "version": "1.1",
+      "feature": "consent",
+      "produces": [
+        "tracked-order"
+      ]
+    },
+    {
+      "id": "lc-end-off",
+      "type": "workflow-end",
+      "workflowTitle": "LOCATION CONSENT",
+      "version": "1.2",
+      "feature": "consent"
+    },
+    {
+      "id": "c-consent-courier",
+      "type": "comment",
+      "text": "! These tests use their OWN courier that never delivers: the app re-asks whenever a courier holds a tracked order, so a shared courier would start in the wrong state.",
+      "flavor": "feature",
+      "feature": "consent"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-lc-start-lc-shown",
+      "source": "lc-start",
+      "target": "lc-shown",
+      "kind": "flow"
+    },
+    {
+      "id": "e2-lc-shown-lc-agree",
+      "source": "lc-shown",
+      "target": "lc-agree",
+      "kind": "flow",
+      "label": "agree"
+    },
+    {
+      "id": "e3-lc-shown-lc-notnow",
+      "source": "lc-shown",
+      "target": "lc-notnow",
+      "kind": "flow",
+      "label": "not now"
+    },
+    {
+      "id": "e4-lc-agree-lc-end",
+      "source": "lc-agree",
+      "target": "lc-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e5-lc-notnow-lc-end-off",
+      "source": "lc-notnow",
+      "target": "lc-end-off",
+      "kind": "flow"
+    },
+    {
+      "id": "e6-c-consent-courier-lc-start",
+      "source": "c-consent-courier",
+      "target": "lc-start",
+      "kind": "comment"
+    }
+  ]
+}

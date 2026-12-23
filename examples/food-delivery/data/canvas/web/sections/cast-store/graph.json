@@ -1,0 +1,24 @@
+{
+  "id": "cast-store",
+  "title": "Cast Store",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "cast",
+      "type": "credential",
+      "key": "forkfulCast",
+      "produces": [
+        "store-customer",
+        "store-restaurant"
+      ],
+      "requires": [
+        "verified-customer",
+        "approved-restaurant"
+      ],
+      "describes": "THE STORE: 1 verified customer + 2 approved restaurants (restaurant, restaurant-other). Built ONCE by a filler script that runs the onboarding goldens through the real UI, saved to disk, reused by every section below — so nothing below re-runs onboarding. Durable identities only: orders are consumable and are never stored.",
+      "label": "Forkful cast (built once)",
+      "feature": "cast"
+    }
+  ],
+  "edges": []
+}

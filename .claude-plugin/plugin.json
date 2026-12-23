@@ -1,0 +1,11 @@
+{
+  "name": "cuespec",
+  "displayName": "CueSpec",
+  "version": "0.1.0",
+  "description": "Flow-first end-to-end QA with AI agents, nothing seeded and every check through the real UI: draft product flows for human review on a canvas, turn approved flows into Playwright + Flutter tests, run web and phone halves as one test, and predict which flows a code change breaks.",
+  "author": { "name": "Piyush Goyal" },
+  "homepage": "https://github.com/Piyush-Goyal45/cuespec",
+  "repository": "https://github.com/Piyush-Goyal45/cuespec",
+  "license": "MIT",
+  "keywords": ["e2e", "qa", "playwright", "flutter", "testing", "agents", "visual"]
+}

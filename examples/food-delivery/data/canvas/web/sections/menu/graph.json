@@ -1,0 +1,212 @@
+{
+  "id": "menu",
+  "title": "Menu Management",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "md-start",
+      "type": "workflow-start",
+      "workflowTitle": "ADD DISH",
+      "version": "1",
+      "feature": "dishes",
+      "requires": [
+        "store-restaurant"
+      ]
+    },
+    {
+      "id": "md-open",
+      "type": "action",
+      "feature": "dishes",
+      "action": "The restaurant opens Menu and clicks 'Add dish'.",
+      "expectedByRole": {
+        "restaurant": "The dish form opens: name, description, price, category, photo, allergens."
+      },
+      "notes": "Reach step.",
+      "status": "coded"
+    },
+    {
+      "id": "md-fill",
+      "type": "looper",
+      "feature": "dishes",
+      "action": "The restaurant fills the dish form and saves (one test per sheet row).",
+      "expectedByRole": {
+        "restaurant": "Golden row: the dish appears under Draft dishes with its exact name and price. Other rows: refused in place with the row's message."
+      },
+      "sheetRef": "sheets/dish.csv",
+      "status": "coded",
+      "specRef": "E2E-10-001,E2E-10-002,E2E-10-003,E2E-10-004,E2E-10-005,E2E-10-006"
+    },
+    {
+      "id": "md-end",
+      "type": "workflow-end",
+      "workflowTitle": "ADD DISH",
+      "version": "1",
+      "feature": "dishes",
+      "produces": [
+        "draft-dish"
+      ]
+    },
+    {
+      "id": "mp-start",
+      "type": "workflow-start",
+      "workflowTitle": "PUBLISH MENU",
+      "version": "1",
+      "feature": "publishing",
+      "requires": [
+        "draft-dish"
+      ]
+    },
+    {
+      "id": "mp-do",
+      "type": "action",
+      "feature": "publishing",
+      "action": "The restaurant clicks 'Publish menu'.",
+      "expectedByRole": {
+        "restaurant": "The menu shows 'Live'; the dish moves from Draft dishes to Live dishes.",
+        "customer": "Searching the restaurant by name finds it as Open; its page lists the dish with the exact price.",
+        "restaurant-other": "Its own menu is unchanged (it does not show the first restaurant's dish)."
+      },
+      "kind": "golden",
+      "status": "refined",
+      "specRef": "E2E-11-001"
+    },
+    {
+      "id": "mp-end",
+      "type": "workflow-end",
+      "workflowTitle": "PUBLISH MENU",
+      "version": "1",
+      "feature": "publishing",
+      "produces": [
+        "active-menu"
+      ],
+      "producesDefault": [
+        "active-menu"
+      ]
+    },
+    {
+      "id": "mp2-start",
+      "type": "workflow-start",
+      "workflowTitle": "PUBLISH MENU",
+      "version": "2",
+      "feature": "publishing",
+      "requires": [
+        "store-restaurant"
+      ]
+    },
+    {
+      "id": "mp2-empty",
+      "type": "action",
+      "feature": "publishing",
+      "action": "A restaurant with no dishes clicks Publish menu.",
+      "expectedByRole": {
+        "restaurant": "Refused in place: 'Add at least one dish before publishing.' The menu stays Not live.",
+        "customer": "The restaurant does not appear in search (anchored: another open restaurant IS found first, so the absence is read on a loaded list)."
+      },
+      "kind": "variant",
+      "variantOf": "mp-do",
+      "negative": true,
+      "status": "refined",
+      "specRef": "E2E-11-002"
+    },
+    {
+      "id": "mp2-end",
+      "type": "workflow-end",
+      "workflowTitle": "PUBLISH MENU",
+      "version": "2",
+      "feature": "publishing"
+    },
+    {
+      "id": "ms-start",
+      "type": "workflow-start",
+      "workflowTitle": "MARK SOLD OUT",
+      "version": "1",
+      "feature": "sold-out",
+      "requires": [
+        "active-menu"
+      ]
+    },
+    {
+      "id": "ms-do",
+      "type": "action",
+      "feature": "sold-out",
+      "action": "The restaurant switches a live dish to 'Sold out'.",
+      "expectedByRole": {
+        "restaurant": "The dish shows a 'Sold out' tag under Live dishes.",
+        "customer": "The dish shows 'Sold out' and its Add button is disabled. A cart that already holds it shows 'One item is no longer available' and Checkout is blocked until it is removed."
+      },
+      "kind": "golden",
+      "status": "refined",
+      "specRef": "E2E-12-001",
+      "review": "NEW step — product change added the cart warning for sold-out items; please check the expected result."
+    },
+    {
+      "id": "ms-end",
+      "type": "workflow-end",
+      "workflowTitle": "MARK SOLD OUT",
+      "version": "1",
+      "feature": "sold-out"
+    },
+    {
+      "id": "c-price",
+      "type": "comment",
+      "text": "!! Every money value on any screen is asserted EXACTLY against known inputs (a $12.50 dish shows $12.50) — never just \"a price is shown\".",
+      "flavor": "global"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-md-start-md-open",
+      "source": "md-start",
+      "target": "md-open",
+      "kind": "flow"
+    },
+    {
+      "id": "e2-md-open-md-fill",
+      "source": "md-open",
+      "target": "md-fill",
+      "kind": "flow"
+    },
+    {
+      "id": "e3-md-fill-md-end",
+      "source": "md-fill",
+      "target": "md-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e4-mp-start-mp-do",
+      "source": "mp-start",
+      "target": "mp-do",
+      "kind": "flow"
+    },
+    {
+      "id": "e5-mp-do-mp-end",
+      "source": "mp-do",
+      "target": "mp-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e6-mp2-start-mp2-empty",
+      "source": "mp2-start",
+      "target": "mp2-empty",
+      "kind": "flow"
+    },
+    {
+      "id": "e7-mp2-empty-mp2-end",
+      "source": "mp2-empty",
+      "target": "mp2-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e8-ms-start-ms-do",
+      "source": "ms-start",
+      "target": "ms-do",
+      "kind": "flow"
+    },
+    {
+      "id": "e9-ms-do-ms-end",
+      "source": "ms-do",
+      "target": "ms-end",
+      "kind": "flow"
+    }
+  ]
+}
