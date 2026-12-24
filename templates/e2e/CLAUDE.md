@@ -623,6 +623,8 @@ delivery address), "low value" (a required field is neither deep nor edge).
 | `e2e/pages/` · `e2e/helpers/` · `e2e/fixtures/` | page objects · shared helpers (incl. the hostile-strings registry, `expectAbsentAfterLoad`) · the fixture barrel |
 | `e2e/run-ledger/runs.jsonl` | the durable record of every run (commit it) |
 | `e2e/docs/` | the files in the routing table |
+| `e2e/cuespec.cjs` | runs the CueSpec tools: finds CueSpec on this computer (`node e2e/cuespec.cjs --help`) |
+| `e2e/.env` | the app's address and test logins on this computer (git-ignored; `.env.example` lists the names) |
 | `cuespec.config.mjs` | paths for the CueSpec tools |
 
 ---
@@ -631,17 +633,22 @@ delivery address), "low value" (a required field is neither deep nor edge).
 
 - **Stack under test:** `<how to start the database, server, web app, mail catcher, stubs; ports>`. Check every
   port is listening before a run.
-- **Web, one file:** `cd e2e && E2E_BASE_URL=<url> npx --no-install playwright test <file>`, one test at a time. UI
+- **Address and test logins** come from `e2e/.env`; a variable set on the command line wins over it. Never commit, print
+  or quote that file.
+- **CueSpec's tools** run as `node e2e/cuespec.cjs <tool>`. Never write the plugin's own folder into a file, note or
+  script: it holds a version number, changes with every update and is different on every computer. *Why: in a trial
+  the folder ended up in three project files; after an update the run history would have stopped.*
+- **Web, one file:** `cd e2e && npx --no-install playwright test <file>`, one test at a time. UI
   mode for watching or debugging: `npx --no-install playwright test --ui`. Run both inside `e2e/`: elsewhere there is no
   local Playwright, and `npx` would run another version that finds no tests. `E2E_SETUP=ui` or `=api` overrides the setup mode for one
   run (§4); schedule a full-UI run nightly or before a release.
-- **Web, many tests at once:** from the repo root, `E2E_BASE_URL=<url> node <cuespec>/tools/run/run.mjs [ids or
-  folders]` (no address needed when `run.server` is set in `cuespec.config.mjs`). It reads the canvas and prints **what runs right away and what each gate unlocks**. Nothing has run at that point.
+- **Web, many tests at once:** `node e2e/cuespec.cjs run [ids or folders]`. With
+  `run.server` set in `cuespec.config.mjs` it also starts the app. It reads the canvas and prints **what runs right away and what each gate unlocks**. Nothing has run at that point.
   **Show that plan to the person and wait for their OK; only then add `--yes`.**
   - `✓` passed, `✗` failed, `⊘` blocked by a failed gate.
   - A gate that is red for a **known** bug: `--past <gate id>` runs what is below it. The gate still counts as red.
     Ask before using it, and name the bug.
-- **How many at once:** `E2E_BASE_URL=<url> node <cuespec>/tools/run/size-workers.mjs` measures this machine once (time, memory, CPU at
+- **How many at once:** `node e2e/cuespec.cjs size-workers` measures this machine once (time, memory, CPU at
   1, 2 and 4 workers) and saves the answer; `run.workers: 'auto'` uses it. Unmeasured = 1. `E2E_WORKERS=<n>` or
   `--workers <n>` overrides it. Measure again on every new machine, including the pipeline's.
 - **"Slower than usual" at the end of a run:** many tests = suspect the computer or the app's server, and run again. A
@@ -649,7 +656,7 @@ delivery address), "low value" (a required field is neither deep nor edge).
 - **Windows laptops:** tests can land on the slow, power-saving cores when the user works in another window (35 s became
   75 s). The parallel runner prevents that (`run.fullSpeed`, on by default). Plain `npx playwright test`, UI mode and the
   phone engine don't: there, keep the window the run was started from in front.
-- **Cross-device:** `node <cuespec>/tools/orchestration/engine.mjs <recipe.orch.mjs>` (phone attached, awake,
+- **Cross-device:** `node e2e/cuespec.cjs engine <recipe.orch.mjs>` (phone attached, awake,
   unlocked).
 - **Traces:** keep `trace: 'on'` in the config for triage. For big batches pass `--trace off`, then re-run each
   red with traces on.
@@ -662,11 +669,11 @@ delivery address), "low value" (a required field is neither deep nor edge).
 - **Rule out environment false-reds first:** a stub not running, a Store cold or stale, the mail catcher
   unreachable, a trace-file write error. A NEW finding is an unexplained red at a verdict.
 - **Run ledger:** `e2e/run-ledger/runs.jsonl` keeps one line per run (verdict, per-case results, why it failed,
-  the product commit it tested). `results/` is disposable: run `node <cuespec>/tools/run-ledger/backfill.mjs`
-  before clearing it, and `status.mjs` to see where every flow stands, including flows never run.
-- **Triage reporter:** `<cuespec>/tools/reporters/triage.ts` prints `N BROKEN · N VERDICT`. Read that.
-- **After a product change:** `node <cuespec>/tools/tracking/pack.mjs --from <last verified> --to <new>`, then the
-  impact-predictor agent (prediction written down **before** anything runs), then `related-specs.mjs`, then run
+  the product commit it tested). `results/` is disposable: run `node e2e/cuespec.cjs backfill`
+  before clearing it, and `node e2e/cuespec.cjs status` to see where every flow stands, including flows never run.
+- **Triage summary:** every run ends with `N BROKEN · N VERDICT`. Read that.
+- **After a product change:** `node e2e/cuespec.cjs pack --from <last verified> --to <new>`, then the
+  impact-predictor agent (prediction written down **before** anything runs), then `node e2e/cuespec.cjs related-specs`, then run
   those specs against the new code. Don't read the whole diff by hand.
 - **Quality gate, in order:** format → lint → typecheck → the affected specs.
 

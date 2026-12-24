@@ -17,17 +17,17 @@ to "what did we run?" was "run it again".
 Kilobytes per run. Commit it. JSONL means a half-written line can't corrupt earlier ones, and it merges cleanly.
 
 - Cross-device runs: the engine appends automatically.
-- Web runs: add [`tools/reporters/ledger.mjs`](../tools/reporters/ledger.mjs) to your Playwright reporters (one
-  line per spec file). `E2E_LEDGER=off` skips a run.
+- Web runs: [`tools/reporters/ledger.mjs`](../tools/reporters/ledger.mjs) adds one line per spec file. The
+  [Playwright settings template](../templates/playwright.config.ts) switches it on. `E2E_LEDGER=off` skips a run.
 - Parallel runs ([05](05-writing-web-tests.md#running-tests-in-parallel)): the runner writes the lines itself. A spec
   file that never ran because a gate above it failed is recorded as **BLOCKED**, with the gate's id. Blocked is not
   red: it says nothing about that feature, only that it wasn't tested, so it never replaces the last real verdict in
   `STATUS.md`.
   They also keep how long each passed test took, the number of workers, and a short code for the machine (not its
   name). That is how the runner can say "slower than usual" ([09](09-ci-cd-and-resources.md#one-timing-proves-little)).
-- `node tools/run-ledger/status.mjs` writes `STATUS.md`: where every flow stands, **including the ones never
+- `node e2e/cuespec.cjs status` writes `STATUS.md`: where every flow stands, **including the ones never
   run**. A flow with no record is unknown, which is not the same as passing.
-- `node tools/run-ledger/backfill.mjs` imports runs still in `results/`. Run it before clearing them.
+- `node e2e/cuespec.cjs backfill` imports runs still in `results/`. Run it before clearing them.
 
 ### Which app did it pass on?
 

@@ -23,7 +23,7 @@ description: Triage failing end-to-end tests the CueSpec way — sort reds by ho
    - **Passes alone, fails in a parallel run?** Two tests share something: an account, a setting, a list read as a
      whole. Give the test its own data, or tag it `@serial` if it really changes something global. If many unrelated
      tests time out together, the machine or the server is overloaded: read the runner's "Slower than usual" lines, run once
-     more, and if it stays, measure again with `size-workers.mjs`.
+     more, and if it stays, measure again with `node e2e/cuespec.cjs size-workers`.
 4. **Check the environment before blaming the product:** free disk space; whether the servers run the code the
    run claims (the ledger's `product.app.mismatch`); for phones, permission dialogs, the keyboard, in-app
    consent or terms gates, and a fake installed too early.

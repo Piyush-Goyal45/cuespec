@@ -163,15 +163,27 @@ repo and read its catalogue file ([`.claude-plugin/marketplace.json`](.claude-pl
 address. A full git URL or a local folder works too (`/plugin marketplace add ./cuespec`), which is handy for
 trying it before you publish a fork.
 
-**Without Claude Code:** copy [`templates/`](templates) into your repo, give the docs to your agent of choice, and
-run the tools directly with Node (`tools/` needs only Node 20.19+ or 22.12+; the co-run engine also needs Playwright, Flutter
-and `adb`). Run the tools **from your repo root** (they read `cuespec.config.mjs` there) or set
-`CUESPEC_CONFIG`.
+**Running CueSpec's tools:** setup puts one small file in your project,
+[`e2e/cuespec.cjs`](templates/e2e/cuespec.cjs). It finds CueSpec on whatever computer it runs on, so teammates and
+updates need no changes:
+
+```bash
+node e2e/cuespec.cjs run             # many tests at once: shows the plan first
+node e2e/cuespec.cjs canvas          # your flows → http://localhost:7790
+node e2e/cuespec.cjs --help          # everything else
+```
+
+Your app's address and test logins go into `e2e/.env` once; that file is never committed.
+
+**Without Claude Code:** clone this repo, copy [`templates/`](templates) into yours, set `CUESPEC_DIR` to the clone in
+`e2e/.env`, and give the docs to your agent of choice. The tools need only Node 20.19+ or 22.12+; the co-run engine also
+needs Playwright, Flutter and `adb`.
 
 **Web only?** Everything except [06](docs/06-mobile-and-cross-device.md) and the engine works without a phone,
 Flutter or `adb`.
 
-**Open your own flows on the canvas:**
+**Open your own flows on the canvas:** `node e2e/cuespec.cjs setup` once, then `node e2e/cuespec.cjs canvas`. From a
+clone of this repo you can also point at any folder:
 
 ```bash
 npm run build && npm run serve -- --data /path/to/your/repo/e2e/data     # http://localhost:7790
@@ -231,13 +243,16 @@ what the agents read.
 | `e2e/results/` | reports, screenshots and recordings of the last runs |
 | `e2e/tracking-out/` | change-tracking summaries of your code changes, and the predictions |
 | `e2e/.store/` | logins of the test accounts. Use made-up accounts only; setup adds this folder to `.gitignore` |
+| `e2e/.env` | your app's address and test logins, if you choose to save them. Setup adds it to `.gitignore` |
 | `.cuespec-cache/` | how many tests this computer can run at once |
 
 To remove the plugin: `/plugin uninstall cuespec@cuespec`.
 
 ## Help
 
-- **The canvas doesn't open:** port 7790 may be taken; add `--port <number>` to the `serve` command.
+- **The canvas doesn't open:** port 7790 may be taken; `node e2e/cuespec.cjs canvas --port <number>`.
+- **"CueSpec was not found on this computer":** install the plugin, or clone this repo and set `CUESPEC_DIR` in
+  `e2e/.env`. Your tests run without it; only the run history and the tools need it.
 - **"Playwright isn't installed":** run `npm install` in your test folder.
 - **Runs are suddenly slow:** see [Slow runs](docs/11-slow-runs.md).
 - **Anything else:** [open an issue](https://github.com/Piyush-Goyal45/cuespec/issues).

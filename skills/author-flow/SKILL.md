@@ -9,6 +9,9 @@ description: Draft or update CueSpec flows (graph.json sections on the canvas) f
 `${CLAUDE_PLUGIN_ROOT}/docs/04-flow-authoring.md`), `e2e/docs/DECISIONS.md`, and the business document for this
 feature.
 
+**One flow at a time, and only one the user asked for or agreed to.** Drafting a flow takes several minutes and real
+usage: if you are suggesting it yourself, name it and wait for a yes.
+
 ## Steps
 
 1. **Intent.** List what the feature must do, each item with its source (a decision or a document). Anything
@@ -31,10 +34,12 @@ feature.
      test is the gate for everything below); `requires` lists everything the workflow uses and nothing more; branches
      from one state instead of a long chain; a note on any workflow that changes something everyone shares.
    - **Every new or changed node: `status: "draft"` and `review: "<NEW|CHANGED …: why>"`.**
-5. **Validate:** run `npm run validate -- --data <repo>/e2e/data` from a CueSpec checkout. Fix every ERROR;
-   explain or fix every WARN.
+5. **Validate:** `node e2e/cuespec.cjs validate`. Fix every ERROR; explain or fix every WARN.
 6. **Hand over for review.** Tell the user which sections have how many flagged nodes, which workflows will run at
-   the same time once the state they share is proven, and list the open questions. **Stop. Do not write test code until the user approves on the canvas.**
+   the same time once the state they share is proven. **Ask at most three questions at a time**, the ones that change the
+   flow most, each with your suggested answer. Every other open point goes in the `review` note of the step it is about,
+   with the assumption you drew, so the user can settle it while reading the canvas; say how many there are.
+   **Stop. Do not write test code until the user approves on the canvas.**
 
 ## After a product change
 

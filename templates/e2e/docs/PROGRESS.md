@@ -13,5 +13,6 @@ Read this first when resuming. Update it after every meaningful step.
 
 ## Restart the environment
 ```bash
-# exact commands: services, server, web app, phone checks
+# exact commands: services, server, web app, phone checks (no passwords: those live in e2e/.env)
+node e2e/cuespec.cjs canvas        # the flows, http://localhost:7790
 ```

@@ -57,9 +57,9 @@ Every worker is another browser, so memory runs out first, then the processor, a
 everyone. Don't guess a number: measure it, once per machine.
 
 ```bash
-# from your repo root, with the app running (E2E_BASE_URL=<its address>, or run.server in cuespec.config.mjs)
-node <cuespec>/tools/run/size-workers.mjs                   # 1, 2 and 4 workers; about three minutes with short tests
-node <cuespec>/tools/run/size-workers.mjs --counts 1,2,4,8  # a bigger machine
+# with the app running (its address in e2e/.env, or run.server in cuespec.config.mjs)
+node e2e/cuespec.cjs size-workers                   # 1, 2 and 4 workers; about three minutes with short tests
+node e2e/cuespec.cjs size-workers --counts 1,2,4,8  # a bigger machine
 ```
 
 It runs the same small sample with each count and stops adding workers when a test fails that passed before, when
@@ -120,8 +120,11 @@ really runs, and set the result with `E2E_WORKERS` in the pipeline.
 **In a pipeline** nobody is there to approve the plan, so a person approves the command once, when the job is set up:
 
 ```bash
-E2E_BASE_URL=<app> E2E_WORKERS=4 node <cuespec>/tools/run/run.mjs --yes
+git clone --depth 1 https://github.com/Piyush-Goyal45/cuespec ../cuespec      # the pipeline has no Claude Code plugin
+CUESPEC_DIR=../cuespec E2E_BASE_URL=<app> E2E_WORKERS=4 node e2e/cuespec.cjs run --yes
 ```
+
+Test logins come from the pipeline's secret settings, as variables with the names in `e2e/.env.example`.
 
 It ends with an error code when anything failed **or was blocked**.
 

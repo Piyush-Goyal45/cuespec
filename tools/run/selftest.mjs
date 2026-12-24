@@ -1,15 +1,60 @@
 /**
- * Trick cases for the run plan and the scheduler: `node tools/run/selftest.mjs`. No browser, no site, under a second.
+ * Trick cases for the run plan, the scheduler and templates/e2e/cuespec.cjs (the file that finds CueSpec from a user's
+ * project): `node tools/run/selftest.mjs`. No browser, no site, a few seconds.
  * Every case is a way this could quietly go wrong: a child that runs although its parent failed, a child that waits
  * for a test it doesn't depend on, a loop on the canvas that hangs the run.
  */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { wantsFullSpeed } from './full-speed.mjs';
 import { verdict } from './live-reporter.mjs';
 import { drift, macFreeMB } from './machine.mjs';
 import { judgePace, renderPace, usualTimes } from './pace.mjs';
 import { buildPlan, isOrdered, renderPlan } from './plan.mjs';
 import { schedule } from './schedule.mjs';
+
+// ---- a user's project, for cuespec.cjs ----
+/** A throwaway project and Claude Code folder. `where()` = what `node e2e/cuespec.cjs where` answers there. */
+function project(use) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'cuespec self test ')); // spaces on purpose
+  const claude = path.join(dir, 'claude');
+  const e2e = path.join(dir, 'repo', 'e2e');
+  const put = (file, text) => {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, text);
+    return file;
+  };
+  const copy = (folder, version) => {
+    put(path.join(folder, 'package.json'), JSON.stringify({ version }));
+    put(path.join(folder, 'tools', 'run', 'run.mjs'), 'console.log(JSON.stringify([process.cwd(), process.argv.slice(2), process.env.E2E_BASE_URL])); process.exit(7);');
+    return folder;
+  };
+  const node = (args, env = {}) => {
+    const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CUESPEC|E2E)_/.test(k)));
+    const r = spawnSync(process.execPath, args, { cwd: e2e, encoding: 'utf8', env: { ...clean, CLAUDE_CONFIG_DIR: claude, ...env } });
+    return { code: r.status, out: r.stdout.trim(), err: r.stderr.trim() };
+  };
+  try {
+    put(path.join(dir, 'repo', 'cuespec.config.mjs'), "export default {\n  // setupMode: 'ui' is slower\n  setupMode: 'api',\n};\n");
+    mkdirSync(e2e, { recursive: true });
+    copyFileSync(fileURLToPath(new URL('../../templates/e2e/cuespec.cjs', import.meta.url)), path.join(e2e, 'cuespec.cjs'));
+    return use({
+      e2e,
+      put,
+      copy,
+      node,
+      cache: (version) => path.join(claude, 'plugins', 'cache', 'cuespec', 'cuespec', version),
+      list: (...folders) => put(path.join(claude, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'other@x': [{ installPath: dir }], 'cuespec@cuespec': folders.map((installPath) => ({ installPath })) } })),
+      where: (env) => node(['cuespec.cjs', 'where'], env).out,
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 // ---- tiny builders ----
 /** One workflow: steps are [kind, ids]. Every step leads to the end that `makes` a state. */
@@ -514,6 +559,60 @@ const cases = {
   async 'a measurement on a machine that changed speed is refused'() {
     assert.deepEqual([drift(38, 40), drift(40, 33)], [null, null]);
     assert.ok(drift(38, 76) === 2 && drift(76, 38) === 2); // slower or faster at the end: both spoil it
+  },
+
+  async 'the project finds the installed plugin again after an update'() {
+    project(({ copy, cache, list, where }) => {
+      list(copy(cache('0.9.0'), '0.9.0'));
+      assert.match(where(), /^CueSpec 0\.9\.0 in /);
+      list(copy(cache('0.10.0'), '0.10.0')); // the old folder is still there
+      assert.match(where(), /^CueSpec 0\.10\.0 in /);
+      list(cache('0.8.0')); // the list names a folder that is gone: newest copy, and 0.10 is newer than 0.9
+      assert.match(where(), /^CueSpec 0\.10\.0 in /);
+    });
+  },
+
+  async 'CUESPEC_DIR wins, and a wrong one is said, not replaced by another copy'() {
+    project(({ e2e, put, copy, cache, list, where }) => {
+      list(copy(cache('0.9.0'), '0.9.0'));
+      const clone = copy(path.join(e2e, '..', '..', 'my clone'), '0.1.5');
+      assert.match(where({ CUESPEC_DIR: clone }), /^CueSpec 0\.1\.5 in /);
+      put(path.join(e2e, '.env'), 'CUESPEC_DIR=../my clone\n');
+      assert.match(where(), /^CueSpec 0\.1\.5 in /);
+      assert.match(where({ CUESPEC_DIR: 'gone' }), /^CUESPEC_DIR is gone, but/);
+    });
+  },
+
+  async 'without CueSpec the tests still run, and say once that nothing is recorded'() {
+    project(({ node }) => {
+      const load = ['-e', "const c = require('./cuespec.cjs'); console.log(JSON.stringify([c.cuespecReporters(), c.setupMode()]))"];
+      const first = node(load);
+      assert.equal(first.out, '[[],"api"]'); // and a setupMode in a comment isn't the choice
+      assert.match(first.err, /NOT added to the run history.*\/plugin install cuespec@cuespec/s);
+      assert.equal(node(load, { CUESPEC_MISSING_SAID: '1' }).err, ''); // a worker process
+      assert.equal(node(['cuespec.cjs', 'run']).code, 2);
+    });
+  },
+
+  async 'e2e/.env is read, the command line wins, and an empty line is not a value'() {
+    project(({ e2e, put, node }) => {
+      put(path.join(e2e, '.env'), '\uFEFFE2E_BASE_URL=http://file\r\nE2E_ADMIN_PASSWORD="a#b c"\r\nE2E_ADMIN_EMAIL=\r\n');
+      const read = ['-e', "require('./cuespec.cjs'); const e = process.env; console.log(JSON.stringify([e.E2E_BASE_URL, e.E2E_ADMIN_PASSWORD, e.E2E_ADMIN_EMAIL ?? null]))"];
+      assert.equal(node(read).out, '["http://file","a#b c",null]');
+      assert.equal(node(read, { E2E_BASE_URL: 'http://typed' }).out, '["http://typed","a#b c",null]');
+    });
+  },
+
+  async 'a tool gets its arguments, the repo root and the address, and its exit code comes back'() {
+    project(({ e2e, put, copy, cache, node }) => {
+      copy(cache('0.9.0'), '0.9.0'); // no list at all: found in the folder
+      put(path.join(e2e, '.env'), 'E2E_BASE_URL=http://file\n');
+      const r = node(['cuespec.cjs', 'run', 'a b', '--yes']);
+      const [cwd, args, url] = JSON.parse(r.out);
+      assert.deepEqual([path.basename(cwd), args, url, r.code], ['repo', ['a b', '--yes'], 'http://file', 7]);
+      assert.match(node(['cuespec.cjs', 'canvas']).out, /isn't prepared yet.*setup$/s);
+      assert.match(node(['cuespec.cjs', 'nope']).out, /^Unknown command "nope"/);
+    });
   },
 
   async 'a test that is not on the canvas runs, and is listed'() {

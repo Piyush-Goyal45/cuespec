@@ -9,11 +9,10 @@ Background and results: `${CLAUDE_PLUGIN_ROOT}/docs/07-change-tracking.md`.
 
 1. **Range.** Ask for (or find in the progress notes) the last verified product commit; the new end is usually
    the main branch after a fetch.
-2. **Pack** (run from the user's repo, which holds `cuespec.config.mjs`):
-   `node ${CLAUDE_PLUGIN_ROOT}/tools/tracking/pack.mjs --from <last verified> --to <new>`
+2. **Pack:** `node e2e/cuespec.cjs pack --from <last verified> --to <new>`
 3. **Predict, sealed.** Spawn the `impact-predictor` agent with ONLY the pack folder path. It writes
    `prediction.json` before anything runs. Tell the user the model first.
-4. **Tests to run:** `node ${CLAUDE_PLUGIN_ROOT}/tools/tracking/related-specs.mjs --pack <pack> --min low`
+4. **Tests to run:** `node e2e/cuespec.cjs related-specs --pack <pack> --min low`
    (whole files; cross-device recipes; nodes with no test listed for a human look). Add a small random sample of
    tests from areas the prediction did NOT flag.
 5. **Run against the new code.** Make sure the stack really runs the new commit (`E2E_PRODUCT_DIR`, the

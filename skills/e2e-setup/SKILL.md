@@ -38,6 +38,9 @@ From `${CLAUDE_PLUGIN_ROOT}/templates/`:
 | --- | --- |
 | `project-CLAUDE.md` | `<repo>/CLAUDE.md` (merge with an existing one; never overwrite blindly) |
 | `e2e/CLAUDE.md` | `<repo>/e2e/CLAUDE.md`: the QA contract |
+| `e2e/cuespec.cjs` | `<repo>/e2e/cuespec.cjs`, unchanged: finds CueSpec on each computer and runs its tools |
+| `e2e/package.json`, `e2e/tsconfig.json` | `<repo>/e2e/`: the test folder's own packages, so the settings load in any project. An existing test folder keeps its own files: add only what's missing |
+| `e2e/.env.example` | `<repo>/e2e/.env.example`: the names of the address and logins the tests need, never the values |
 | `e2e/docs/*.md` | `<repo>/e2e/docs/`: flow authoring, phone mirror, constraints (P-*, H-*), deferred coverage, test workarounds, decisions, progress |
 | `cuespec.config.mjs` | `<repo>/cuespec.config.mjs`: tool paths (screen / server folders, features, router files, phone app id and permissions), `setupMode`, and `run` (parallel runs: how to start the app, workers) |
 | `playwright.config.ts` | merge the settings into `<repo>/e2e/playwright.config.ts` |
@@ -46,7 +49,18 @@ From `${CLAUDE_PLUGIN_ROOT}/templates/`:
 Fill the routing table in `e2e/CLAUDE.md` with the real paths of the business documents.
 
 Add these to `.gitignore`: `.cuespec-cache/` (this machine's worker count), `e2e/results/`, `e2e/.store/` (test
-logins).
+logins), `e2e/.env` (address and logins), `e2e/node_modules/`, `e2e/test-results/`, `e2e/playwright-report/`.
+
+**Never write the plugin's own folder into a project file.** It holds the plugin's version, so it changes with every
+update and is different on a teammate's computer. Files and notes say `node e2e/cuespec.cjs <tool>`. Check it now:
+`node e2e/cuespec.cjs where` prints the CueSpec it found. An installed plugin (a folder under `plugins/cache/`) is found
+by itself, whatever its version: never pin that folder anywhere. Only when CueSpec runs from somewhere else (a clone, or
+`--plugin-dir`) and isn't found, put `CUESPEC_DIR=${CLAUDE_PLUGIN_ROOT}` in `e2e/.env`, the one file that is private to
+this computer.
+
+**Address and test logins, typed once.** Offer to create `e2e/.env` from the example. First check that
+`git check-ignore e2e/.env` prints the name. Fill in the address yourself; the user can type passwords into the file
+instead of into the chat. Never print the file or repeat a password from it.
 
 ## 3. Flow data
 
@@ -64,8 +78,8 @@ the flows yet; that is the `author-flow` skill.
 The canvas ships inside the plugin, so no separate download is needed:
 
 ```bash
-cd "${CLAUDE_PLUGIN_ROOT}" && npm install && npm run build
-npm run serve -- --data <repo>/e2e/data                       # http://localhost:7790
+node e2e/cuespec.cjs setup         # once per CueSpec version: installs its packages and builds the canvas
+node e2e/cuespec.cjs canvas        # http://localhost:7790
 ```
 
-(Without the plugin: `git clone <cuespec repo>`, then the same commands in the clone.)
+(Without the plugin: `git clone <cuespec repo>` and set `CUESPEC_DIR` to the clone in `e2e/.env`.)

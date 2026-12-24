@@ -53,7 +53,7 @@ export default {
 };
 ```
 
-Run it: `node <cuespec>/tools/orchestration/engine.mjs specs/mobile/dispatch/accept-delivery-v1.orch.mjs`
+Run it: `node e2e/cuespec.cjs engine specs/mobile/dispatch/accept-delivery-v1.orch.mjs`
 
 ## What the engine does for you
 

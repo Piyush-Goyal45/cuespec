@@ -7,14 +7,16 @@ repo (or the file named by `CUESPEC_CONFIG`); see [`config.mjs`](config.mjs) for
 | Folder | What | Docs |
 | --- | --- | --- |
 | `orchestration/` | `engine.mjs` runs a web + phone flow as one test (`node tools/orchestration/engine.mjs <recipe.orch.mjs>`); `baton.mjs` is the coordination server; `index-runs.mjs` / `regen-gallery.mjs` rebuild the run viewers | [06](../docs/06-mobile-and-cross-device.md) |
-| `run/` | `run.mjs` runs many web tests at once, in the order the canvas allows (shows the plan first); `size-workers.mjs` measures how many this machine can take; `pace.mjs` says when a run was slower than usual, and where; `full-speed.mjs` keeps the run off the slow cores on Windows; `selftest.mjs` → 44 trick cases | [05](../docs/05-writing-web-tests.md#running-tests-in-parallel), [09](../docs/09-ci-cd-and-resources.md#how-many-tests-at-once), [11](../docs/11-slow-runs.md) |
+| `run/` | `run.mjs` runs many web tests at once, in the order the canvas allows (shows the plan first); `size-workers.mjs` measures how many this machine can take; `pace.mjs` says when a run was slower than usual, and where; `full-speed.mjs` keeps the run off the slow cores on Windows; `selftest.mjs` → 49 trick cases | [05](../docs/05-writing-web-tests.md#running-tests-in-parallel), [09](../docs/09-ci-cd-and-resources.md#how-many-tests-at-once), [11](../docs/11-slow-runs.md) |
 | `tracking/` | `pack.mjs` → change cards + canvas snapshot + agent guide; `related-specs.mjs` → tests to run; `selftest.mjs` → 8 trick tests | [07](../docs/07-change-tracking.md) |
 | `run-ledger/` | `ledger.mjs` (append / read), `status.mjs` (STATUS.md incl. never-run flows), `backfill.mjs` | [08](../docs/08-run-ledger-and-triage.md) |
 | `reporters/` | Playwright reporters: `ledger.mjs` (web runs into the ledger), `triage.ts` (BROKEN vs VERDICT) | [08](../docs/08-run-ledger-and-triage.md) |
 | `canvas/` | `validate.ts`: the flow checker (`npm run validate -- --data <dir>`) | [04](../docs/04-flow-authoring.md) |
 | `demo/` | `build-demo.mjs`: builds the static playground (`npm run build:demo [-- --data <dir>]`); edits stay in the visitor's tab | [canvas](../docs/canvas.md) |
 
-Run the tools **from your repo root** (where `cuespec.config.mjs` lives) or set `CUESPEC_CONFIG=<path>`.
+In a project set up by CueSpec, run them as `node e2e/cuespec.cjs <tool>` (`run`, `size-workers`, `engine`, `pack`, …;
+`--help` lists them): [that file](../templates/e2e/cuespec.cjs) finds this folder and reads `e2e/.env`. Directly, run them
+**from your repo root** (where `cuespec.config.mjs` lives) or set `CUESPEC_CONFIG=<path>`.
 Runtime needs beyond Node: the co-run engine calls your project's own Playwright (never a downloaded one),
 `flutter` and `adb`.
 
@@ -23,6 +25,7 @@ Runtime needs beyond Node: the co-run engine calls your project's own Playwright
 | Variable | Used by | Meaning |
 | --- | --- | --- |
 | `CUESPEC_CONFIG` | all | path to `cuespec.config.mjs` (default: `./cuespec.config.mjs`) |
+| `CUESPEC_DIR` | `e2e/cuespec.cjs` | the CueSpec folder to use (default: the installed Claude Code plugin) |
 | `CUESPEC_TRACKING_OUT` | tracking | where cards and packs go (default `<e2eDir>/tracking-out`) |
 | `E2E_BASE_URL` | engine, tests | the running web app (required for web halves) |
 | `E2E_DEVICE` | engine | adb device id (default `emulator-5554`; a USB serial switches to `adb reverse`) |

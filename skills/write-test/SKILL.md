@@ -45,18 +45,17 @@ may be coded. If a node is still flagged, stop and say so.
    proves.
 7. **Live run**, file by file first, against the real stack (`npx --no-install playwright test <file>` in the test
    folder, so only the project's own Playwright runs; or
-   `node ${CLAUDE_PLUGIN_ROOT}/tools/orchestration/engine.mjs <recipe>` with a phone attached). Use the
+   `node e2e/cuespec.cjs engine <recipe>` with a phone attached). Both read the address and test logins from `e2e/.env`;
+   if it doesn't exist yet, offer to create it (`e2e-setup`, step 2) instead of typing them into every command. Use the
    `triage-red` skill for every red.
 8. **Link.** Set each node's `specRef` (comma-separated ids) and `status: "coded"`. On the step before a producing
    end, **the first id is the gate** (everything below waits for it), so a known-bug id goes after it. Everything the
    tests take from a Store must be in the workflow's `requires`; if it isn't, that is a flow change: flag it for
    review. Update every doc the change made untrue in the same pass.
-9. **Run them together.** From the repo root: `E2E_BASE_URL=<app address> node
-   ${CLAUDE_PLUGIN_ROOT}/tools/run/run.mjs <ids or folder>` (the address isn't needed when `run.server` is set) prints
-   the plan: what starts right away and what each gate unlocks. **Show it to the user in plain words and wait for their
+9. **Run them together.** `node e2e/cuespec.cjs run <ids or folder>` prints the plan: what starts right away and what each gate unlocks. **Show it to the user in plain words and wait for their
    OK**, then run the same command with `--yes`. A test that passes alone but fails here shares something with
    another test: find what, don't lower the worker count. If the machine was never measured, offer
-   `size-workers.mjs` first.
+   `node e2e/cuespec.cjs size-workers` first.
 
 Ask before spawning more than one agent, and say which model. Escalate instead of improvising: if a step can't
 be driven through the UI, stop and ask. Never fall back to an API call to get past a step in a test's subject.

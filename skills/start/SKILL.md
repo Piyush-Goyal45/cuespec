@@ -15,6 +15,8 @@ when only they can answer.
   question: "Shall I start?" Then, before each stage that writes files, installs something or starts a program,
   show exactly what it will do (files and commands) and wait for OK. If the user says "approve all" / "go ahead
   with everything", stop asking per stage, but still stop on anything unexpected.
+- **Few questions at a time.** At most three per message, the ones that block the next step, each with your suggested
+  answer. The rest can wait, or go on the canvas as notes.
 - **Plain words.** Say "the instruction file for tests", not "e2e/CLAUDE.md contract", unless they ask.
 - **Never** commit, push, delete or overwrite. Merge into existing files and show the merge. Install nothing
   system-wide (Node, Flutter, Android tools): if one is missing, say what and how, and wait.
@@ -64,8 +66,8 @@ an explicit yes.
 The canvas app ships inside this plugin. Show, then run:
 
 ```bash
-cd "${CLAUDE_PLUGIN_ROOT}" && npm install && npm run build
-npm run serve -- --data "<project>/e2e/data"        # in the background → http://localhost:7790
+node e2e/cuespec.cjs setup         # once: installs the canvas's packages inside the plugin and builds it
+node e2e/cuespec.cjs canvas        # in the background → http://localhost:7790
 ```
 
 Tell the user the address and what they will see (an empty map until stage 6). If port 7790 is busy, ask before
@@ -86,19 +88,21 @@ read the steps and say "approved" or what to change. **No test code before the f
 
 After approval, follow `${CLAUDE_PLUGIN_ROOT}/skills/write-test/SKILL.md`. When the tests are written, give them to
 the `test-reviewer` agent (say: "an independent reviewer is checking the tests") and fix what it finds. Ask
-before running, since running needs the app up: confirm the app's address and test accounts with the user. If a
+before running, since running needs the app up: confirm the app's address and test accounts with the user, and offer to
+save them in `e2e/.env` (git-ignored, see `e2e-setup` step 2) so nobody types them again. If a
 test goes red, follow `${CLAUDE_PLUGIN_ROOT}/skills/triage-red/SKILL.md` and explain in plain words whether the
 test or the product is wrong.
 
 Once they pass, offer to find out how many tests this machine can run at the same time: "It takes about three minutes with
 short tests; close heavy programs first." On a yes, from the project root:
-`E2E_BASE_URL=<app address> node ${CLAUDE_PLUGIN_ROOT}/tools/run/size-workers.mjs`. Report the answer in one line (workers, how much faster,
+`node e2e/cuespec.cjs size-workers`. Report the answer in one line (workers, how much faster,
 memory used). It is saved for this machine only.
 
 ## Finish
 
 Tell the user, in three short lines:
-- what now exists (files, canvas address, first tests and their result);
+- what now exists (files, canvas address, first tests and their result), and how to run the tests themselves:
+  `node e2e/cuespec.cjs run`;
 - the loop from here: "say *next section* and I'll draft its flow; after you approve it, I write the tests";
 - two things they can say any time: "**what did this change break?**" after the product changes (the
   `track-changes` skill) and "**continue**" in a new conversation (the `resume-work` skill).

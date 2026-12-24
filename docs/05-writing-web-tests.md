@@ -115,12 +115,15 @@ Contexts let **one test** have several people in it. Workers let **several tests
 ### The runner
 
 ```bash
-# from the folder with your cuespec.config.mjs; <cuespec> = where the plugin or your clone lives
-export E2E_BASE_URL=http://localhost:3000          # your running app (PowerShell: $env:E2E_BASE_URL = "…")
-node <cuespec>/tools/run/run.mjs                  # shows the plan, asks, then runs
-node <cuespec>/tools/run/run.mjs e2e/specs/web/checkout/   # one folder (or test ids), plus the gates above it
-node <cuespec>/tools/run/size-workers.mjs         # how many tests at once can this machine take?
+# the app's address and test logins come from e2e/.env (copy e2e/.env.example once)
+node e2e/cuespec.cjs run                           # shows the plan, asks, then runs
+node e2e/cuespec.cjs run e2e/specs/web/checkout/   # one folder (or test ids), plus the gates above it
+node e2e/cuespec.cjs size-workers                  # how many tests at once can this machine take?
 ```
+
+`e2e/cuespec.cjs` is a small file that setup puts in your project ([template](../templates/e2e/cuespec.cjs)). It finds
+the CueSpec plugin on whatever computer it runs on, so no project file holds its folder, and an update of the plugin
+breaks nothing. Without the plugin, set `CUESPEC_DIR` to your clone.
 
 With `run.server` set in the config, the runner starts the app itself and you don't need the address. The Forkful
 example does that: `npm run parallel` in `examples/food-delivery/e2e` (install its tests first, see

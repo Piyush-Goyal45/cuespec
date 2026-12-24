@@ -1,0 +1,21 @@
+{
+  "name": "e2e",
+  "private": true,
+  "description": "End-to-end tests, written the CueSpec way.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "playwright test --project=web",
+    "ui": "playwright test --ui",
+    "parallel": "node cuespec.cjs run",
+    "size-workers": "node cuespec.cjs size-workers",
+    "canvas": "node cuespec.cjs canvas",
+    "validate": "node cuespec.cjs validate",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.9.0",
+    "typescript": "^5.6.3"
+  }
+}
