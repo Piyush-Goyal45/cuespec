@@ -6,10 +6,12 @@
  * with NO ledger line is not passing and not failing, it is UNKNOWN, and the old results-derived index
  * could not tell you that because a flow it had never seen simply was not there.
  *
+ * A flow is one web spec file (`tests.webSpecDir`) or one web + phone recipe (`*.orch.mjs`).
+ *
  * Usage:  node tools/run-ledger/status.mjs    (writes STATUS.md next to the ledger and prints a summary)
  */
 import { writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs';
-import { dirname, resolve, relative, sep } from 'node:path';
+import { basename, dirname, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLedger, latestByFlow, LEDGER_PATH } from './ledger.mjs';
 import { loadConfig } from '../config.mjs';
@@ -18,8 +20,52 @@ const CFG = await loadConfig();
 /** Cross-device recipes live under the spec dirs; the first folder below a spec dir is read as the platform. */
 const SPECS = resolve(CFG.root, CFG.specDirs[0]);
 
-/** Every flow that EXISTS, from the specs on disk - the denominator the ledger is measured against. */
-function knownFlows() {
+/** Every web spec file on disk, under the id the ledger gives it. Web halves of web + phone tests belong to their recipe. */
+function webFlows() {
+  const base = resolve(CFG.root, CFG.tests.webSpecDir);
+  if (!existsSync(base)) return [];
+  return readdirSync(base, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && /\.(spec|test)\.[cm]?[jt]sx?$/.test(e.name))
+    .map((e) => resolve(e.parentPath ?? e.path, e.name))
+    .filter((p) => !(/\.web\.spec\.\w+$/.test(p) && existsSync(p.replace(/\.web\.spec\.\w+$/, '.orch.mjs'))))
+    .map((p) => {
+      const folders = relative(base, p).split(sep);
+      return {
+        platform: 'web',
+        section: folders.length > 1 ? folders[0] : 'web',
+        flow: basename(p).replace(/\.(spec|test)\.\w+$/, ''),
+        id: `web:${relative(resolve(CFG.root, CFG.e2eDir), p).split(sep).join('/')}`,
+      };
+    });
+}
+
+/**
+ * Where a web spec file stands: the last known result of EVERY test in it, not just of its last run. Running one test
+ * of a red file must not turn the file green. `runs` = the file's runs, oldest first.
+ */
+export function webVerdict(runs) {
+  let known = new Map();
+  let run = null;
+  let older = false;
+  for (const r of runs) {
+    const cases = r.cases ?? [];
+    const now = new Map(cases.filter((c) => typeof c.ok === 'boolean').map((c) => [c.name, c.ok]));
+    if (!now.size) continue; // blocked or skipped: nothing was tested
+    run = r;
+    // A run with at least as many tests as we know of is the whole file: tests it no longer has are gone or renamed.
+    const whole = cases.length >= known.size;
+    const names = new Set(cases.map((c) => c.name));
+    const kept = [...known].filter(([name]) => !now.has(name) && (!whole || names.has(name)));
+    older = kept.length > 0;
+    known = new Map([...kept, ...now]);
+  }
+  if (!run) return null;
+  const failing = [...known].filter(([, ok]) => !ok).map(([name]) => name);
+  return { run, total: known.size, failing, older, status: failing.length ? 'FAILED' : 'PASSED' };
+}
+
+/** Every web + phone flow that EXISTS, from the recipes on disk. */
+function phoneFlows() {
   const out = [];
   const walk = (dir) => {
     if (!existsSync(dir)) return;
@@ -44,8 +90,12 @@ function knownFlows() {
     }
   };
   walk(SPECS);
-  return out.sort((a, b) => a.id.localeCompare(b.id));
+  return out;
 }
+
+/** Every flow that EXISTS, from the tests on disk - the denominator the ledger is measured against. */
+const knownFlows = () =>
+  [...webFlows(), ...phoneFlows()].sort((a, b) => `${a.platform}/${a.section}/${a.id}`.localeCompare(`${b.platform}/${b.section}/${b.id}`));
 
 const ago = (iso) => {
   if (!iso) return '';
@@ -68,12 +118,17 @@ export function buildStatus() {
   }
 
   const flows = knownFlows();
-  const rows = flows.map((f) => ({ ...f, run: byId.get(f.id) ?? null }));
+  const byAge = [...runs].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const rows = flows.map((f) => {
+    const run = byId.get(f.id) ?? null;
+    const web = run && f.id.startsWith('web:') ? webVerdict(byAge.filter((r) => r.flow === f.id && tested(r))) : null;
+    return { ...f, run: web?.run ?? run, web, status: web?.status ?? run?.status };
+  });
 
   const counts = { PASSED: 0, FAILED: 0, NEVER_RUN: 0 };
   for (const r of rows) {
     if (!r.run) counts.NEVER_RUN += 1;
-    else if (r.run.status === 'PASSED') counts.PASSED += 1;
+    else if (r.status === 'PASSED') counts.PASSED += 1;
     else counts.FAILED += 1;
   }
 
@@ -86,15 +141,15 @@ export function buildStatus() {
   lines.push('A flow with no recorded run is **never run** - which is different from failing, and is the');
   lines.push('thing that used to go missing silently.');
   lines.push('');
-  lines.push(`**${counts.PASSED} passing · ${counts.FAILED} failing · ${counts.NEVER_RUN} never run** (of ${flows.length} flows with a runner)`);
+  lines.push(`**${counts.PASSED} passing · ${counts.FAILED} failing · ${counts.NEVER_RUN} never run** (of ${flows.length} flows: web spec files and web + phone recipes)`);
   lines.push('');
 
   let section = null;
   for (const r of rows) {
-    if (r.section !== section) {
-      section = r.section;
+    if (`${r.platform}/${r.section}` !== section) {
+      section = `${r.platform}/${r.section}`;
       lines.push('');
-      lines.push(`## ${r.platform} / ${section}`);
+      lines.push(`## ${r.platform} / ${r.section}`);
       lines.push('');
       lines.push('| flow | verdict | when | where | why |');
       lines.push('| --- | --- | --- | --- | --- |');
@@ -105,8 +160,12 @@ export function buildStatus() {
       lines.push(`| ${r.flow} | **never run** | | | ${since} |`);
       continue;
     }
-    const verdict = r.run.status === 'PASSED' ? 'pass' : `**${String(r.run.status).toLowerCase()}**`;
-    const why = [since, r.run.rootCause ? `${r.run.rootCause.side}: ${r.run.rootCause.error}`.slice(0, 160) : ''].filter(Boolean).join('; ');
+    const tests = r.web ? ` (${r.web.total - r.web.failing.length} of ${r.web.total} tests pass)` : '';
+    const verdict = (r.status === 'PASSED' ? 'pass' : `**${String(r.status).toLowerCase()}**`) + tests;
+    const red = (r.web?.failing ?? []).map((name) => name.split(' · ')[0].slice(0, 80));
+    const reds = red.length ? `red: ${red.slice(0, 5).join(', ')}${red.length > 5 ? ` and ${red.length - 5} more` : ''}` : '';
+    const mixed = r.web?.older ? 'last run covered only part of it; the rest is from earlier runs' : '';
+    const why = [since, reds, mixed, r.run.rootCause ? `${r.run.rootCause.side}: ${r.run.rootCause.error}`.slice(0, 160) : ''].filter(Boolean).join('; ');
     lines.push(`| ${r.flow} | ${verdict} | ${ago(r.run.at)} | ${r.run.target} | ${why.replace(/\|/g, '/')} |`);
   }
   lines.push('');

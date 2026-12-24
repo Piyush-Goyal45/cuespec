@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -621,6 +621,33 @@ const cases = {
       const r = node(['cuespec.cjs', 'status'], { CUESPEC_DIR: fileURLToPath(new URL('../..', import.meta.url)) });
       assert.deepEqual([r.code, r.err], [0, '']);
       assert.match(r.out, /0 passing, 0 failing, 1 never run \(of 1\); 0 runs on record/);
+    });
+  },
+
+  async 'status counts web spec files, and one green test does not turn a red file green'() {
+    project(({ e2e, put, node }) => {
+      const spec = (name) => put(path.join(e2e, 'specs', 'web', ...name.split('/')), '');
+      ['menu/10-add-v1.spec.ts', 'menu/11-hide-v1.spec.ts', 'cart/20-pay-v1.spec.ts', 'cart/21-new-v1.spec.ts', 'cart/pay.golden.ts'].forEach(spec);
+      spec('cart/22-door-v1.web.spec.ts'); // the web half of a recipe is that recipe's, not a flow of its own
+      spec('cart/22-door-v1.orch.mjs');
+      const line = (day, flow, status, cases) =>
+        JSON.stringify({ at: `2026-01-0${day}T10:00:00Z`, flow: `web:specs/web/${flow}.spec.ts`, status, target: 'local', cases: Object.entries(cases).map(([name, ok]) => ({ name, ok })) });
+      put(
+        path.join(e2e, 'run-ledger', 'runs.jsonl'),
+        [
+          line(1, 'menu/10-add-v1', 'FAILED', { 'E2E-10-001 · a': true, 'E2E-10-002 · b': false }),
+          line(2, 'menu/10-add-v1', 'PASSED', { 'E2E-10-001 · a': true }), // only the green one was run again
+          line(1, 'menu/11-hide-v1', 'FAILED', { 'E2E-11-001 · old name': false }),
+          line(2, 'menu/11-hide-v1', 'PASSED', { 'E2E-11-001 · new name': true }), // the whole file, renamed test
+          line(1, 'cart/20-pay-v1', 'PASSED', { 'E2E-20-001 · a': true }),
+          line(2, 'cart/20-pay-v1', 'BLOCKED', { 'E2E-20-001 · a': 'blocked' }), // tested nothing: the pass stands
+        ].join('\n'),
+      );
+      const r = node(['cuespec.cjs', 'status'], { CUESPEC_DIR: fileURLToPath(new URL('../..', import.meta.url)) });
+      assert.match(r.out, /2 passing, 1 failing, 2 never run \(of 5\); 6 runs on record/); // never run: 21 and the recipe
+      const md = readFileSync(path.join(e2e, 'run-ledger', 'STATUS.md'), 'utf8');
+      assert.match(md, /10-add-v1 \| \*\*failed\*\* \(1 of 2 tests pass\).*red: E2E-10-002; last run covered only part/);
+      assert.match(md, /20-pay-v1 \| pass \(1 of 1 tests pass\).*blocked .*so not tested then/);
     });
   },
 

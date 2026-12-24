@@ -1,6 +1,6 @@
 {
   "name": "cuespec",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
   "description": "Draw the flow. Approve it. Prove it. A visual canvas for product flows plus an AI-agent method that turns approved flows into end-to-end tests (web + mobile).",

@@ -26,7 +26,9 @@ Kilobytes per run. Commit it. JSONL means a half-written line can't corrupt earl
   They also keep how long each passed test took, the number of workers, and a short code for the machine (not its
   name). That is how the runner can say "slower than usual" ([09](09-ci-cd-and-resources.md#one-timing-proves-little)).
 - `node e2e/cuespec.cjs status` writes `STATUS.md`: where every flow stands, **including the ones never
-  run**. A flow with no record is unknown, which is not the same as passing.
+  run**. A flow with no record is unknown, which is not the same as passing. A flow here is one web spec file or one
+  web + phone recipe. A web file counts as passing only when the last known result of every test in it is a pass, so
+  running one green test again doesn't hide a red one.
 - `node e2e/cuespec.cjs backfill` imports runs still in `results/`. Run it before clearing them.
 
 ### Which app did it pass on?
