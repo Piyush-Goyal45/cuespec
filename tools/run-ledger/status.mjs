@@ -8,7 +8,7 @@
  *
  * Usage:  node tools/run-ledger/status.mjs    (writes STATUS.md next to the ledger and prints a summary)
  */
-import { writeFileSync, readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLedger, latestByFlow, LEDGER_PATH } from './ledger.mjs';
@@ -112,6 +112,7 @@ export function buildStatus() {
   lines.push('');
 
   const md = lines.join('\n');
+  mkdirSync(dirname(LEDGER_PATH), { recursive: true }); // before the first recorded run the folder doesn't exist
   writeFileSync(resolve(dirname(LEDGER_PATH), 'STATUS.md'), md, 'utf8');
   return { counts, total: flows.length, runs: runs.length };
 }

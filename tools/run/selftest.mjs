@@ -615,6 +615,15 @@ const cases = {
     });
   },
 
+  async 'status works before anything was ever run'() {
+    project(({ e2e, put, node }) => {
+      put(path.join(e2e, 'specs', 'mobile', 'delivery', 'accept-v1.orch.mjs'), 'export default {};');
+      const r = node(['cuespec.cjs', 'status'], { CUESPEC_DIR: fileURLToPath(new URL('../..', import.meta.url)) });
+      assert.deepEqual([r.code, r.err], [0, '']);
+      assert.match(r.out, /0 passing, 0 failing, 1 never run \(of 1\); 0 runs on record/);
+    });
+  },
+
   async 'a test that is not on the canvas runs, and is listed'() {
     const plan = buildPlan({ graphs: [on('web', graph(flow('a', [], 'E2E-A-1', [])))], tests: [T('E2E-A-1'), T('E2E-Q-9')] });
     assert.match(renderPlan(plan, { workers: 1 }), /Not on the canvas, so no flow gates them.*:\n {3}- E2E-Q-9/);
