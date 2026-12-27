@@ -9,32 +9,54 @@ context**.
 
 | Layer | File | Holds | Example rules |
 | --- | --- | --- | --- |
-| **Global**: how this human wants to work | `~/.claude/CLAUDE.md` | Working style, approvals, tone | "Tell me each step before you do it." "Never publish a report I didn't ask for." "Ask, don't improvise." |
-| **Project**: how the product is built | `<repo>/CLAUDE.md` and per-package `CLAUDE.md` | Stack contracts, coding conventions | "Types live in sibling `types.ts`." "No `any`." |
-| **E2E**: how QA is done here | `<repo>/e2e/CLAUDE.md` | The QA contract: method, hard rules, forbidden patterns, where things live | "Never seed; set up through the UI or the app's own API." "Assert intended, not observed." |
+| **Personal**: how this human wants to work | your agent's personal instructions | Working style, approvals, tone | "Tell me each step before you do it." "Never publish a report I didn't ask for." "Ask, don't improvise." |
+| **Project**: how the product is built | `<repo>/AGENTS.md` and per-package `AGENTS.md` | Stack contracts, coding conventions | "Types live in sibling `types.ts`." "No `any`." |
+| **E2E**: how QA is done here | `<repo>/e2e/AGENTS.md` | The QA contract: method, hard rules, forbidden patterns, where things live | "Never seed; set up through the UI or the app's own API." "Assert intended, not observed." |
 
 The E2E file is the heart. A **routing table** at its top tells the agent which other document to read for which
 kind of task. Templates for all three: [`templates/`](../templates/).
+
+`AGENTS.md` is a file name many coding agents read by themselves. If yours looks for another one, put a file with that name
+next to it that says `Read and follow @AGENTS.md`, so the rules stay in one place. Some agents read only the first 32 KB: keep
+these files short and put details in documents that are read when needed.
 
 ## Routing: read the right document before touching anything
 
 ```markdown
 ## Always read first (any e2e task)
 | File | What it governs |
-| e2e/CLAUDE.md                      | the suite contract |
-| e2e/docs/PRODUCT_CONSTRAINTS.md    | known product limits, numbered P-1… |
-| e2e/docs/HARNESS_CONSTRAINTS.md    | known test-harness limits, numbered H-1… |
-| e2e/docs/DECISIONS.md              | what the humans decided, dated (beats every document) |
+| e2e/AGENTS.md                      | the suite contract |
+| e2e/docs/DECISIONS.md              | what the humans decided for the whole project (beats every document) |
+| e2e/docs/PRODUCT_CONSTRAINTS.md    | product limits that affect several features, P-1… |
+| e2e/docs/HARNESS_CONSTRAINTS.md    | test-harness limits that affect several features, H-1… |
+| e2e/docs/features/<section>.md     | the same for one feature: yours, and the ones it builds on |
 
 ## Then, by target
-- Web spec        → docs/FLOW_AUTHORING.md, docs/DEFERRED_COVERAGE.md
+- Web spec        → docs/FLOW_AUTHORING.md
+- The last pass   → docs/DEFERRED_COVERAGE.md
 - Phone script    → docs/MOBILE_SCRIPT_AUTHORING.md
 - A stub or fake  → docs/TEST_WORKAROUNDS.md (every boundary workaround, for sign-off)
 - Notifications   → <the business notification matrix> (the truth for recipients)
 ```
 
-Name the two constraint files with **different prefixes** (P-*, H-*). In the original project both used C-1, C-2,
+Use **different prefixes** for the two kinds of limit (P-*, H-*). In the original project both files used C-1, C-2,
 …, and eleven numbers collided. Agents then cited "C-6" for the wrong file.
+
+## One file per feature, plus the project-wide ones
+
+In the original project every limit of every feature sat in the same few files. They grew to about 1,200 lines, every agent
+read all of it for every task, and over a third of the 41 entries were already resolved. So:
+
+- **One feature, one file:** `features/checkout.md` holds that feature's decisions, product limits, test limits and the
+  cases left for later. Its name is the section's id on the canvas, so nobody has to think about where something belongs.
+- **The project-wide files are the master files.** They hold only what affects two or more features. One fact has one home.
+- **An id says where it lives:** `P-3` is project-wide, `P-checkout-3` is in `features/checkout.md`.
+- **Resolved entries shrink to one line.**
+- **Nothing gets missed:** a feature builds on others, and the canvas knows which. `node e2e/cuespec.cjs context checkout`
+  prints exactly what to read: the project-wide files, `checkout.md`, and the files of the features checkout builds on.
+
+Why by feature, and not by web or phone, or by workflow? One limit often affects both devices, so it would be written
+twice, and one file per workflow makes too many tiny files. `PROGRESS.md` isn't split: it says where the work stands now.
 
 ## Constraint files: known limits, kept honest
 
@@ -57,7 +79,7 @@ When the agent notices a gap it is not fixing now, it goes into exactly one of f
 | Gap | Home |
 | --- | --- |
 | Built but wrong | Assert the intended rule now and ship a **correct red** |
-| Built and right, but a deep / edge case for later | `DEFERRED_COVERAGE.md` |
+| Built and right, but a deep / edge case for later | The feature's file, "Left for the last pass" |
 | No surface exists to drive or observe | A **comment** node on the canvas |
 | Built, but the harness can't reach it | A numbered **harness constraint** with a retirement trigger |
 

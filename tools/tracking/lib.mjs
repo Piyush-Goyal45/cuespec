@@ -3,7 +3,10 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig } from '../config.mjs';
+import fs from 'node:fs';
+import { UserError, loadConfig, plainErrors } from '../config.mjs';
+
+plainErrors();
 
 export const TRACKING_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const CFG = await loadConfig();
@@ -14,7 +17,7 @@ export const OUT_DIR = path.resolve(REPO, process.env.CUESPEC_TRACKING_OUT ?? pa
 /** Run git in the repo (or `cwd`) and return stdout; '' on failure unless `strict`. */
 export function git(args, { cwd = REPO, strict = false } = {}) {
   try {
-    return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', maxBuffer: 512 << 20 });
+    return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', maxBuffer: 512 << 20, stdio: ['ignore', 'pipe', strict ? 'inherit' : 'ignore'] });
   } catch (err) {
     if (strict) throw err;
     return '';
@@ -23,7 +26,10 @@ export function git(args, { cwd = REPO, strict = false } = {}) {
 
 export function resolveSha(ref) {
   const sha = git(['rev-parse', '--verify', `${ref}^{commit}`]).trim();
-  if (!sha) throw new Error(`unknown git ref: ${ref}`);
+  if (!sha) {
+    if (!git(['rev-parse', '--git-dir'])) throw new UserError(`${REPO} is not a Git repository. Change tracking compares two commits, so it needs one`);
+    throw new UserError(`Git doesn't know "${ref}" (a commit, branch or tag). See the commits with: git log --oneline`);
+  }
   return sha;
 }
 
@@ -62,15 +68,18 @@ export function featureOf(file) {
 /** Repo-relative folder of the flow data (manifest + canvas/). */
 export const FLOW_DATA = CFG.flowData.replace(/\\/g, '/').replace(/\/$/, '');
 
-/** All canvas section graphs present at `ref` (default: the index / HEAD). */
+/** Files Git knows plus new ones it doesn't yet (ignored files excluded): a test written today must be found too. */
+export const filesOnDisk = (...dirs) =>
+  [...new Set(git(['ls-files', '--cached', '--others', '--exclude-standard', '--', ...dirs]).split('\n'))].filter((f) => f && fs.existsSync(path.join(REPO, f)));
+
+/** All canvas section graphs present at `ref` (default: the files as they are now). */
 export function readCanvas(ref = null) {
   const base = `${FLOW_DATA}/canvas`;
-  const files = (ref ? git(['ls-tree', '-r', '--name-only', ref, base]) : git(['ls-files', base]))
-    .split('\n')
+  const files = (ref ? git(['ls-tree', '-r', '--name-only', ref, base]).split('\n') : filesOnDisk(base))
     .filter((f) => f.endsWith('/graph.json'));
   const sections = [];
   for (const f of files) {
-    const raw = ref ? git(['show', `${ref}:${f}`]) : git(['show', `:${f}`]) || git(['show', `HEAD:${f}`]);
+    const raw = ref ? git(['show', `${ref}:${f}`]) : fs.readFileSync(path.join(REPO, f), 'utf8');
     let graph;
     try {
       graph = JSON.parse(raw);
@@ -78,7 +87,7 @@ export function readCanvas(ref = null) {
       continue;
     }
     const [, canvas, section] = /canvas\/([^/]+)\/sections\/(.+)\/graph\.json$/.exec(f) ?? [];
-    if (!canvas) continue;
+    if (!canvas || section === 'loose-cards') continue; // a sketch, not a flow
     sections.push({ canvas, section, file: f, graph });
   }
   return sections;

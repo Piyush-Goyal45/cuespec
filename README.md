@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="" width="96">
+
 # CueSpec
 
 **Draw the flow. Approve it. Prove it.**
@@ -44,12 +46,12 @@ project (its private suite is not part of this repo) it covered:
 
 | Part | What it is |
 | --- | --- |
-| **CueSpec Canvas** ([`packages/`](packages)) | A local web app that renders your flows as a map: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Flows are plain JSON in your repo. [Features](docs/canvas.md) |
+| **CueSpec Canvas** ([`packages/`](packages)) | A local web app that renders your flows as a map: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Edit it by hand with undo, and compare two branches on the map. Flows are plain JSON in your repo. [Features](docs/canvas.md) |
 | **The method** ([`docs/`](docs)) | How to do flow-first, never-seed, assert-what-should-happen E2E with agents, and the reasons behind every rule. |
-| **The instructions** ([`templates/`](templates)) | Ready-to-adapt `CLAUDE.md` files and QA contracts that give every agent conversation the full context, plus constraint, decision and progress templates. |
+| **The instructions** ([`templates/`](templates)) | Ready-to-adapt `AGENTS.md` files and QA contracts that give every agent conversation the full context, plus constraint, decision and progress templates. |
 | **The tools** ([`tools/`](tools), [`harness/`](harness)) | Web + phone **co-run engine** (one test, two devices), **change tracking** (change cards → sealed prediction → related tests → score), a **parallel runner** that proves a parent flow once and then runs everything below it together, a durable **run ledger**, a **triage** reporter, a **flow checker**. |
-| **The plugin** ([`skills/`](skills), [`agents/`](agents)) | Claude Code skills (one-command start, set up, author flows, write tests, triage, track changes, resume) and agents (independent test reviewer, impact predictor). |
-| **The example** ([`examples/food-delivery`](examples/food-delivery)) | *Forkful*, a made-up food-delivery app: 123 flow steps on a web canvas and a courier-app canvas, plus worked test samples. |
+| **The skills** ([`skills/`](skills), [`agents/`](agents)) | Instructions any AI coding agent can follow: start, set up, draft a flow, write tests, triage, track a change, resume. Two more are for a second agent with a fresh view: the test reviewer and the impact predictor. |
+| **The example** ([`examples/food-delivery`](examples/food-delivery)) | *Forkful*, a made-up food-delivery app: 123 cards on a web canvas and a courier-app canvas, plus worked test samples. |
 
 ## Why
 
@@ -122,27 +124,23 @@ use **Act as** to play the customer, the restaurant, the admin and the courier.
 **Run it locally:**
 
 ```bash
-git clone https://github.com/Piyush-Goyal45/cuespec && cd cuespec
+git clone https://github.com/Piyush-Goyal45/cuespec
+cd cuespec
 npm install
 npm run dev            # the Forkful example → http://localhost:5290
 npm run validate -- --data examples/food-delivery/data
 ```
 
-**Use it in your project with Claude Code:**
+**Use it in your project, with any AI coding agent.** Open your project in your agent and paste this:
 
 ```
-/plugin marketplace add Piyush-Goyal45/cuespec
-/plugin install cuespec@cuespec
+Set up CueSpec in this project. Clone https://github.com/Piyush-Goyal45/cuespec next to it
+(as ../cuespec), then read ../cuespec/skills/start/SKILL.md and follow it.
 ```
 
-Then type:
-
-```
-/cuespec:start
-```
-
-That's all you need to know. Claude shows you the whole plan in plain words, then each step before it takes it,
-and waits for your OK (say "approve all" to stop the per-step questions):
+That's all you need to know. The agent needs to be able to read files and run commands on your computer. It shows you the
+whole plan in plain words, then each step before it takes it, and waits for your OK (say "approve all" to stop the per-step
+questions):
 
 1. checks the tools on your machine (Node, Playwright; Flutter and `adb` only if you have a phone app);
 2. asks what your product is and where your requirement documents are;
@@ -153,15 +151,12 @@ and waits for your OK (say "approve all" to stop the per-step questions):
 7. writes the first tests from the approved flow, has an independent reviewer check them, and runs them.
 
 It never commits, pushes or overwrites your files. Afterwards just say *"next section"*, *"what did this change
-break?"* after the product changes, or *"continue"* in a new conversation. The individual skills (`e2e-setup`,
-`author-flow`, `write-test`, `triage-red`, `track-changes`, `resume-work`) are still there if you want one step on
-its own.
+break?"* after the product changes, or *"continue"* in a new conversation. Setup writes these into your project's
+`AGENTS.md`, a file name many agents read by themselves. If yours looks for another name, setup adds a one-line file that
+points to it.
 
-**How the install works:** `/plugin marketplace add Piyush-Goyal45/cuespec` tells Claude Code to fetch this GitHub
-repo and read its catalogue file ([`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json));
-`/plugin install` then copies the plugin onto your machine. Claude Code does not search for it: you give it the
-address. A full git URL or a local folder works too (`/plugin marketplace add ./cuespec`), which is handy for
-trying it before you publish a fork.
+**Updating:** `git pull` in the `cuespec` folder, then `node e2e/cuespec.cjs setup` in your project. Your flows, rules and
+tests are never touched.
 
 **Running CueSpec's tools:** setup puts one small file in your project,
 [`e2e/cuespec.cjs`](templates/e2e/cuespec.cjs). It finds CueSpec on whatever computer it runs on, so teammates and
@@ -170,14 +165,17 @@ updates need no changes:
 ```bash
 node e2e/cuespec.cjs run             # many tests at once: shows the plan first
 node e2e/cuespec.cjs canvas          # your flows → http://localhost:7790
+node e2e/cuespec.cjs context menu    # what was decided and is known about one feature: which files to read
+node e2e/cuespec.cjs skill           # the instructions your agent follows: draft a flow, write a test, triage, …
 node e2e/cuespec.cjs --help          # everything else
 ```
 
 Your app's address and test logins go into `e2e/.env` once; that file is never committed.
 
-**Without Claude Code:** clone this repo, copy [`templates/`](templates) into yours, set `CUESPEC_DIR` to the clone in
-`e2e/.env`, and give the docs to your agent of choice. The tools need only Node 20.19+ or 22.12+; the co-run engine also
-needs Playwright, Flutter and `adb`.
+It looks for a `cuespec` folder next to your project, then in your home folder. Is yours somewhere else? Set `CUESPEC_DIR` in
+`e2e/.env`. The tools need only Node 20.19+ or 22.12+; the co-run engine also needs Playwright, Flutter and `adb`.
+
+**Without an agent:** copy the templates as [this short table](templates/README.md) says.
 
 **Web only?** Everything except [06](docs/06-mobile-and-cross-device.md) and the engine works without a phone,
 Flutter or `adb`.
@@ -186,31 +184,32 @@ Flutter or `adb`.
 clone of this repo you can also point at any folder:
 
 ```bash
-npm run build && npm run serve -- --data /path/to/your/repo/e2e/data     # http://localhost:7790
+npm run build
+npm run serve -- --data /path/to/your/repo/e2e/data     # http://localhost:7790
 ```
 
 **Host your own playground** (read-and-play copy, nothing saved):
 
 ```bash
-npm run build:demo                          # Forkful → packages/web/dist
+npm run build:demo                          # Forkful → packages/web/dist-demo
 npm run build:demo -- --data path/to/data   # or your own flows
 ```
 
-`packages/web/dist` is a plain static site: deploy it to any static host. On Vercel, import the repo and the
+`packages/web/dist-demo` is a plain static site: deploy it to any static host. On Vercel, import the repo and the
 included [`vercel.json`](vercel.json) does the rest. Only publish flows you are allowed to share.
 
 ## Example requests
 
-After installing the plugin, type or say:
+After setup, say:
 
-1. `/cuespec:start`: set up testing for my project.
+1. *"Next section."*
 2. *"Draft the checkout flow so I can review it on the canvas."*
 3. *"What did my last commit break?"*
 
 ## What CueSpec runs, downloads and stores
 
 CueSpec has no hooks, no background service and no tracking. Everything below happens on your computer, when you or
-Claude start it.
+your agent start it.
 
 **It runs:**
 
@@ -231,44 +230,54 @@ Claude start it.
 **It downloads** its own packages from the public npm registry, and the canvas page loads the Inter font from Google
 Fonts.
 
-**It sends** nothing to the author or to any analytics service. As in every Claude Code session, Claude processes
-what the agents read.
+**It sends** nothing to the author or to any analytics service. What your AI agent reads goes to the company
+behind that agent, as in everything else you do with it.
 
 **It stores** plain files in your project, kept until you delete them:
 
 | Where | What |
 | --- | --- |
-| `e2e/data/`, `e2e/docs/`, `CLAUDE.md` files | your flows, rules and decisions |
+| `e2e/data/`, `e2e/docs/`, `AGENTS.md` files | your flows, rules and decisions |
 | `e2e/run-ledger/` | one line per test run |
 | `e2e/results/` | reports, screenshots and recordings of the last runs |
 | `e2e/tracking-out/` | change-tracking summaries of your code changes, and the predictions |
-| `e2e/.store/` | logins of the test accounts. Use made-up accounts only; setup adds this folder to `.gitignore` |
-| `e2e/.env` | your app's address and test logins, if you choose to save them. Setup adds it to `.gitignore` |
+| `e2e/.store/` | logins of the test accounts. Use made-up accounts only; `e2e/.gitignore` keeps this folder out of Git |
+| `e2e/.env` | your app's address and test logins, if you choose to save them. `e2e/.gitignore` keeps it out of Git |
 | `.cuespec-cache/` | how many tests this computer can run at once |
 
-To remove the plugin: `/plugin uninstall cuespec@cuespec`.
+To remove CueSpec: delete the `cuespec` folder. Your flows and tests stay, and the tests still run.
 
 ## Help
 
 - **The canvas doesn't open:** port 7790 may be taken; `node e2e/cuespec.cjs canvas --port <number>`.
-- **"CueSpec was not found on this computer":** install the plugin, or clone this repo and set `CUESPEC_DIR` in
-  `e2e/.env`. Your tests run without it; only the run history and the tools need it.
+- **"CueSpec was not found on this computer":** clone this repo next to your project, or set
+  `CUESPEC_DIR` in `e2e/.env` to where it is. Your tests run without it; only the run history and the tools need it.
 - **"Playwright isn't installed":** run `npm install` in your test folder.
 - **Runs are suddenly slow:** see [Slow runs](docs/11-slow-runs.md).
 - **Anything else:** [open an issue](https://github.com/Piyush-Goyal45/cuespec/issues).
 
 ## Repository map
 
-```
-packages/   the canvas: schema (Zod), server (Fastify), web (React + React Flow + ELK)
-docs/       the method, the canvas guide, screenshots
-templates/  CLAUDE.md layers, the e2e contracts, constraint / decision / progress files, configs
-tools/      orchestration (web + phone engine, baton), run (parallel runner), tracking, run-ledger, reporters,
-            canvas checker
-harness/    baton clients for Playwright and Flutter, UI-findings lane, clean-error check
-skills/     Claude Code skills          agents/   Claude Code agents
-examples/   food-delivery (Forkful): flows + worked test samples
-```
+| Folder | What is in it |
+| --- | --- |
+| [`skills/`](skills) | What the agent can do, one folder per job: start, draft a flow, write a test, triage, track a change, resume |
+| [`agents/`](agents) | Instructions for a second agent with a fresh view: the test reviewer and the impact predictor |
+| [`templates/`](templates) | What setup puts into your project: rules, notes, settings ([where each file goes](templates/README.md)) |
+| [`docs/`](docs) | The method, the canvas guide, the tutorial, lessons and screenshots |
+| [`examples/`](examples) | Forkful, the made-up food-delivery app: its website (`app/`), its flows (`data/`) and its tests (`e2e/`) |
+| [`packages/`](packages) | The canvas: `schema` (what a flow file may hold), `server` (reads and writes the files), `web` (the page) |
+| [`tools/`](tools) | The commands behind `node e2e/cuespec.cjs`: parallel runner, web + phone engine, change tracking, run history, flow checker |
+| [`assets/`](assets) | the icon |
+| [`harness/`](harness) | Small helpers that tests import, so the web half and the phone half can take turns |
+
+| File | What it is for |
+| --- | --- |
+| `AGENTS.md` | where an AI agent starts when it is given this repo |
+| `package.json`, `package-lock.json` | the packages CueSpec uses and its own commands |
+| `vercel.json` | only for the public playground: tells Vercel what to build and which folder to publish |
+| `tsconfig.base.json`, `.gitignore`, `.gitattributes`, `.npmrc` | small settings for TypeScript, Git and npm |
+
+After `npm install` you also have `node_modules/`: downloaded packages, never committed.
 
 ## Requirements
 

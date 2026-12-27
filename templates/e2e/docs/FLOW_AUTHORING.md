@@ -2,9 +2,9 @@
 
 > **Binding** for drafting or editing any flow under `e2e/data/`. Read before every flow edit. No deviation.
 >
-> **Two contracts, kept distinct.** `e2e/CLAUDE.md` governs the **test code** (Playwright, Flutter, page
+> **Two contracts, kept distinct.** `e2e/AGENTS.md` governs the **test code** (Playwright, Flutter, page
 > objects, goldens, Stores). *This* file governs the **flow**: the *intent* layer a test is written from. Where
-> they overlap (assert intended, both sides, code-truth), the `CLAUDE.md` rule still holds; this file says how
+> they overlap (assert intended, both sides, code-truth), the `AGENTS.md` rule still holds; this file says how
 > that intent is expressed **as a flow**.
 >
 > **A flow says what the product should do.** It never overrides what the app does, and the app never
@@ -50,22 +50,26 @@ journey** and may merge or re-slice several docs. Prose about how the server wor
 
 ## 2. Node types
 
-| Type | Use | Key fields |
+| Type in the file (*name on the canvas*) | Use | Key fields |
 | --- | --- | --- |
-| `workflow-start` / `workflow-end` | Entry and exit of one journey | `workflowTitle`, `version`, `requires` (start), `produces` (end) |
-| `action` | One step: what the actor does + what each party should see | `action`, `expectedByRole`, `kind`, `variantOf`, `negative`, `status`, `specRef`, `notes` |
-| `looper` | A step run once per row of a CSV sheet: the golden row + every single-fault negative | the above + `sheetRef` |
-| `credential` | A **Store**: identities or state the run reuses instead of rebuilding; the walk stops here | `key`, `produces`, `requires`, `describes` |
-| `precondition` | Describes the input state a workflow inherits (information only, never a seeder) | `describes` |
-| `comment` | A note: `global` (`!!`, applies everywhere), `feature` (`!`, this feature), or `personal` | `text`, `flavor` |
-| `reference` | A rare pure pointer to a node in another section (**never** a forward hand-off: use handles) | `target`, `label` |
+| `workflow-start` / `workflow-end` (*Flow start / Flow end*) | Entry and exit of one journey | `workflowTitle`, `version`, `requires` (start), `produces` (end) |
+| `action` (*Step*) | One step: what the actor does + what each party should see | `action`, `expectedByRole`, `kind`, `variantOf`, `negative`, `status`, `specRef`, `notes` |
+| `looper` (*Step with data sheet*) | A step run once per row of a CSV sheet: the golden row + every single-fault negative | the above + `sheetRef` |
+| `credential` (*Saved account*) | A **Store**: identities or state the run reuses instead of rebuilding; the walk stops here | `key`, `produces`, `requires`, `describes` |
+| `precondition` (*Starting state*) | Describes the input state a workflow inherits (information only, never a seeder) | `describes` |
+| `comment` (*Note*) | A note: `global` (`!!`, applies everywhere), `feature` (`!`, this feature), or `personal` | `text`, `flavor` |
+| `reference` (*Link*) | A rare pure pointer to a node in another section (**never** a forward hand-off: use handles) | `target`, `label` |
 
 Any node may also carry:
 
 - **`review`**: a one-line reason a human must look at it (`"NEW step: …"`, `"CHANGED: what the restaurant
   should see; status coded → draft"`). The canvas shows a yellow REVIEW badge and "N to review" per section. A
   flagged node is **not approved**: do not script it until the human clicks *Mark reviewed* and saves.
-- **`hidden`**: shown only under *Show detail*, keeping the default view to the happy path and key negatives.
+- **Cards in no section** (`sections/loose-cards/`) and lines in `links.json` are a person's sketches. Leave them alone, never
+  write a test from them, and never put a flow there. Asked to turn one into a flow? Move it into its section and draft it
+  properly.
+- **`hidden`**: shown only under *Show detail*. **Only when the user asks** to hide something (a crowded map), and then
+  exactly what they named. Never on your own initiative, and never as a suggestion: by default every card is shown.
 
 Edges: `flow` (a real step), `reference` (attaches a precondition to a start, off the spine), `comment`
 (attaches a note).
@@ -81,7 +85,7 @@ Edges: `flow` (a real step), `reference` (attaches a precondition to a start, of
 | reach / navigation step (notes start with "Reach") | 0: driven as setup inside other tests |
 | start, end, comment, credential, precondition, reference | 0 |
 
-The test layer is **one file per flow version** (see `e2e/CLAUDE.md` §7).
+The test layer is **one file per flow version** (see `e2e/docs/TEST_CODE.md` §7).
 
 **One node may own more than one test.** When one outcome in a node's `expectedByRole` is broken by a known,
 filed bug, that outcome becomes **its own correct-red test**, so one known bug cannot hide the node's other,
@@ -156,7 +160,7 @@ A changed outcome on a coded node sends it back to `draft` with a `review` flag.
    is the catch. Classify first:
    - **Built but wrong:** a surface exists to drive and observe, but it breaks the rule (a wrong value, a wrong
      recipient, a missing notification on a channel that exists). → **Assert the rule; ship correct-red.**
-     Record the divergence in `notes` and a `PRODUCT_CONSTRAINTS.md` entry.
+     Record the divergence in `notes` and a P-* entry (the feature's file, `features/<section>.md`).
    - **Truly unbuilt:** there is no UI or observable channel at all. → a `comment`, deferred. This is the **only**
      case that stays a comment.
 
@@ -197,8 +201,8 @@ A changed outcome on a coded node sends it back to `draft` with a `review` flag.
     times out"): the user really meets it. Every external seam owes a failure path: refused, in place, clean
     message, nothing lost.
 17. **Where an enumerated case goes: one of four, never nowhere.** Built and wrong → correct red now. Built,
-    right, but deep or edge → `DEFERRED_COVERAGE.md`. Truly unbuilt → a `comment`. Built but the harness can't
-    reach it → `HARNESS_CONSTRAINTS.md` with a retirement trigger.
+    right, but deep or edge → the feature's file, "Left for the last pass". Truly unbuilt → a `comment`. Built but the harness can't
+    reach it → an H-* entry with a retirement trigger.
 18. **Never valid reasons to defer a reachable, validated surface:**
     - "It needs new page objects / helpers": that is the work. Do it or escalate.
     - "Its message is the same as a sibling field's": a distinct field, and especially a distinct **sub-section**,
@@ -226,8 +230,8 @@ A changed outcome on a coded node sends it back to `draft` with a `review` flag.
     `id · field · value · kind · expected · expectedMessage`. Each case = the baseline with one field swapped.
     `kind` ∈ `positive-baseline` · `complex-but-valid` · `empty-required` · `whitespace-only` · `type-mismatch` ·
     `boundary` · `over-length` · `format-invalid` · `duplicate` · `complex-char-reject`. Hostile strings are
-    referenced by name (`@evil:zero-width`). `expected` is `accept` or `reject`; a reject carries the exact
-    message. *Why single-fault: an all-bad row stops at the first rejection and hides every field after it; one
+    referenced by name (`@evil:zero-width`). `expected` is `accepted` or `refused`; a refused row carries the
+    exact message. *Why single-fault: an all-bad row stops at the first rejection and hides every field after it; one
     field per row reaches every field and shows the whole defect map in one run.*
 23. **An inline field error and a server refusal after submit are different surfaces.** A looper row is an
     error shown under the input on the client. A rejection that only comes back **from the server after
@@ -253,7 +257,7 @@ A changed outcome on a coded node sends it back to `draft` with a `review` flag.
       timer creates) stays an **unresolved** `requires` until its producer exists. This holds in **both setup
       modes**: an API shortcut is only allowed for a state the screens can really produce (the parity rule).
     - **The flow doesn't change with the setup mode.** Whether the test layer re-runs a producer through the
-      screens or through the app's own API (`e2e/CLAUDE.md` §4) is a script decision. The flow records what the
+      screens or through the app's own API (`e2e/docs/TEST_CODE.md` §4) is a script decision. The flow records what the
       product does; a node never says "via API".
 25. **When an outside check splits the path (auto-approve vs manual review), build both branches.** A comment
     that merely mentions the other branch is a to-do, not coverage.
@@ -272,7 +276,7 @@ A changed outcome on a coded node sends it back to `draft` with a `review` flag.
 ### Drawn to run together
 
 The tests run many at a time, and **the canvas is the run plan**: `requires` and `produces` decide what may start
-when (`e2e/CLAUDE.md` §5). So these are decided while drawing, not later.
+when (`e2e/docs/TEST_CODE.md` §5). So these are decided while drawing, not later.
 
 29. **A state is proven once, then its children run together.** The step right before a producing end is that
     state's **gate**. When its test passes, every workflow that `requires` the state may start; when it fails, none
@@ -362,7 +366,7 @@ when (`e2e/CLAUDE.md` §5). So these are decided while drawing, not later.
 ## 7. The review loop
 
 1. **Agent drafts.** Every new node is `status: draft` with a `review` reason. No `specRef`.
-2. **Agent validates:** `npm run validate -- --data e2e/data` (errors block; warnings are read and answered).
+2. **Agent validates:** `node e2e/cuespec.cjs validate` (errors block; warnings are read and answered).
 3. **Human reviews on the canvas.** The section list shows "N to review". Reading the flow is the review.
 4. **Refine:** by hand, or by asking the agent; accepted nodes → `refined`.
 5. **Human approves** with *Mark reviewed*, then saves.

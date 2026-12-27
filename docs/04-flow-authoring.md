@@ -28,20 +28,20 @@ e2e/data/
 
 ## Node types
 
-| Type | Use | Key fields |
+| Type in the file (*name on the canvas*) | Use | Key fields |
 | --- | --- | --- |
-| `workflow-start` / `workflow-end` | Entry and exit of one journey | `workflowTitle`, `version`, `requires` (start), `produces` (end) |
-| `action` | One step: what the actor does + what each party should see | `action`, `expectedByRole`, `kind`, `variantOf`, `negative`, `status`, `specRef` |
-| `looper` | A step run once per row of a CSV sheet: the golden row + every single-fault negative | the above + `sheetRef` |
-| `credential` | A **Store**: identities or state the run reuses instead of rebuilding | `key`, `produces`, `requires`, `describes` |
-| `precondition` | Describes the input state a workflow inherits (information only, never a seeder) | `describes` |
-| `comment` | A note: `global` (`!!`, applies everywhere), `feature` (`!`), or `personal` | `text`, `flavor` |
-| `reference` | A rare pure pointer to a node in another section | `target` |
+| `workflow-start` / `workflow-end` (*Flow start / Flow end*) | Entry and exit of one journey | `workflowTitle`, `version`, `requires` (start), `produces` (end) |
+| `action` (*Step*) | One step: what the actor does + what each party should see | `action`, `expectedByRole`, `kind`, `variantOf`, `negative`, `status`, `specRef` |
+| `looper` (*Step with data sheet*) | A step run once per row of a CSV sheet: the golden row + every single-fault negative | the above + `sheetRef` |
+| `credential` (*Saved account*) | A **Store**: identities or state the run reuses instead of rebuilding | `key`, `produces`, `requires`, `describes` |
+| `precondition` (*Starting state*) | Describes the input state a workflow inherits (information only, never a seeder) | `describes` |
+| `comment` (*Note*) | A note: `global` (`!!`, applies everywhere), `feature` (`!`), or `personal` | `text`, `flavor` |
+| `reference` (*Link*) | A rare pure pointer to a node in another section | `target` |
 
 Any node may also carry:
 
 - `review`: why a human must look at it. The canvas shows a yellow REVIEW badge.
-- `hidden`: shown only under *Show detail*, to keep the default view to the happy path and key negatives.
+- `hidden`: shown only under *Show detail*. Set it only when a person asks for a calmer map; by default every card is shown.
 
 Edges are `flow` (a step), `reference` (attach a precondition) or `comment` (attach a note).
 
@@ -167,7 +167,7 @@ Line types on the canvas:
 3. **Human approves** with *Mark reviewed*, then saves, or asks for changes.
 4. **Agent codes the approved nodes** and sets `status: coded` and `specRef`.
 
-A flagged node is **not approved**: do not script it. Run `npm run validate -- --data e2e/data` after every
+A flagged node is **not approved**: do not script it. Run `node e2e/cuespec.cjs validate` after every
 edit.
 
 ## Forbidden patterns

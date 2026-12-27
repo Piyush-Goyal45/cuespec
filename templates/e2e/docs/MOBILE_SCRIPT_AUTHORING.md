@@ -2,7 +2,7 @@
 
 > **Binding** for every `.mobile.dart`: the phone half of a cross-device flow, and any phone-only test. Read
 > before writing or editing one. The **flow** it implements is authored the same way on every canvas
-> (`FLOW_AUTHORING.md`); the **QA rules** come from `e2e/CLAUDE.md`. This file is their **Flutter mirror**, plus
+> (`FLOW_AUTHORING.md`); the **QA rules** come from `e2e/AGENTS.md`. This file is their **Flutter mirror**, plus
 > the phone-only mechanics, each of which was paid for with lost runs.
 >
 > Replace `<…>` with your app's facts. Delete this block when done.
@@ -11,32 +11,32 @@
 
 ## 1. Sync rule (read first)
 
-**`e2e/CLAUDE.md` is the source of truth for the shared QA rules; this file mirrors them in Flutter terms.** The
+**`e2e/AGENTS.md` is the source of truth for the shared QA rules; this file mirrors them in Flutter terms.** The
 QA principles (assert intended, reach and observe like a user, every party, no raw errors, collection
 visibility, coverage is a union, computed values exact, ticket references, user's eyes × code truth) and the
 **structural conventions** (the trio, workflow naming, **import depth**, the Store / golden / reacher model) are
 **platform-shared**: only the mechanics differ.
 
-**So any change to a shared rule in `e2e/CLAUDE.md` changes here in the same pass, and the reverse.** That
+**So any change to a shared rule in `e2e/AGENTS.md` changes here in the same pass, and the reverse.** That
 includes "small" structural changes: a folder nesting or depth change, a naming change, a new or retired rule.
-When you touch `e2e/CLAUDE.md`, ask *"is this shared with the phone?"*; if yes, edit this file in the same turn,
+When you touch `e2e/AGENTS.md`, ask *"is this shared with the phone?"*; if yes, edit this file in the same turn,
 and the `.mobile.dart` files if a mechanic changed.
 
 **Not shared** (phone-only, safe to change here alone): finders, the boot helper, fakes, the UI-findings lane,
 the natural viewport, device setup, screenshots. When you add phone-only material, append a dated line to the
-*Sync log* at the end saying why no `e2e/CLAUDE.md` change was needed.
+*Sync log* at the end saying why no `e2e/AGENTS.md` change was needed.
 
 | Concern | Governed by |
 | --- | --- |
 | the flow (nodes, workflow boundaries, Stores, spine) | `FLOW_AUTHORING.md` (canvas-neutral) |
-| the QA rules: what and how to assert, reach, cover | `e2e/CLAUDE.md` → mirrored here |
-| Flutter engineering style | `<phone app>/CLAUDE.md`. It binds `lib/`; test code under `integration_test/` follows it in spirit (a test may `find.byType`, pump raw widgets) |
+| the QA rules: what and how to assert, reach, cover | `e2e/AGENTS.md` → mirrored here |
+| Flutter engineering style | `<phone app>/AGENTS.md`. It binds `lib/`; test code under `integration_test/` follows it in spirit (a test may `find.byType`, pump raw widgets) |
 
 ---
 
 ## 2. The shared rules, in Flutter terms
 
-| Shared rule (`e2e/CLAUDE.md`) | Web mechanic | **Phone mechanic** |
+| Shared rule (`e2e/AGENTS.md`) | Web mechanic | **Phone mechanic** |
 | --- | --- | --- |
 | Locators from the real tree (HR 5) | `getByRole` / `getByLabel` / text read off the component | `find.text`, `find.widgetWithText(Type, 'label')`, `find.byType`, derived from the real widget source (`lib/**`). Scope duplicates with `find.ancestor` / `find.descendant`. Never a guessed tree. |
 | Never seed; setup modes (§4) | a reacher builds scenery through the goldens (full-UI) or the app's own API (API-setup); or a Store | **Same, with one limit.** Server state may come from the app's own API in API-setup mode (from the web half before it passes the baton, or from a Dart reacher before boot). **Device state never does** (see "API-setup mode on the phone" below). A legacy seeder in the tree is off-limits. |
@@ -165,7 +165,7 @@ it; flag it in its header for promotion to `support/` when a second section need
 
 ### API-setup mode on the phone
 
-The same rules as `e2e/CLAUDE.md` §4, applied to a phone. The subject (go online, accept the offer, verify the
+The same rules as `e2e/docs/TEST_CODE.md` §4, applied to a phone. The subject (go online, accept the offer, verify the
 pickup) and every assertion are always driven through the phone's UI.
 
 | Starting state | API-setup mode | Full-UI mode |
@@ -320,14 +320,14 @@ void main() {
 - A hardcoded value behind a uniqueness rule.
 - A helper copied into a script instead of fixed in the harness.
 - An enlarged test surface.
-- A shared rule changed here but not in `e2e/CLAUDE.md`, or the reverse.
+- A shared rule changed here but not in `e2e/AGENTS.md`, or the reverse.
 
 ---
 
 ## Sync log
 
-- `<yyyy-mm-dd>`: `<what phone-only mechanic was added>`; no `e2e/CLAUDE.md` change needed because `<reason>`.
-- (template): "Built to run together" added to both files in the same pass (`e2e/CLAUDE.md` §5 and the table in §2
+- `<yyyy-mm-dd>`: `<what phone-only mechanic was added>`; no `e2e/AGENTS.md` change needed because `<reason>`.
+- (template): "Built to run together" added to both files in the same pass (`e2e/docs/TEST_CODE.md` §5 and the table in §2
   here).
-- (template): setup modes added to both files in the same pass (`e2e/CLAUDE.md` §4 and "API-setup mode on the
+- (template): setup modes added to both files in the same pass (`e2e/docs/TEST_CODE.md` §4 and "API-setup mode on the
   phone" here).

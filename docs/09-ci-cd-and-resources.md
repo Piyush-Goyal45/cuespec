@@ -120,8 +120,8 @@ really runs, and set the result with `E2E_WORKERS` in the pipeline.
 **In a pipeline** nobody is there to approve the plan, so a person approves the command once, when the job is set up:
 
 ```bash
-git clone --depth 1 https://github.com/Piyush-Goyal45/cuespec ../cuespec      # the pipeline has no Claude Code plugin
-CUESPEC_DIR=../cuespec E2E_BASE_URL=<app> E2E_WORKERS=4 node e2e/cuespec.cjs run --yes
+git clone --depth 1 https://github.com/Piyush-Goyal45/cuespec ../cuespec
+E2E_BASE_URL=<app> E2E_WORKERS=4 node e2e/cuespec.cjs run --yes
 ```
 
 Test logins come from the pipeline's secret settings, as variables with the names in `e2e/.env.example`.

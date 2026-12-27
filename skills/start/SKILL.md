@@ -1,9 +1,12 @@
 ---
 name: start
-description: One-command start for CueSpec. Sets up flow-first, never-seed end-to-end QA (every test checked through the real UI) in the current project from nothing, showing every step and waiting for the user's OK; the user never has to know which skill or agent does what. Use when the user types /cuespec:start, or says "start cuespec", "set up cuespec", "get started with cuespec", "set up e2e like cuespec".
+description: One-command start for CueSpec. Sets up flow-first, never-seed end-to-end QA (every test checked through the real UI) in the current project from nothing, showing every step and waiting for the user's OK; the user never has to know which skill or agent does what. Use when the user says "start cuespec", "set up cuespec", "get started with cuespec", "set up e2e like cuespec".
 ---
 
 # Start CueSpec in this project
+
+**Where things are.** You work in the user's project. Paths that start with `../` are relative to this file: `../../` is the
+CueSpec folder. From stage 3 on, `node e2e/cuespec.cjs skill <name>` prints the same instructions from inside the project.
 
 The user typed one thing and expects you to do the rest. They should not need to know the other skills or agents
 exist: **you** pick them. What they see is a plan in plain words, each step before you take it, and a question
@@ -17,7 +20,7 @@ when only they can answer.
   with everything", stop asking per stage, but still stop on anything unexpected.
 - **Few questions at a time.** At most three per message, the ones that block the next step, each with your suggested
   answer. The rest can wait, or go on the canvas as notes.
-- **Plain words.** Say "the instruction file for tests", not "e2e/CLAUDE.md contract", unless they ask.
+- **Plain words.** Say "the instruction file for tests", not "e2e/AGENTS.md contract", unless they ask.
 - **Never** commit, push, delete or overwrite. Merge into existing files and show the merge. Install nothing
   system-wide (Node, Flutter, Android tools): if one is missing, say what and how, and wait.
 - **Stop and ask** on any surprise: an error, a file that already exists, a choice between two approaches.
@@ -48,25 +51,25 @@ without them").
 
 ## Stage 2: learn the product
 
-Follow step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/e2e-setup/SKILL.md`: ask in plain words what the product is, who
+Follow step 1 of `../e2e-setup/SKILL.md`: ask in plain words what the product is, who
 uses it, which apps exist, **where the business documents are** (SOW, requirements, user stories, designs) and
 who decides open questions, and the **setup-mode question** (API-setup recommended; full-UI when the test machine
 can't reach the app's API or the team wants the strictest proof). Read
-`${CLAUDE_PLUGIN_ROOT}/docs/02-source-of-truth.md` before you start: the human's
+`../../docs/02-source-of-truth.md` before you start: the human's
 decisions come first, then the documents, then the code; an assumption becomes a question, never a rule.
 
 ## Stage 3: write the instruction files
 
-Follow steps 2 and 3 of `${CLAUDE_PLUGIN_ROOT}/skills/e2e-setup/SKILL.md` (templates, routing table, flow data
-folder). Show the list of files first. The personal `global-CLAUDE.md` is only offered, never installed without
+Follow steps 2 and 3 of `../e2e-setup/SKILL.md` (templates, routing table, flow data
+folder). Show the list of files first. The personal `personal-AGENTS.md` is only offered, never installed without
 an explicit yes.
 
 ## Stage 4: open the canvas
 
-The canvas app ships inside this plugin. Show, then run:
+The canvas is part of CueSpec. Show, then run:
 
 ```bash
-node e2e/cuespec.cjs setup         # once: installs the canvas's packages inside the plugin and builds it
+node e2e/cuespec.cjs setup         # once: installs the canvas's packages in the CueSpec folder and builds it
 node e2e/cuespec.cjs canvas        # in the background → http://localhost:7790
 ```
 
@@ -75,25 +78,25 @@ picking another (`--port`).
 
 ## Stage 5: agree the feature list
 
-Step 4 of `${CLAUDE_PLUGIN_ROOT}/skills/e2e-setup/SKILL.md`: propose the features as sections in dependency order
+Step 4 of `../e2e-setup/SKILL.md`: propose the features as sections in dependency order
 (accounts first, then what needs them). Wait for the user's approval of the list; they may rename, merge or drop.
 
 ## Stage 6: draft the first flow
 
 Ask which section to start with (suggest the first in the list). Then follow
-`${CLAUDE_PLUGIN_ROOT}/skills/author-flow/SKILL.md` for that one section only. Tell the user to open the canvas,
+`../author-flow/SKILL.md` for that one section only. Tell the user to open the canvas,
 read the steps and say "approved" or what to change. **No test code before the flow is approved.**
 
 ## Stage 7: first tests
 
-After approval, follow `${CLAUDE_PLUGIN_ROOT}/skills/write-test/SKILL.md`. When the tests are written, give them to
-the `test-reviewer` agent (say: "an independent reviewer is checking the tests") and fix what it finds. Ask
-before running, since running needs the app up: confirm the app's address and test accounts with the user, and offer to
+After approval, follow `../write-test/SKILL.md`. When the tests are written, have them
+reviewed by a fresh agent with `../../agents/test-reviewer.md` (say: "an independent reviewer is checking the tests") and fix what it finds. Run them with `node e2e/cuespec.cjs run`, not with plain Playwright. Ask
+before running, unless the user already told you to run them; it needs the app up: confirm the app's address and test accounts with the user, and offer to
 save them in `e2e/.env` (git-ignored, see `e2e-setup` step 2) so nobody types them again. If a
-test goes red, follow `${CLAUDE_PLUGIN_ROOT}/skills/triage-red/SKILL.md` and explain in plain words whether the
+test goes red, follow `../triage-red/SKILL.md` and explain in plain words whether the
 test or the product is wrong.
 
-Once they pass, offer to find out how many tests this machine can run at the same time: "It takes about three minutes with
+After this first run, **green or red** (real bugs keep some tests red), offer to find out how many tests this machine can run at the same time: "It takes about three minutes with
 short tests; close heavy programs first." On a yes, from the project root:
 `node e2e/cuespec.cjs size-workers`. Report the answer in one line (workers, how much faster,
 memory used). It is saved for this machine only.

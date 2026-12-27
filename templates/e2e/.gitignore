@@ -1,0 +1,9 @@
+# Private to this computer, or made again by every run. This file travels with the folder, so it also protects you when
+# you copy the templates by hand.
+.env
+.store/
+node_modules/
+results/
+test-results/
+playwright-report/
+tracking-out/

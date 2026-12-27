@@ -2,7 +2,7 @@
  * REACHER — "a placed order": a fresh live menu, then a fresh order on it from the given customer.
  * `kitchenPage` is left signed in as the new restaurant, `customerPage` as the customer.
  *
- * Two ways to build it, one name (e2e/CLAUDE.md, "Setup modes"); specs never know which one ran:
+ * Two ways to build it, one name (e2e/AGENTS.md, "Setup modes"); specs never know which one ran:
  *   ui   buildLiveMenu → sign in → FILL CART → CHECKOUT, all through the screens (the goldens)
  *   api  buildLiveMenu → the customer signs in and orders through the app's own API, then the customer's browser
  *        opens already signed in. (The menu itself is still built through the screens: see menu.reach.ts.)

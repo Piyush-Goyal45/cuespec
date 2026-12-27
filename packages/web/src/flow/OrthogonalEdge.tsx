@@ -17,6 +17,9 @@ function rectOf(node: InternalNode<Node> | undefined): Rect | null {
   return { left: x, top: y, right: x + w, bottom: y + h };
 }
 
+/** One and the same list every time: a new `[]` would make every line work out its path again on every update. */
+const NO_BENDS: XY[] = [];
+
 /** Strict orthogonal edge: anchored to the real node handles, threading elk's interior bends. */
 export function FlowEdge({
   source,
@@ -56,7 +59,7 @@ export function FlowEdge({
   const gtx = tSide === 'left' ? tx - TARGET_GAP : tSide === 'right' ? tx + TARGET_GAP : tx;
   const gty = tSide === 'top' ? ty - TARGET_GAP : tSide === 'bottom' ? ty + TARGET_GAP : ty;
 
-  const bends = data?.bends ?? [];
+  const bends = data?.bends ?? NO_BENDS;
   // Recompute the geometry only when the endpoints, sides, bends or node rects actually change
   // (not on every unrelated store tick) — the around-router evaluates ~180 candidates.
   const { path, mid } = useMemo(() => {

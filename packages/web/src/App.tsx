@@ -1,198 +1,278 @@
 import { useEffect, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import { Boxes, Save, Plus, AlertTriangle, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
-import type { NodeType } from '@cuespec/schema';
-import { useGraphStore } from './store/graphStore';
+import { AlertTriangle, CircleHelp, GitCompare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, Redo2, Save, Undo2, X } from 'lucide-react';
+import { LOOSE_SECTION } from '@cuespec/schema';
+import { hasUnsaved, useGraphStore } from './store/graphStore';
+import { isDirty, isNote, sectionKey } from './store/edits';
+import { sectionsOn } from './store/view';
+import { AddMenu } from './components/AddMenu';
 import { Canvas } from './components/Canvas';
+import { HelpBox } from './components/HelpBox';
 import { Inspector } from './components/Inspector';
-import { NotesPanel } from './components/NotesPanel';
-import { isPmNode } from './flow/types';
+import { CompareView } from './components/CompareView';
+import { useCompareStore } from './store/compareStore';
 import { cn } from './utilities/cn';
 import { DEMO } from './lib/api';
 
 const APP_NAME = 'CueSpec Canvas';
-const NODE_TYPES: NodeType[] = ['action', 'looper', 'workflow-start', 'workflow-end', 'reference', 'comment', 'precondition', 'credential'];
+const HELP_SEEN = 'cuespec.help-closed';
+
+/** The tutorial box opens on the first visit; after that only when asked for. */
+function useHelp(): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(HELP_SEEN) === null;
+    } catch {
+      return true;
+    }
+  });
+  return [
+    open,
+    (next) => {
+      setOpen(next);
+      try {
+        localStorage.setItem(HELP_SEEN, '1');
+      } catch {
+        // a browser that stores nothing shows it again next time
+      }
+    },
+  ];
+}
+
+const inField = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 export function App() {
-  const init = useGraphStore((s) => s.init);
-  const manifest = useGraphStore((s) => s.manifest);
+  const content = useGraphStore((s) => s.content);
   const activeId = useGraphStore((s) => s.activeId);
-  const title = useGraphStore((s) => s.title);
-  const selectSection = useGraphStore((s) => s.selectSection);
   const activeCanvas = useGraphStore((s) => s.activeCanvas);
-  const selectCanvas = useGraphStore((s) => s.selectCanvas);
   const viewMode = useGraphStore((s) => s.viewMode);
-  const setViewMode = useGraphStore((s) => s.setViewMode);
-  const dirty = useGraphStore((s) => s.dirty);
+  const unsaved = useGraphStore(hasUnsaved);
   const saving = useGraphStore((s) => s.saving);
   const error = useGraphStore((s) => s.error);
+  const notice = useGraphStore((s) => s.notice);
+  const conflict = useGraphStore((s) => s.conflict);
   const versionErrors = useGraphStore((s) => s.versionErrors);
-  const save = useGraphStore((s) => s.save);
-  const addNode = useGraphStore((s) => s.addNode);
-  // real graph nodes = flow cards on canvas + parked notes; exclude the feature/section group boxes.
-  const nodeCount = useGraphStore((s) => s.nodes.filter(isPmNode).length + s.notes.length);
+  const canUndo = useGraphStore((s) => s.past.length > 0);
+  const canRedo = useGraphStore((s) => s.future.length > 0);
+  const { init, selectSection, selectCanvas, setViewMode, save, takeTheirs, undo, redo, add, dismissNotice } = useGraphStore.getState();
 
-  const [addType, setAddType] = useState<NodeType>('action');
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [help, setHelp] = useHelp();
+  const comparing = useCompareStore((s) => s.open);
 
   // Canvas grouping: the switcher lists manifest.canvases; the section rail shows only the active
   // canvas's sections. A manifest with no canvases falls back to a single implicit list.
-  const canvases = manifest?.canvases ?? [];
-  const sections = (manifest?.sections ?? []).filter((s) => !activeCanvas || s.canvas === activeCanvas);
+  const canvases = content?.manifest.canvases ?? [];
+  const sections = content ? sectionsOn(content.manifest, activeCanvas).filter((s) => s.id !== LOOSE_SECTION) : [];
+  const title = viewMode === 'all' ? 'All sections' : sections.find((s) => s.id === activeId)?.title;
 
   useEffect(() => {
     void init();
   }, [init]);
 
-  return (
-    <div className="flex h-full flex-col">
-      <header className="flex items-center gap-2 border-b border-border px-4 py-2">
-        <Boxes size={18} />
-        <h1 className="text-md font-semibold">{APP_NAME}</h1>
-        <span className="text-sm text-muted-foreground">
-          {manifest ? `${manifest.project} · ${title || '—'} · ${nodeCount} nodes` : 'loading…'}
-        </span>
+  // Edits survive switching sections and views; only leaving the page loses them, so only that asks.
+  useEffect(() => {
+    if (!unsaved) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [unsaved]);
 
-        <div className="ml-auto flex items-center gap-2">
-          <div className="flex items-center border border-border">
-            <button
-              onClick={() => void setViewMode('single')}
-              className={cn('px-2 py-1 text-xs', viewMode === 'single' ? 'bg-muted font-semibold' : 'hover:bg-muted')}
-            >
-              Section
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || useCompareStore.getState().open) return; // comparing only looks
+      const key = e.key.toLowerCase();
+      if (key === 's') {
+        e.preventDefault();
+        void save();
+      } else if (inField(e.target)) return; // a text field has its own undo
+      else if (key === 'z') {
+        e.preventDefault();
+        void (e.shiftKey ? redo() : undo());
+      } else if (key === 'y') {
+        e.preventDefault();
+        void redo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [save, undo, redo]);
+
+  const tool = 'border border-border p-1.5 hover:bg-muted disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-white';
+  const answer = 'border border-amber-600 bg-white px-2 py-1 font-medium hover:bg-amber-100';
+
+  return (
+    <ReactFlowProvider>
+      <div className="flex h-full flex-col">
+        <header className="flex items-center gap-2 border-b border-border px-4 py-2">
+          <img src={`${import.meta.env.BASE_URL}icon.png`} alt="" width={24} height={24} />
+          <h1 className="text-md font-semibold">{APP_NAME}</h1>
+          <span className="truncate text-sm text-muted-foreground">{content ? (comparing ? content.manifest.project : `${content.manifest.project} · ${title ?? '—'}`) : 'loading…'}</span>
+
+          <div className={cn('ml-auto flex shrink-0 items-center gap-2', comparing && 'hidden')}>
+            <button onClick={() => void useCompareStore.getState().start()} title="See what is different between two versions" className="flex items-center gap-1 border border-border px-2 py-1 text-xs hover:bg-muted">
+              <GitCompare size={14} /> Compare
             </button>
+            <div className="flex items-center border border-border">
+              <button onClick={() => void setViewMode('single')} className={cn('px-2 py-1 text-xs', viewMode === 'single' ? 'bg-muted font-semibold' : 'hover:bg-muted')}>
+                Section
+              </button>
+              <button onClick={() => void setViewMode('all')} className={cn('border-l border-border px-2 py-1 text-xs', viewMode === 'all' ? 'bg-muted font-semibold' : 'hover:bg-muted')}>
+                All sections
+              </button>
+            </div>
+            <button onClick={() => void undo()} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" className={tool}>
+              <Undo2 size={14} />
+            </button>
+            <button onClick={() => void redo()} disabled={!canRedo} title="Redo (Ctrl+Y)" aria-label="Redo" className={tool}>
+              <Redo2 size={14} />
+            </button>
+            <AddMenu />
             <button
-              onClick={() => void setViewMode('all')}
-              className={cn('border-l border-border px-2 py-1 text-xs', viewMode === 'all' ? 'bg-muted font-semibold' : 'hover:bg-muted')}
+              onClick={() => void save()}
+              disabled={!unsaved || saving}
+              title={unsaved ? 'Save everything unsaved (Ctrl+S)' : 'Nothing to save'}
+              className={cn(
+                'flex items-center gap-1 border px-3 py-1 text-xs',
+                unsaved && !saving ? 'border-border bg-primary text-primary-foreground hover:opacity-90' : 'cursor-not-allowed border-border bg-muted text-muted-foreground',
+              )}
             >
-              All sections
+              <Save size={14} /> {saving ? 'Saving…' : unsaved ? 'Save *' : 'Saved'}
+              {DEMO ? ' (this tab)' : ''}
+            </button>
+            <button onClick={() => setHelp(!help)} title="How the canvas works" aria-label="How the canvas works" className={tool}>
+              <CircleHelp size={14} />
             </button>
           </div>
+        </header>
 
-          {viewMode === 'single' && (
-            <>
-              <select className="border border-border bg-white px-2 py-1 text-xs" value={addType} onChange={(e) => setAddType(e.target.value as NodeType)}>
-                {NODE_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-              <button onClick={() => addNode(addType)} className="flex items-center gap-1 border border-border px-2 py-1 text-xs hover:bg-muted">
-                <Plus size={14} /> Add
+        {DEMO && (
+          <div className="border-b border-border bg-primary px-4 py-1.5 text-xs text-primary-foreground">
+            Playground: edit freely. Your changes stay in this browser tab only and are gone when you reload. Nothing is saved or sent anywhere.
+          </div>
+        )}
+
+        {comparing && <CompareView />}
+
+        {!comparing && conflict && (
+          <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-amber-500 bg-amber-50 px-4 py-2 text-xs">
+            <AlertTriangle size={14} className="shrink-0 text-amber-800" />
+            <span className="mr-auto">{conflict.message}.</span>
+            <button onClick={() => void takeTheirs()} className={answer}>
+              Show the new version (drops my edits)
+            </button>
+            <button onClick={() => void save(true)} className={answer}>
+              Save mine over it
+            </button>
+          </div>
+        )}
+
+        {!comparing && notice && (
+          <div role="status" className="flex items-center gap-2 border-b border-border bg-sky-50 px-4 py-1.5 text-xs">
+            <span className="mr-auto">{notice}</span>
+            <button onClick={dismissNotice} aria-label="Close this remark" className="p-0.5 text-muted-foreground hover:text-foreground">
+              <X size={13} />
+            </button>
+          </div>
+        )}
+
+        {!comparing && (error || versionErrors.length > 0) && (
+          <div role="alert" className="flex items-start gap-2 border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+            <div>
+              {error && <div>{error}</div>}
+              {versionErrors.map((v) => (
+                <div key={v}>{v}</div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* kept, only out of sight, so that editing goes on exactly where it was */}
+        <div className={cn('flex min-h-0 flex-1', comparing && 'hidden')}>
+          {leftCollapsed ? (
+            <div className="flex w-9 shrink-0 flex-col items-center border-r border-border py-2">
+              <button onClick={() => setLeftCollapsed(false)} title="Expand sections panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <PanelLeftOpen size={16} />
               </button>
-              <button
-                onClick={() => void save()}
-                disabled={!dirty || saving}
-                className={cn(
-                  'flex items-center gap-1 border px-3 py-1 text-xs',
-                  dirty && !saving ? 'border-border bg-primary text-primary-foreground hover:opacity-90' : 'border-border bg-muted text-muted-foreground cursor-not-allowed',
-                )}
-              >
-                <Save size={14} /> {saving ? 'Saving…' : dirty ? 'Save *' : 'Saved'}{DEMO ? ' (this tab)' : ''}
+            </div>
+          ) : (
+            <nav className="flex w-56 shrink-0 flex-col border-r border-border">
+              {canvases.length > 0 && (
+                <div className="flex shrink-0 border-b border-border">
+                  {canvases.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => void selectCanvas(c.id)}
+                      title={`${c.title} canvas`}
+                      className={cn('flex-1 px-2 py-1.5 text-xs', c.id === activeCanvas ? 'bg-muted font-semibold' : 'text-muted-foreground hover:bg-muted')}
+                    >
+                      {c.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="flex shrink-0 items-center border-b border-border px-3 py-1.5">
+                <span className="mr-auto text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Sections</span>
+                <button onClick={() => void add('section', { x: 0, y: 0 })} title="Add a section" aria-label="Add a section" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <Plus size={14} />
+                </button>
+                <button onClick={() => setLeftCollapsed(true)} title="Collapse panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <PanelLeftClose size={14} />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {sections.map((section) => {
+                  const doc = content?.docs[sectionKey(activeCanvas, section.id)];
+                  const count = doc?.graph.nodes.filter((n) => !isNote(n)).length ?? section.nodeCount ?? 0;
+                  const review = doc ? doc.graph.nodes.filter((n) => n.review).length : (section.reviewCount ?? 0);
+                  return (
+                    <button
+                      key={section.id}
+                      onClick={() => void selectSection(section.id)}
+                      className={cn('block w-full border-b border-border px-3 py-2 text-left hover:bg-muted', section.id === activeId && viewMode === 'single' && 'bg-muted')}
+                    >
+                      <div className="text-sm font-medium">{section.title}</div>
+                      {section.problem && <div className="text-xs text-red-700">Can&apos;t be shown: {section.problem}</div>}
+                      <div className="text-xs text-muted-foreground">
+                        {section.problem ? null : `${count} ${count === 1 ? 'card' : 'cards'}`}
+                        {doc && isDirty(doc) ? <span className="ml-2 font-semibold text-foreground">unsaved</span> : null}
+                        {review ? <span className="ml-2 bg-amber-400 px-1 font-semibold text-black">{review} to review</span> : null}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+
+          <main className="relative min-w-0 flex-1">
+            <Canvas />
+            {help && <HelpBox onClose={() => setHelp(false)} />}
+          </main>
+
+          {rightCollapsed ? (
+            <div className="flex w-9 shrink-0 flex-col items-center border-l border-border py-2">
+              <button onClick={() => setRightCollapsed(false)} title="Expand inspector panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <PanelRightOpen size={16} />
               </button>
-            </>
+            </div>
+          ) : (
+            <aside className="flex w-80 shrink-0 flex-col border-l border-border">
+              <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Inspector</span>
+                <button onClick={() => setRightCollapsed(true)} title="Collapse panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <PanelRightClose size={14} />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <Inspector />
+              </div>
+            </aside>
           )}
         </div>
-      </header>
-
-      {DEMO && (
-        <div className="border-b border-border bg-primary px-4 py-1.5 text-xs text-primary-foreground">
-          Playground: edit freely. Your changes stay in this browser tab only and are gone when you reload. Nothing
-          is saved or sent anywhere.
-        </div>
-      )}
-
-      {(error || versionErrors.length > 0) && (
-        <div className="flex items-start gap-2 border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-          <div>
-            {error && <div>{error}</div>}
-            {versionErrors.map((v) => (
-              <div key={v}>{v}</div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="flex min-h-0 flex-1">
-        {leftCollapsed ? (
-          <div className="flex w-9 shrink-0 flex-col items-center border-r border-border py-2">
-            <button onClick={() => setLeftCollapsed(false)} title="Expand sections panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-              <PanelLeftOpen size={16} />
-            </button>
-          </div>
-        ) : (
-          <nav className="flex w-56 shrink-0 flex-col border-r border-border">
-            {canvases.length > 0 && (
-              <div className="flex shrink-0 border-b border-border">
-                {canvases.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => void selectCanvas(c.id)}
-                    title={`${c.title} canvas`}
-                    className={cn(
-                      'flex-1 px-2 py-1.5 text-xs',
-                      c.id === activeCanvas ? 'bg-muted font-semibold' : 'text-muted-foreground hover:bg-muted',
-                    )}
-                  >
-                    {c.title}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Sections</span>
-              <button onClick={() => setLeftCollapsed(true)} title="Collapse panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-                <PanelLeftClose size={14} />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {sections.map((section) => (
-                <button
-                  key={section.id}
-                  onClick={() => void selectSection(section.id)}
-                  className={cn('block w-full border-b border-border px-3 py-2 text-left hover:bg-muted', section.id === activeId && viewMode === 'single' && 'bg-muted')}
-                >
-                  <div className="text-sm font-medium">{section.title}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {section.nodeCount ?? '?'} nodes
-                    {section.reviewCount ? <span className="ml-2 bg-amber-400 px-1 font-semibold text-black">{section.reviewCount} to review</span> : null}
-                  </div>
-                </button>
-              ))}
-              <NotesPanel />
-            </div>
-          </nav>
-        )}
-
-        <main className="min-w-0 flex-1">
-          <ReactFlowProvider>
-            <Canvas />
-          </ReactFlowProvider>
-        </main>
-
-        {rightCollapsed ? (
-          <div className="flex w-9 shrink-0 flex-col items-center border-l border-border py-2">
-            <button onClick={() => setRightCollapsed(false)} title="Expand inspector panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-              <PanelRightOpen size={16} />
-            </button>
-          </div>
-        ) : (
-          <aside className="flex w-80 shrink-0 flex-col border-l border-border">
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Inspector</span>
-              <button onClick={() => setRightCollapsed(true)} title="Collapse panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-                <PanelRightClose size={14} />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <Inspector />
-            </div>
-          </aside>
-        )}
       </div>
-    </div>
+    </ReactFlowProvider>
   );
 }

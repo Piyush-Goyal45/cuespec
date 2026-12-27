@@ -11,7 +11,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CFG, REPO, git } from './lib.mjs';
+import { CFG, REPO, filesOnDisk, git } from './lib.mjs';
+import { UserError, readJson } from '../config.mjs';
 
 const E2E_DIR = path.resolve(REPO, CFG.e2eDir);
 const ENGINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../orchestration/engine.mjs');
@@ -30,9 +31,11 @@ if (!pack) {
 }
 const RANK = { high: 3, medium: 2, low: 1 };
 const min = RANK[opt('--min') ?? 'low'];
-const prediction = JSON.parse(fs.readFileSync(path.join(pack, 'prediction.json'), 'utf8'));
+if (!fs.existsSync(path.join(pack, 'prediction.json')))
+  throw new UserError(`There is no prediction.json in ${pack} yet. The impact-predictor writes it from the pack; then run this again`);
+const prediction = readJson(path.join(pack, 'prediction.json'));
 const nodes = new Map(
-  JSON.parse(fs.readFileSync(path.join(pack, 'canvas.json'), 'utf8')).map((n) => [n.key, n])
+  readJson(path.join(pack, 'canvas.json')).map((n) => [n.key, n])
 );
 
 // every affected node, strongest confidence wins, with the commits that point at it
@@ -50,13 +53,12 @@ for (const [commit, entry] of Object.entries(prediction.commits ?? {})) {
   }
 }
 
-const tracked = git(['ls-files', ...SPEC_DIRS])
-  .split('\n')
-  .filter(Boolean);
+const tracked = filesOnDisk(...SPEC_DIRS);
 // A file owns an id only when the id names a test in it (test('E2E-CR-003 · …')), not when a comment mentions it.
 const grepFiles = (id) =>
   git([
     'grep',
+    '--untracked',
     '-l',
     '-E',
     `test(\\.\\w+)?\\(\\s*['"\`]${id}\\b`,
@@ -81,7 +83,7 @@ function locate(id) {
       const base = path.basename(f).replace(/\.(web\.spec\.ts|mobile\.dart)$/, '');
       const orch =
         tracked.find((t) => t.endsWith(`/${base}.orch.mjs`)) ??
-        git(['ls-files', `**/${base}.orch.mjs`]).split('\n')[0];
+        filesOnDisk(`**/${base}.orch.mjs`)[0];
       out.push({ id, kind: 'cross-device', file: orch || f });
     } else out.push({ id, kind: 'web', file: f });
   }
@@ -135,7 +137,7 @@ const result = {
     // notification check that only reads the bell, after an earlier test in the file placed the bid) without the
     // file being marked serial. Measured: a grep-only run of such a test went red because its setup never ran.
     web: [...web].map(([file, ids]) => `npx --no-install playwright test ${file}   # affected: ${[...ids].join(', ')}`),
-    crossDevice: [...cross].map((orch) => `node ${ENGINE.replace(/\\/g, '/')} ${orch}`),
+    crossDevice: [...cross].map((orch) => `${fs.existsSync(path.join(E2E_DIR, 'cuespec.cjs')) ? 'node cuespec.cjs engine' : `node ${ENGINE.replace(/\\/g, '/')}`} ${orch}`),
   },
 };
 fs.writeFileSync(path.join(pack, 'related.json'), JSON.stringify(result, null, 1));
@@ -146,6 +148,9 @@ console.log(`\n# web (run from ${CFG.e2eDir})`);
 for (const c of result.commands.web) console.log(c);
 console.log(`\n# cross-device (run from ${CFG.e2eDir}, phone attached)`);
 for (const c of result.commands.crossDevice) console.log(c);
+const lost = rows.filter((r) => r.kind === 'unresolved');
+if (lost.length)
+  console.log(`\n# test NOT FOUND — the canvas names it, but no test file has it (renamed or deleted?):\n${lost.map((r) => `- ${r.id} (${r.node})`).join('\n')}`);
 if (untested.length)
   console.log(
     `\n# no test — check by hand:\n${untested.map((u) => `- ${u.node} (${u.status ?? '-'})`).join('\n')}`

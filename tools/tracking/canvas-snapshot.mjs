@@ -4,7 +4,7 @@
 //
 //   node tools/tracking/canvas-snapshot.mjs [--at <git-ref>] [--out <file>]
 //
-// --at reads the canvas as it was at that commit (history proofs); default = the committed / staged canvas.
+// --at reads the canvas as it was at that commit (history proofs); default = the canvas as it is now.
 import fs from 'node:fs';
 import path from 'node:path';
 import { OUT_DIR, caseNodes, readCanvas, shortSha, resolveSha } from './lib.mjs';

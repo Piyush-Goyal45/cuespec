@@ -1,7 +1,7 @@
 # 5. Writing web tests (Playwright)
 
 The rules an agent follows when it turns an **approved** flow into Playwright code. A copy for your repo is
-[`templates/e2e/CLAUDE.md`](../templates/e2e/CLAUDE.md). Sample code is in
+[`templates/e2e/AGENTS.md`](../templates/e2e/AGENTS.md). Sample code is in
 [`examples/food-delivery/e2e`](../examples/food-delivery/e2e).
 
 ## First principle: never seed
@@ -41,7 +41,7 @@ How API-setup mode stays honest:
 - **Phones:** server state may come from the API; device state (permissions, consent answers, GPS) never does.
 - The setup step says how it ran (`SETUP (api) — …`), and the run ledger records the mode.
 
-The full rules: [`templates/e2e/CLAUDE.md`](../templates/e2e/CLAUDE.md) §4. A working example:
+The full rules: [`templates/e2e/docs/TEST_CODE.md`](../templates/e2e/docs/TEST_CODE.md) §4. A working example:
 [`checkout.reach.ts`](../examples/food-delivery/e2e/specs/web/checkout/checkout.reach.ts).
 
 If building a durable state (an approved account) is slow in either mode, the answer is a **Store**, never a
@@ -100,7 +100,7 @@ Flows and tests are written this way **from the start**; it isn't something to a
 4. **`@serial` for a test that changes or counts what everyone shares**: it runs with nothing else running.
 5. **A fixed order inside one workflow (one spec file) only when a test uses the previous test's result.**
 
-The full wording: [`templates/e2e/CLAUDE.md`](../templates/e2e/CLAUDE.md) §5, *Built to run together*.
+The full wording: [`templates/e2e/docs/TEST_CODE.md`](../templates/e2e/docs/TEST_CODE.md) §5, *Built to run together*.
 
 ### Workers, browsers and contexts
 
@@ -122,8 +122,8 @@ node e2e/cuespec.cjs size-workers                  # how many tests at once can 
 ```
 
 `e2e/cuespec.cjs` is a small file that setup puts in your project ([template](../templates/e2e/cuespec.cjs)). It finds
-the CueSpec plugin on whatever computer it runs on, so no project file holds its folder, and an update of the plugin
-breaks nothing. Without the plugin, set `CUESPEC_DIR` to your clone.
+the CueSpec folder on whatever computer it runs on (next to your project, in your home folder, or where `CUESPEC_DIR` says),
+so no project file holds its place.
 
 With `run.server` set in the config, the runner starts the app itself and you don't need the address. The Forkful
 example does that: `npm run parallel` in `examples/food-delivery/e2e` (install its tests first, see

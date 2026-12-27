@@ -28,11 +28,11 @@ export default {
     webSpecDir: 'e2e/specs/web',
   },
 
-  // How reachers build a test's starting state (e2e/CLAUDE.md §4): 'api' (the app's own API, recommended) or
+  // How reachers build a test's starting state (e2e/docs/TEST_CODE.md §4): 'api' (the app's own API, recommended) or
   // 'ui' (the screens, every time). A run can override it with E2E_SETUP. Chosen at /cuespec:start.
   setupMode: 'api',
 
-  // Many web tests at once (tools/run; e2e/CLAUDE.md §5). 'auto' = what tools/run/size-workers.mjs measured on this
+  // Many web tests at once (tools/run; e2e/docs/TEST_CODE.md §5). 'auto' = what tools/run/size-workers.mjs measured on this
   // machine, 1 until it has. E2E_WORKERS or --workers overrides it for one run.
   run: {
     workers: 'auto',
@@ -45,12 +45,12 @@ export default {
 
   tracking: {
     background:
-      'Forkful is a food-delivery marketplace: customers order on the web app, restaurants run their kitchen on the web app, couriers deliver with a phone app, and a platform admin approves partners.',
+      '<What your product is and who uses which app, in one or two plain sentences. The agent that judges a change reads this first.>',
   },
 
   mobile: {
     dir: 'mobile', // the Flutter project
-    appId: 'com.example.forkful.courier', // android/app/build.gradle -> applicationId
+    appId: 'com.example.app', // android/app/build.gradle -> applicationId
     permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'CAMERA', 'POST_NOTIFICATIONS'],
     backendUrl: 'http://{host}:3000/api', // {host} = 10.0.2.2 (emulator) or localhost (USB phone)
     keepBuildCaches: 3,

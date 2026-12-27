@@ -1,0 +1,6 @@
+# Same line endings on every computer, so Git on Windows doesn't warn about every file here.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary

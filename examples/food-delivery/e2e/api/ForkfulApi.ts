@@ -2,7 +2,7 @@
  * The low-level client for Forkful's own API: the SAME endpoint the website calls (POST /api/rpc, see
  * app/src/client/api.ts). API objects build on it; specs never call it directly.
  *
- * Rules for everything in api/ (e2e/CLAUDE.md, "API-setup mode"):
+ * Rules for everything in api/ (e2e/AGENTS.md, "API-setup mode"):
  *   - only endpoints the website itself calls: no database access, no test-only back doors
  *   - each method says which screen action it replaces
  *   - a refusal is an error here: setup that the app refuses must stop the test loudly (it is BLOCKED, not red)

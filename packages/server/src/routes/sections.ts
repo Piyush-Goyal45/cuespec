@@ -1,47 +1,65 @@
 import type { FastifyInstance } from 'fastify';
-import { graphSchema } from '@cuespec/schema';
 import type { ServerConfig } from '../config/types';
-import type { SectionParams } from '../types';
-import { readManifest, readGraph, writeGraph, readAllLayout, writeAllLayout } from '../data/repository';
+import type { SectionParams, SectionQuery } from '../types';
+import { DataError, readGraph, readLinks, readSection, readStoredManifest, writeGraph, writeLinks, writeManifest, readAllLayout, writeAllLayout } from '../data/repository';
+import type { AllLayout } from '../data/repository';
+
+/** Header with the fingerprint of the file a flow was read from. A save sends it back as `if-match`. */
+const REVISION = 'x-cuespec-revision';
 
 export async function registerSectionRoutes(app: FastifyInstance, config: ServerConfig): Promise<void> {
   // nodeCount and reviewCount are computed live from each graph (node total, `review` flags), so the section
   // list stays true after edits and after the reviewer clears flags — never stored in manifest.json.
-  app.get('/api/sections', async () => {
-    const manifest = await readManifest(config.dataDir);
+  app.get('/api/sections', async (request, reply) => {
+    const { manifest, revision } = await readStoredManifest(config.dataDir);
+    reply.header(REVISION, revision);
     const sections = await Promise.all(
       manifest.sections.map(async (section) => {
-        const graph = await readGraph(config.dataDir, section.id);
-        const reviewCount = graph ? graph.nodes.filter((n) => n.review).length : 0;
-        const nodeCount = graph ? graph.nodes.length : 0;
-        return { ...section, nodeCount, reviewCount };
-      })
+        try {
+          const { graph } = await readGraph(config.dataDir, section);
+          return { ...section, nodeCount: graph.nodes.length, reviewCount: graph.nodes.filter((n) => n.review).length };
+        } catch (error: unknown) {
+          // one broken file must not blank the other sections
+          if (!(error instanceof DataError)) throw error;
+          request.log.warn({ section: section.id }, error.message);
+          return { ...section, nodeCount: 0, reviewCount: 0, problem: error.message };
+        }
+      }),
     );
     return { ...manifest, sections };
   });
 
-  app.get<{ Params: SectionParams }>('/api/sections/:id/graph', async (request, reply) => {
-    const graph = await readGraph(config.dataDir, request.params.id);
-    if (!graph) {
-      reply.code(404);
-      return { error: 'NotFound', message: `Unknown section "${request.params.id}"`, statusCode: 404 };
-    }
+  app.get<{ Params: SectionParams; Querystring: SectionQuery }>('/api/sections/:id/graph', async (request, reply) => {
+    const { graph, revision } = await readSection(config.dataDir, request.params.id, request.query.canvas);
+    reply.header(REVISION, revision);
     return graph;
   });
 
-  app.put<{ Params: SectionParams }>('/api/sections/:id/graph', async (request, reply) => {
-    const parsed = graphSchema.safeParse(request.body);
-    if (!parsed.success) {
-      reply.code(400);
-      return { error: 'ValidationError', message: parsed.error.message, statusCode: 400 };
-    }
-    if (parsed.data.id !== request.params.id) {
-      reply.code(400);
-      return { error: 'ValidationError', message: 'graph.id must match the section id in the URL', statusCode: 400 };
-    }
-    await writeGraph(config.dataDir, request.params.id, parsed.data);
+  app.put<{ Params: SectionParams; Querystring: SectionQuery }>('/api/sections/:id/graph', async (request, reply) => {
+    const { graph, revision } = await writeGraph(config.dataDir, request.params.id, request.query.canvas, request.body, request.headers['if-match']);
     request.log.info({ section: request.params.id }, 'graph.saved');
-    return parsed.data;
+    reply.header(REVISION, revision);
+    return graph;
+  });
+
+  // The list of sections: adding, renaming and removing them on the canvas.
+  app.put<{ Body: { manifest?: unknown; created?: string[] } | null }>('/api/sections', async (request, reply) => {
+    const { manifest, revision } = await writeManifest(config.dataDir, request.body?.manifest, request.body?.created ?? [], request.headers['if-match']);
+    request.log.info({ sections: manifest.sections.length }, 'manifest.saved');
+    reply.header(REVISION, revision);
+    return manifest;
+  });
+
+  // Lines between cards of different sections.
+  app.get('/api/links', async (_request, reply) => {
+    const { links, revision } = await readLinks(config.dataDir);
+    if (revision) reply.header(REVISION, revision);
+    return { links };
+  });
+  app.put('/api/links', async (request, reply) => {
+    const { links, revision } = await writeLinks(config.dataDir, request.body, request.headers['if-match']);
+    reply.header(REVISION, revision);
+    return { links };
   });
 
   // Hand-curated all-sections layout (positions + sizes the user dragged the section boxes to).
@@ -50,16 +68,17 @@ export async function registerSectionRoutes(app: FastifyInstance, config: Server
   app.put('/api/all-layout', async (request) => {
     const body = request.body as { positions?: Record<string, unknown> } | null;
     const raw = body?.positions ?? {};
-    const positions: Record<string, { x: number; y: number; width?: number; height?: number }> = {};
+    const positions: AllLayout['positions'] = {};
     for (const [key, value] of Object.entries(raw)) {
       if (!value || typeof value !== 'object') continue;
-      const o = value as { x?: unknown; y?: unknown; width?: unknown; height?: unknown };
+      const o = value as { x?: unknown; y?: unknown; width?: unknown; height?: unknown; parent?: unknown };
       if (typeof o.x !== 'number' || typeof o.y !== 'number') continue;
       positions[key] = {
         x: o.x,
         y: o.y,
         ...(typeof o.width === 'number' ? { width: o.width } : {}),
         ...(typeof o.height === 'number' ? { height: o.height } : {}),
+        ...(typeof o.parent === 'string' ? { parent: o.parent } : {}),
       };
     }
     await writeAllLayout(config.dataDir, { positions });

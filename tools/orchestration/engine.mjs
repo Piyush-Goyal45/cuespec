@@ -12,7 +12,8 @@
  * whose chain has a web ancestor but an empty mobile leaf still launches web to rebuild that ancestor.
  *
  * Usage:  node orchestration/engine.mjs <path-to.orch.mjs>
- * Env:    E2E_BASE_URL (web + injected to mobile as a --dart-define), E2E_DEVICE (default emulator-5554),
+ * Env:    E2E_BASE_URL (web + injected to mobile as a --dart-define), E2E_DEVICE (default: the only device that is
+ *         connected and ready; with none the test is NOT RUN),
  *         E2E_MOBILE_BASE_URL (the app's backend as seen from the device; default derived from the host),
  *         E2E_MOBILE_HOST (override the host the phone dials: 10.0.2.2 for an emulator, localhost for a
  *         real device via adb reverse — auto-picked from E2E_DEVICE; set a LAN ip to skip the tunnel,
@@ -32,7 +33,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 
-import { loadConfig } from '../config.mjs';
+import { UserError, loadConfig } from '../config.mjs';
+import { chooseDevice, devices } from './device.mjs';
 
 const CFG = await loadConfig();
 // Both halves of a cross-device run use the same setup mode: the project's `setupMode`, unless E2E_SETUP is set.
@@ -142,6 +144,7 @@ const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 
 async function loadRecipe(orchPath) {
   const abs = resolve(process.cwd(), orchPath);
+  if (!existsSync(abs)) throw new UserError(`There is no recipe ${orchPath}`);
   const mod = await import(pathToFileURL(abs).href);
   const r = mod.default ?? mod.recipe ?? mod;
   if (!r.web && !r.mobile) throw new Error(`recipe ${orchPath} names neither a web nor a mobile phase`);
@@ -411,11 +414,14 @@ render(); landing();
 }
 async function main() {
   const orchPath = process.argv[2];
-  if (!orchPath) throw new Error('usage: node tools/orchestration/engine.mjs <path-to.orch.mjs>');
+  if (!orchPath) throw new UserError('Which test? Give its recipe: node e2e/cuespec.cjs engine <path to .orch.mjs>');
   const recipe = await loadRecipe(orchPath);
   // The project's own Playwright, found before anything starts. Not `npx`: without a local install it downloads
   // another version, or runs one left from an earlier download, and that finds no tests.
   const webCli = recipe.web ? playwrightCli(TOOL_DIR) : null;
+  // Same for the phone: without one, the web half would sit waiting for a partner that never comes.
+  const phone = recipe.mobile ? chooseDevice(devices(), process.env.E2E_DEVICE) : null;
+  if (phone && 'problem' in phone) throw new UserError(`NOT RUN: ${phone.problem}. This test needs a web browser and a phone, so nothing was started.`);
   // A recipe may pin E2E_* settings for ITS run (`env: { E2E_LC_CASE: 'agree' }`) — one script pair run as
   // several flow versions, each version its own .orch.mjs. They reach the web half (process env) and the
   // mobile half (--dart-define) exactly like an E2E_* var set on the command line; the recipe wins.
@@ -429,7 +435,7 @@ async function main() {
   mkdirSync(resolve(outDir, 'web'), { recursive: true });
   mkdirSync(resolve(outDir, 'mobile'), { recursive: true });
 
-  const device = process.env.E2E_DEVICE ?? 'emulator-5554';
+  const device = phone?.id ?? process.env.E2E_DEVICE ?? 'emulator-5554';
   // An EMULATOR reaches this machine at 10.0.2.2 (its host-loopback alias). A REAL DEVICE cannot — so we
   // reverse-tunnel over adb and let the phone use its own `localhost`. Auto-detected from the device id;
   // override the host with E2E_MOBILE_HOST if you'd rather use a LAN ip (backend must bind 0.0.0.0 then).
@@ -737,7 +743,7 @@ async function main() {
 // that import would kick off a whole co-run (it tried to load "--latest" as a recipe).
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   main().catch((e) => {
-    process.stderr.write(`\n[engine] ${e.stack ?? e}\n`);
-    process.exit(1);
+    process.stderr.write(`\n[engine] ${e instanceof UserError ? e.message : (e.stack ?? e)}\n`);
+    process.exit(e instanceof UserError ? 2 : 1);
   });
 }

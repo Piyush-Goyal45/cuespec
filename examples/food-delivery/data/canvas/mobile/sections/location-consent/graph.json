@@ -23,7 +23,7 @@
         "customer": "The map says 'Waiting for the courier's location' — nothing is shared before the courier answers."
       },
       "kind": "golden",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-LC-001"
     },
     {
@@ -36,7 +36,7 @@
         "customer": "The map shows the courier's live position within 30 seconds."
       },
       "kind": "golden",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-LC-001"
     },
     {
@@ -50,7 +50,7 @@
       },
       "kind": "variant",
       "variantOf": "lc-agree",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-LC-002"
     },
     {

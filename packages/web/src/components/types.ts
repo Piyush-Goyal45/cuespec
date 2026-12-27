@@ -11,6 +11,8 @@ export interface SelectProps {
   label: string;
   value: string;
   options: readonly string[];
+  /** What to show for an option, when that is not the value itself. */
+  names?: Record<string, string>;
   onChange: (value: string) => void;
 }
 

@@ -6,7 +6,7 @@
 //
 // Writes <e2eDir>/tracking-out/packs/<from>..<to>/ with cards/, canvas.txt and AGENT_GUIDE.md. A prediction already in
 // the folder is kept (re-packing never throws away an agent's answer).
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { CFG, OUT_DIR, TRACKING_DIR, resolveSha, shortSha } from './lib.mjs';
@@ -26,8 +26,11 @@ const from = resolveSha(fromRef);
 const to = resolveSha(toRef);
 const name = `${shortSha(from)}..${shortSha(to)}`;
 const dir = opt('--out') ?? path.join(OUT_DIR, 'packs', name);
-const run = (script, extra) =>
-  execFileSync(process.execPath, [path.join(TRACKING_DIR, script), ...extra], { stdio: 'inherit' });
+const run = (script, extra) => {
+  // the script has already said what is wrong
+  const { status } = spawnSync(process.execPath, [path.join(TRACKING_DIR, script), ...extra], { stdio: 'inherit' });
+  if (status !== 0) process.exit(status ?? 1);
+};
 
 const keep = path.join(dir, 'prediction.json');
 const saved = fs.existsSync(keep) ? fs.readFileSync(keep, 'utf8') : null;
@@ -47,6 +50,8 @@ fs.writeFileSync(
     .replace('{{BACKGROUND}}', CFG.tracking.background)
 );
 if (saved) fs.writeFileSync(keep, saved);
+if (/^\s*<|Describe yours in cuespec\.config/.test(CFG.tracking.background))
+  console.log('CAREFUL: the judging agent is not told what your product is. Fill in tracking.background in cuespec.config.mjs, then pack again.');
 console.log(
   `pack ready: ${path.relative(process.cwd(), dir)}${saved ? ' (kept the existing prediction.json)' : ''}`
 );

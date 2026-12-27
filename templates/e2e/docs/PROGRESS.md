@@ -15,4 +15,5 @@ Read this first when resuming. Update it after every meaningful step.
 ```bash
 # exact commands: services, server, web app, phone checks (no passwords: those live in e2e/.env)
 node e2e/cuespec.cjs canvas        # the flows, http://localhost:7790
+node e2e/cuespec.cjs run           # the tests: shows the plan first
 ```

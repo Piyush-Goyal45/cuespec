@@ -1,11 +1,13 @@
-import { ReactFlow, Background, Controls, MiniMap, Panel, ConnectionMode } from '@xyflow/react';
-import { useMemo } from 'react';
+import { ReactFlow, Background, Controls, MiniMap, Panel, ConnectionMode, useReactFlow } from '@xyflow/react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useGraphStore } from '../store/graphStore';
+import { flyTo } from './flyTo';
 import { FlowNode } from '../flow/FlowNode';
 import { GroupNode } from '../flow/GroupNode';
 import { FlowEdge } from '../flow/OrthogonalEdge';
 import { NODE_TYPE_META } from '../lib/nodeMeta';
 import type { PmNode } from '../flow/types';
+import { NotesOnMap } from './NotesPanel';
 
 const nodeTypes = { pm: FlowNode, pmGroup: GroupNode };
 const edgeTypes = { pm: FlowEdge };
@@ -20,14 +22,32 @@ export function Canvas() {
     () => allEdges.filter((e) => e.data?.dependency !== 'alt' || e.source === selectedId || e.target === selectedId),
     [allEdges, selectedId],
   );
-  const onNodesChange = useGraphStore((s) => s.onNodesChange);
-  const onEdgesChange = useGraphStore((s) => s.onEdgesChange);
-  const onConnectStart = useGraphStore((s) => s.onConnectStart);
-  const onConnect = useGraphStore((s) => s.onConnect);
-  const relayout = useGraphStore((s) => s.relayout);
   const loading = useGraphStore((s) => s.loading);
+  const ready = useGraphStore((s) => s.content !== null);
   const showDetail = useGraphStore((s) => s.showDetail);
-  const setShowDetail = useGraphStore((s) => s.setShowDetail);
+  // Nothing is hidden unless someone asked for it, so the button is only there when there is something to show.
+  const hiddenCount = useGraphStore((s) => s.hiddenCount);
+  const look = useGraphStore((s) => `${s.viewMode}/${s.activeCanvas}/${s.viewMode === 'single' ? s.activeId : ''}`);
+  const focusId = useGraphStore((s) => s.focusId);
+  const { onNodesChange, onEdgesChange, onConnectStart, onConnect, dragStarted, dropped, removeItems, setShowDetail, relayout } = useGraphStore.getState();
+  const flow = useReactFlow();
+
+  // Another section or view: show all of it, once it is drawn.
+  // Never after an edit: the map must not move under the person's hands.
+  const fitted = useRef('');
+  const drawn = nodes.length > 0 && !loading;
+  useEffect(() => {
+    if (!drawn || fitted.current === look) return;
+    fitted.current = look;
+    if (!useGraphStore.getState().focusId) requestAnimationFrame(() => void flow.fitView({ padding: 0.1 }));
+  }, [look, drawn, flow]);
+
+  // A new card comes into view, without changing how far the person has zoomed in (unless nothing could be read).
+  useEffect(() => {
+    if (!focusId || loading) return;
+    useGraphStore.setState({ focusId: null });
+    flyTo(flow, useGraphStore.getState().nodes, focusId, 0.6);
+  }, [focusId, loading, flow]);
 
   return (
     <ReactFlow
@@ -39,6 +59,18 @@ export function Canvas() {
       onEdgesChange={onEdgesChange}
       onConnectStart={onConnectStart}
       onConnect={onConnect}
+      // one click is for editing and dragging, so the map must not move then; two bring the card close
+      onNodeDoubleClick={(_event, n) => n.type === 'pm' && flyTo(flow, useGraphStore.getState().nodes, n.id)}
+      onNodeDragStart={dragStarted}
+      onNodeDragStop={(_event, _node, moved) => void dropped(moved.map((n) => n.id))}
+      onSelectionDragStart={dragStarted}
+      onSelectionDragStop={(_event, moved) => void dropped(moved.map((n) => n.id))}
+      // deleting goes through the flows (with Undo), not through what is on the screen
+      deleteKeyCode={['Backspace', 'Delete']}
+      onBeforeDelete={async (gone) => {
+        void removeItems(gone.nodes.map((n) => n.id), gone.edges.filter((e) => e.selected).map((e) => e.id));
+        return false;
+      }}
       defaultEdgeOptions={{ type: 'pm' }}
       // Loose: every handle acts as both source and target, so a manual edge can be
       // started by dragging from either end of any node. connectionRadius widens the
@@ -47,7 +79,7 @@ export function Canvas() {
       connectionRadius={36}
       elevateEdgesOnSelect
       fitView
-      minZoom={0.1}
+      minZoom={0.05}
       proOptions={{ hideAttribution: true }}
     >
       <Background color="#e5e7eb" gap={20} />
@@ -63,24 +95,29 @@ export function Canvas() {
       />
       <Panel position="top-right">
         <div className="flex gap-1">
-          <button
-            onClick={() => void setShowDetail(!showDetail)}
-            title={showDetail ? 'Hide detail nodes (variants, canaries, correct-reds)' : 'Show all hidden detail nodes'}
-            className={`border border-border px-2 py-1 text-xs hover:bg-muted ${showDetail ? 'bg-primary text-primary-foreground' : 'bg-white'}`}
-          >
-            {showDetail ? 'Hide detail' : 'Show detail'}
-          </button>
-          <button
-            onClick={() => void relayout()}
-            className="border border-border bg-white px-2 py-1 text-xs hover:bg-muted"
-          >
+          {hiddenCount > 0 && (
+            <button
+              onClick={() => void setShowDetail(!showDetail)}
+              title={showDetail ? 'Hide the cards marked as hidden again' : 'Show the cards that were hidden on request'}
+              className={`border border-border px-2 py-1 text-xs hover:bg-muted ${showDetail ? 'bg-primary text-primary-foreground' : 'bg-white'}`}
+            >
+              {showDetail ? 'Hide detail' : 'Show detail'} ({hiddenCount} hidden)
+            </button>
+          )}
+          <button onClick={() => void relayout()} title="Arrange everything again" className="border border-border bg-white px-2 py-1 text-xs hover:bg-muted">
             Auto-layout
           </button>
+          <NotesOnMap />
         </div>
       </Panel>
       {loading && (
         <Panel position="top-center">
           <span className="bg-white px-2 py-1 text-xs text-muted-foreground">loading…</span>
+        </Panel>
+      )}
+      {ready && !loading && nodes.length === 0 && (
+        <Panel position="top-center">
+          <span className="border border-border bg-white px-3 py-2 text-xs text-muted-foreground">Nothing here yet. Click &quot;Add&quot; at the top to start: a section, or just a card.</span>
         </Panel>
       )}
     </ReactFlow>

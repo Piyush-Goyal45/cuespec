@@ -11,9 +11,14 @@ fails, the test is **red**: either the site is wrong, or the test is.
 
 ## 2. Run it and watch
 
+The tests use the Forkful example website, so install that first. (This is only for the tutorial. For your own app you
+never need Forkful.) Run the lines one by one; they work in PowerShell and in bash.
+
 ```bash
-cd examples/food-delivery/e2e
-npm install
+cd examples/food-delivery/app
+npm install                       # the website
+cd ../e2e
+npm install                       # the tests
 npx playwright install chromium
 npx playwright test --ui
 ```
@@ -24,8 +29,11 @@ A window opens:
 - **Middle:** a picture of the page at each step. Click a step to jump to that moment.
 - **Bottom:** what Playwright did and any error.
 
-You don't start the site yourself: the config starts it. The first run also builds the saved test accounts
-(the **fill** project), so it takes a minute longer.
+You don't start the site yourself: the config starts it.
+
+**Before your first test, once:** many tests sign in with accounts that already exist, and a small helper creates those.
+Open **Projects** under the search box, tick **fill**, press ▶ next to it, and untick it when it's done. (The
+window opens with only **web** ticked: those are the real tests. Without the window, `npx playwright test` does all of this by itself.)
 
 ## 3. Five words you need
 
@@ -101,7 +109,9 @@ API shortcut is only allowed once they are. That's the "parity" rule.) Try both 
 
 ```bash
 npx playwright test -g "E2E-30-001"                  # API-setup mode: the step reads "SETUP (api)"
-E2E_SETUP=ui npx playwright test -g "E2E-30-001"     # full-UI mode: "SETUP (ui)", every click visible
+# full-UI mode: "SETUP (ui)", every click visible
+E2E_SETUP=ui npx playwright test -g "E2E-30-001"            # bash
+$env:E2E_SETUP="ui"; npx playwright test -g "E2E-30-001"    # PowerShell
 ```
 
 ```ts
@@ -172,7 +182,8 @@ exactly why. The spec turns each row into its own test:
 
 ```ts
 SIGN_UP_SHEET.cases.forEach((c, i) => {
-  test(`E2E-01-00${i + 1} · ${c.id} — …`, async ({ page, actor }) => {
+  const id = `E2E-01-${String(i + 1).padStart(3, '0')}`;
+  test(`${id} · ${c.id} — …`, async ({ page, actor }) => {
     await submitSignUp(page, valuesFor(SIGN_UP_SHEET, c, '01'));
     …
     await expect(form.input(c.field)).toHaveAccessibleDescription(c.expectedMessage);

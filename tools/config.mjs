@@ -104,6 +104,34 @@ export const DEFAULTS = {
   },
 };
 
+/** Something the person running the tool can fix. Printed as one sentence, without a stack trace. */
+export class UserError extends Error {}
+
+/** For command-line files only (not for code that Playwright loads). */
+export function plainErrors() {
+  process.on('uncaughtException', (error) => {
+    console.error(error instanceof UserError ? error.message : error);
+    process.exit(error instanceof UserError ? 2 : 1);
+  });
+}
+
+/** JSON.parse that names the file and the line. */
+export function readJson(file, name = file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  } catch (error) {
+    throw new UserError(error.code === 'ENOENT' ? `${name} doesn't exist` : `${name} can't be read (${error.code})`);
+  }
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    const at = /position (\d+)/.exec(error.message);
+    const line = (at ? text.slice(0, Number(at[1])) : text).split('\n').length;
+    throw new UserError(`${name} is not valid JSON: look near line ${line} (often a missing comma, quote or bracket)`);
+  }
+}
+
 function merge(base, over) {
   if (!over || typeof over !== 'object' || Array.isArray(over)) return over ?? base;
   const out = { ...base };
@@ -123,7 +151,9 @@ export async function loadConfig() {
     : path.resolve(process.cwd(), 'cuespec.config.mjs');
   let user = {};
   if (fs.existsSync(file)) {
-    const mod = await import(pathToFileURL(file).href);
+    const mod = await import(pathToFileURL(file).href).catch((error) => {
+      throw new UserError(`${file} can't be read: ${error.message}`);
+    });
     user = mod.default ?? mod;
   }
   const cfg = merge(DEFAULTS, user);

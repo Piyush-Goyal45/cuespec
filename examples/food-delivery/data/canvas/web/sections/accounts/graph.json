@@ -165,8 +165,7 @@
       "negative": true,
       "notes": "An outside service failing is a business negative: the owner really meets it.",
       "status": "refined",
-      "specRef": "E2E-03-012",
-      "hidden": true
+      "specRef": "E2E-03-012"
     },
     {
       "id": "ra-end-auto",
@@ -196,8 +195,7 @@
       "type": "workflow-end",
       "workflowTitle": "RESTAURANT APPLY",
       "version": "1.3",
-      "feature": "restaurant-apply",
-      "hidden": true
+      "feature": "restaurant-apply"
     },
     {
       "id": "c-both-branches",
@@ -280,8 +278,7 @@
       "variantOf": "ar-reject",
       "negative": true,
       "status": "coded",
-      "specRef": "E2E-04-003",
-      "hidden": true
+      "specRef": "E2E-04-003"
     },
     {
       "id": "ar-end-ok",
@@ -308,8 +305,7 @@
       "type": "workflow-end",
       "workflowTitle": "ADMIN REVIEW",
       "version": "1.3",
-      "feature": "admin-review",
-      "hidden": true
+      "feature": "admin-review"
     },
     {
       "id": "p-review",

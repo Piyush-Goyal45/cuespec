@@ -26,6 +26,7 @@ import {
   resolveSha,
   shortSha,
 } from './lib.mjs';
+import { UserError } from '../config.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name) => {
@@ -50,7 +51,7 @@ const under = (dir, file) => Boolean(dir) && (file === dir || file.startsWith(`$
 function listCommits() {
   const only = optAll('--commit');
   if (only.length) return only.map((c) => resolveSha(c));
-  return git([
+  const plain = git([
     'log',
     '--cherry-pick',
     '--right-only',
@@ -63,10 +64,25 @@ function listCommits() {
   ])
     .split('\n')
     .filter(Boolean);
+  // A merge gets a card only for what a person changed WHILE merging (a conflict settled with a third wording): that text
+  // is in neither side's own commits. Everything else in a merge is already on those commits' cards.
+  const merges = git(['log', '--right-only', '--merges', '--format=%H', `${from}...${to}`]).split('\n').filter(Boolean);
+  const wanted = new Set([...plain, ...merges]);
+  if (!merges.length) return plain;
+  const order = git(['log', '--reverse', '--topo-order', '--format=%H', to]).split('\n');
+  for (const sha of merges) isMerge.add(sha);
+  return order.filter((sha) => wanted.has(sha));
 }
 
+const isMerge = new Set();
+/** `git show` arguments for one commit. For a merge: only the difference with what Git would have merged by itself. */
+const show = (sha, ...rest) => ['show', ...(isMerge.has(sha) ? ['--remerge-diff'] : []), ...rest];
+/** In that difference, Git's conflict markers show up as removed lines. They were never in the app. */
+const tidy = (sha, diff) => (isMerge.has(sha) ? diff.split('\n').filter((l) => !/^[-+](<{7}|={7}|>{7}|\|{7})/.test(l)).join('\n') : diff);
+
 function filesOf(sha) {
-  return git(['show', '--name-status', '--format=', '--find-renames', sha])
+  return git(show(sha, '--name-status', '--format=', '--find-renames', sha))
+    .replace(/^remerge.*$/gm, '')
     .split('\n')
     .filter(Boolean)
     .map((l) => l.split('\t'))
@@ -105,8 +121,11 @@ function wordingOf(diff) {
     const body = line.slice(1);
     if (COMMENT.test(body)) continue;
     const found = [];
-    for (const m of body.matchAll(/(['"`])([A-Z][^'"`]{2,140}?)\1/g))
-      if (!m[2].includes('${')) found.push(m[2]);
+    // each kind of quote on its own, so the apostrophe in "We couldn't sign you in." is just a letter
+    const quoted = [/"([A-Z](?:[^"\\]|\\.){2,300})"/g, /'([A-Z](?:[^'\\]|\\.){2,300})'/g, /`([A-Z](?:[^`\\]|\\.){2,300})`/g]
+      .flatMap((re) => [...body.matchAll(re)].map((m) => m[1].replace(/\\(['"`])/g, '$1')))
+      .filter((text) => !text.includes('${'));
+    for (const text of quoted) if (!quoted.some((other) => other !== text && other.includes(text))) found.push(text);
     // template strings with placeholders (`${courier} earned $${amount} on order ${number}.`) — shown with {…} slots
     for (const m of body.matchAll(/`([^`]{4,200})`/g)) {
       if (!m[1].includes('${')) continue;
@@ -114,8 +133,8 @@ function wordingOf(diff) {
       if ((shown.replace(/\{…\}/g, '').match(/\b[A-Za-z]{2,}\b/g) ?? []).length >= 2)
         found.push(shown);
     }
-    for (const m of body.matchAll(/>\s*([A-Z][^<>{}]{2,140}?)\s*</g)) found.push(m[1].trim()); // JSX text
-    if (/^\s*[A-Z][^<>{};=()]{3,140}$/.test(body) && file.endsWith('.tsx')) found.push(body.trim()); // JSX text on its own line
+    for (const m of body.matchAll(/>\s*([A-Z][^<>{}]{2,300}?)\s*</g)) found.push(m[1].trim()); // JSX text
+    if (/^\s*[A-Z][^<>{};=()]{3,300}$/.test(body) && file.endsWith('.tsx')) found.push(body.trim()); // JSX text on its own line
     for (const s of found) {
       if (
         /^[A-Z0-9_]+$/.test(s) ||
@@ -282,10 +301,10 @@ function cardFor(sha, index, total) {
   const ui = files.map((f) => f.file).filter(isScreenFile);
   const server = files.map((f) => f.file).filter(isServerFile);
   const uiDiff = ui.length
-    ? git(['show', '--format=', '--unified=4', '--find-renames', sha, '--', ...ui])
+    ? tidy(sha, git(show(sha, '--format=', '--unified=4', '--find-renames', sha, '--', ...ui)))
     : '';
   const serverDiff = server.length
-    ? git(['show', '--format=', '--unified=3', '--find-renames', sha, '--', ...server])
+    ? tidy(sha, git(show(sha, '--format=', '--unified=3', '--find-renames', sha, '--', ...server)))
     : '';
   const diff = `${uiDiff}\n${serverDiff}`;
   const wording = wordingOf(diff);
@@ -297,7 +316,7 @@ function cardFor(sha, index, total) {
   const serverLines = serverDiff.split('\n');
   // a commit whose product diff vanishes when whitespace is ignored cannot change behaviour
   const whitespaceOnly = !git([
-    'show',
+    ...show(sha),
     '--format=',
     '-w',
     '--ignore-blank-lines',
@@ -314,6 +333,9 @@ function cardFor(sha, index, total) {
           '> **Whitespace / formatting only** — no product line changes once spacing is ignored.',
           '',
         ]
+      : []),
+    ...(isMerge.has(sha)
+      ? ['> **A merge.** Only what was changed by hand while merging is shown. The merged work itself is on its own cards.', '']
       : []),
     "## Developer's message",
     '```',
@@ -385,7 +407,24 @@ function cardFor(sha, index, total) {
   };
 }
 
+// ---------- what was NOT looked at ----------
+/** Changed files outside the app folders, counted per top folder. A wrong folder setting must not look like "no changes". */
+function notLookedAt() {
+  const mine = [CFG.e2eDir, CFG.flowData, ...CFG.specDirs];
+  const others = git(['diff', '--name-only', `${from}...${to}`])
+    .split('\n')
+    .filter((f) => f && !PRODUCT_DIRS.some((d) => under(d, f)) && !mine.some((d) => under(d, f)));
+  const count = new Map();
+  for (const f of others) count.set(f.includes('/') ? `${f.split('/')[0]}/` : f, (count.get(f.includes('/') ? `${f.split('/')[0]}/` : f) ?? 0) + 1);
+  return { total: others.length, text: [...count].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([dir, k]) => (dir.endsWith('/') ? `${dir} (${k})` : dir)).join(', ') };
+}
+
 // ---------- main ----------
+if (!PRODUCT_DIRS.some((d) => git(['ls-tree', '--name-only', to, '--', d.replace(/\/$/, '')]).trim()))
+  throw new UserError(
+    `None of the app folders in cuespec.config.mjs exist here: ${PRODUCT_DIRS.join(', ')}. Set product.screenDirs and product.serverDirs to the folders that hold your app's code. Top folders: ${git(['ls-tree', '-d', '--name-only', to]).trim().split('\n').join(', ')}`
+  );
+const ignored = notLookedAt();
 const commits = listCommits();
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
@@ -411,6 +450,7 @@ const index = [
       `| ${i + 1} | ${s.short} | ${s.date} | ${s.subject.replace(/\|/g, '/')} | ${s.files} | ${s.areas.join(', ')} |`
   ),
   '',
+  ...(ignored.total ? [`Not on any card, because they are outside the app folders (${PRODUCT_DIRS.join(', ')}): ${ignored.text}.`, ''] : []),
 ].join('\n');
 fs.writeFileSync(path.join(outDir, 'INDEX.md'), index);
 fs.writeFileSync(
@@ -420,3 +460,9 @@ fs.writeFileSync(
 console.log(
   `change cards: ${summaries.length} product commits ${shortSha(from)}..${shortSha(to)} → ${path.relative(process.cwd(), outDir)}`
 );
+if (ignored.total)
+  console.log(
+    summaries.length
+      ? `not looked at (outside ${PRODUCT_DIRS.join(', ')}): ${ignored.text}`
+      : `\nCAREFUL: ${ignored.total} files changed, but none of them are in your app folders (${PRODUCT_DIRS.join(', ')}): ${ignored.text}.\nIf that is app code, correct product.screenDirs / product.serverDirs in cuespec.config.mjs and run this again.`
+  );

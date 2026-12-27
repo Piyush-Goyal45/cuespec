@@ -70,7 +70,7 @@
       },
       "kind": "variant",
       "variantOf": "dp-accept",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-DP-002"
     },
     {
@@ -84,9 +84,8 @@
       },
       "kind": "variant",
       "variantOf": "dp-accept",
-      "status": "coded",
-      "specRef": "E2E-DP-003",
-      "hidden": true
+      "status": "refined",
+      "specRef": "E2E-DP-003"
     },
     {
       "id": "dp-end",
@@ -116,8 +115,7 @@
       "type": "workflow-end",
       "workflowTitle": "ACCEPT DELIVERY",
       "version": "1.3",
-      "feature": "offers",
-      "hidden": true
+      "feature": "offers"
     },
     {
       "id": "c-two-couriers",

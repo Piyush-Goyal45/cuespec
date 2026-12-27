@@ -37,12 +37,13 @@ agent reasoning over the real user journeys can.
 node tools/tracking/pack.mjs --from <last verified sha> --to origin/main
 
 # 2. one agent works ONLY from the pack folder and writes prediction.json
-#    (claude-plugin agent: impact-predictor)
+#    (its instructions: agents/impact-predictor.md)
 
 # 3. prediction -> the tests to run
 node tools/tracking/related-specs.mjs --pack <pack dir> [--min medium]
 
-# 4. run them against a stack on the NEW code, fix flows/tests per the normal rules, score the prediction
+# 4. run them against a stack on the NEW code and report what broke. Nothing is edited yet.
+# 5. after a person says which failures are bugs and which are intended: update flows and tests, score the prediction
 ```
 
 ### The change card
@@ -79,15 +80,21 @@ single test once went red for that reason alone. Cross-device ids map to their `
 test are listed for a human check. Every run is stamped with the app commit it ran against (see
 [08](08-run-ledger-and-triage.md)).
 
+### New failures stay new
+
+The person decides whether a new failure is a bug or an intended change. Until then the test keeps its title, so the triage
+summary lists it as `[NEW]`. *Why: in a trial the agent asked "is this a bug?" and had already labelled the five failing tests as a
+known bug, so the next run would have hidden them.*
+
 ## Results (honest)
 
 | Round | Setup | Result |
 | --- | --- | --- |
-| Proof 1 | 5 past changes, Opus, canvas as it was | 9 of 9 broken steps found, 7 false alarms (5 of 7 high-confidence picks right) |
+| Proof 1 | 5 past changes, a large model, canvas as it was | 9 of 9 broken steps found, 7 false alarms (5 of 7 high-confidence picks right) |
 | Proof 2, **blind** | 5 different changes, answer key written and sealed **before** the agent ran | 16 of 16 found (+2 real ones the key had missed); every high-confidence pick right; all wrong picks were low confidence |
 | **Both proofs** | 10 real changes | **27 of 27 truly affected steps found** (9 + 16 + 2 the sealed key had missed); 11 wrong picks out of 38, nearly all medium/low confidence. Only proof 2 was fully blind. |
-| Live catch-up 1 | 11 new commits; Opus and Sonnet both predicted; the key was locked by hash before either ran | Most impacts caught, but both models **missed** steps broken by a new phone dialog that covered the screen. A tap on its dimmed background even made one phone test pass for the wrong reason. Found by reading the phone logs. |
-| Live catch-up 2 | 6 new commits; Opus predicted, Sonnet reviewed | 2 of 2 broken steps found, 0 false alarms; the reviewer's one extra pick was a false alarm |
+| Live catch-up 1 | 11 new commits; a large and a mid-size model both predicted; the key was locked by hash before either ran | Most impacts caught, but both models **missed** steps broken by a new phone dialog that covered the screen. A tap on its dimmed background even made one phone test pass for the wrong reason. Found by reading the phone logs. |
+| Live catch-up 2 | 6 new commits; a large model predicted, a mid-size one reviewed | 2 of 2 broken steps found, 0 false alarms; the reviewer's one extra pick was a false alarm |
 
 Lessons from the live rounds:
 
@@ -102,7 +109,7 @@ Lessons from the live rounds:
 
 ## Self-test
 
-`node tools/tracking/selftest.mjs` builds a throwaway repo and checks the cards on 8 trick commits: label rename,
+`node tools/tracking/selftest.mjs` builds a throwaway repo and checks the cards on trick commits: label rename,
 removed page, new endpoint, whitespace-only, shared component, server rule, phone-only wording, history rewrite.
 Run it after changing the card logic.
 

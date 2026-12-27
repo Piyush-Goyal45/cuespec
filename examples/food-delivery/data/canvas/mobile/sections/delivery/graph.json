@@ -23,7 +23,7 @@
         "restaurant": "The Ready order shows 'Courier has arrived'."
       },
       "kind": "golden",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-DL-001"
     },
     {
@@ -38,7 +38,7 @@
       },
       "kind": "golden",
       "notes": "Offline-first: the phone may close the form before the server has it. The web half waits for the real server state, never for the form closing.",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-DL-001"
     },
     {
@@ -70,7 +70,7 @@
         "courier": "Golden row: the delivery completes. Other rows: refused in place with the row's message; the order stays On the way."
       },
       "sheetRef": "sheets/delivery-code.csv",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-DL-002"
     },
     {
@@ -84,7 +84,7 @@
         "restaurant": "The order shows Completed."
       },
       "kind": "golden",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-DL-002"
     },
     {

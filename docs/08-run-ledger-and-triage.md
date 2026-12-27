@@ -18,7 +18,7 @@ Kilobytes per run. Commit it. JSONL means a half-written line can't corrupt earl
 
 - Cross-device runs: the engine appends automatically.
 - Web runs: [`tools/reporters/ledger.mjs`](../tools/reporters/ledger.mjs) adds one line per spec file. The
-  [Playwright settings template](../templates/playwright.config.ts) switches it on. `E2E_LEDGER=off` skips a run.
+  [Playwright settings template](../templates/e2e/playwright.config.ts) switches it on. `E2E_LEDGER=off` skips a run.
 - Parallel runs ([05](05-writing-web-tests.md#running-tests-in-parallel)): the runner writes the lines itself. A spec
   file that never ran because a gate above it failed is recorded as **BLOCKED**, with the gate's id. Blocked is not
   red: it says nothing about that feature, only that it wasn't tested, so it never replaces the last real verdict in

@@ -2,7 +2,7 @@
  * RUN THE WEB TESTS IN PARALLEL, in the order the canvas allows.
  *
  *   node tools/run/run.mjs                       show the plan (nothing runs), then ask
- *   node tools/run/run.mjs --yes                 run it (agents: only after a person has seen the plan)
+ *   node tools/run/run.mjs --yes                 run it (agents: when a person asked for this run or approved the plan)
  *   node tools/run/run.mjs E2E-30-001 checkout/  only these tests, plus the gates above them
  *
  *   --workers N        how many tests at the same time (default: run.workers in cuespec.config.mjs)
@@ -20,6 +20,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { abs, loadConfig } from '../config.mjs';
+import { chooseDevice, devices } from '../orchestration/device.mjs';
 import { keepFullSpeed, wantsFullSpeed } from './full-speed.mjs';
 import { MARK } from './live-reporter.mjs';
 import { chooseWorkers, machineId, memoryWarning } from './machine.mjs';
@@ -75,7 +76,13 @@ try {
   };
   plan = buildPlan({ graphs: readCanvas(cfg), tests, sources, select: opt.select.map(inTests), gate: opt.gate, ignoreGates: opt.past, deps, phoneIds });
   if (teardowns.length) plan.notes.push({ title: `Not run here: the teardown project${teardowns.length > 1 ? 's' : ''} ${teardowns.join(', ')}. Run it yourself afterwards if you need it`, lines: [] });
-  if (phoneHalves.length && !opt.select.length) plan.notes.push({ title: `${phoneHalves.length} web + phone tests are left to the orchestration engine (one at a time per phone)`, lines: [] });
+  if (phoneHalves.length && !opt.select.length) {
+    const phone = chooseDevice(devices(), process.env.E2E_DEVICE);
+    plan.notes.push({
+      title: `${phoneHalves.length} web + phone test${phoneHalves.length > 1 ? 's' : ''} not in this run: ${'problem' in phone ? `skipped, no phone. ${phone.problem}` : `phone tests run one at a time. Your phone is ready (${phone.id}), so start each with: node e2e/cuespec.cjs engine <recipe>`}`,
+      lines: phoneHalves.map((f) => f.replace(/\.web\.spec\.\w+$/, '.orch.mjs')),
+    });
+  }
 } catch (e) {
   const hint = process.env.E2E_BASE_URL ? '' : '\n\nE2E_BASE_URL is not set. Give the address of the running app (E2E_BASE_URL=http://localhost:3000), or set run.server in cuespec.config.mjs so the runner can start it.';
   stop(e.message + hint);
@@ -91,7 +98,7 @@ const warning = memoryWarning(cfg, choice.workers);
 if (warning) say(warning);
 
 if (!opt.yes) {
-  if (!process.stdin.isTTY) stop('\nNothing has run. Show this plan to the person who approves it, then run the same command with --yes.', 0);
+  if (!process.stdin.isTTY) stop('\nNothing has run. Show this plan to the person. If they already asked for this run, or once they approve it, run the same command with --yes.', 0);
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   const answer = await new Promise((r) => rl.question('\nRun it? (y/N) ', r));
   rl.close();
@@ -237,8 +244,9 @@ if (speed && !speed.on) say('\nWindows full speed could not be switched on (Powe
 // ---- the record: one ledger line per spec file ----
 const all = plan.tests.map((t) => ({ t, r: results.get(t) }));
 let pace = null;
+let wrongApp = null;
 if (process.env.E2E_LEDGER !== 'off') {
-  const { appendRun, readLedger, target } = await import('../run-ledger/ledger.mjs');
+  const { appendRun, readLedger, target, wrongAppWarning } = await import('../run-ledger/ledger.mjs');
   // compared before this run is added, so it is never its own "usual"
   const usual = usualTimes(readLedger(), { machine: machineId(), workers: choice.workers, setup: process.env.E2E_SETUP ?? null, target: target(base) });
   pace = renderPace(
@@ -249,7 +257,7 @@ if (process.env.E2E_LEDGER !== 'off') {
   for (const x of all) files.set(x.t.file, [...(files.get(x.t.file) ?? []), x]);
   for (const [file, xs] of files) {
     const has = (s) => xs.some((x) => x.r.status === s && !x.r.pinned);
-    appendRun(
+    const line = appendRun(
       {
         startedAt: startedAt.toISOString(),
         flow: `web:${file}`,
@@ -267,6 +275,7 @@ if (process.env.E2E_LEDGER !== 'off') {
       },
       { baseUrl: base, note: `parallel run, ${choice.workers} workers${opt.gate ? '' : ', no gates'}` },
     );
+    wrongApp ??= wrongAppWarning(line);
   }
 }
 
@@ -301,6 +310,7 @@ say(
 const roots = new Map();
 for (const { t } of blocked.filter((x) => why.has(x.t.key))) roots.set(root(t.key), [...(roots.get(root(t.key)) ?? []), nameOf(t)]);
 for (const [gate, ids] of roots) say(`  ${gate} failed, so ${ids.length} below it didn't run: ${[...new Set(ids)].join(', ')}`);
+if (wrongApp) say(`\n${wrongApp}`);
 if (pace) say(`\n${pace}`);
 if (existsSync(report)) say(`Report: npx --no-install playwright show-report "${report}"`);
 if (broken.length) say(`Playwright reported errors outside the tests. Read: ${broken.join(', ')}`);

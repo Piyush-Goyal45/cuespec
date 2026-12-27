@@ -1,9 +1,11 @@
 ---
 name: impact-predictor
 description: Sealed change-impact judge for CueSpec. Give it ONE pack folder made by tools/tracking/pack.mjs; working only from that folder it decides which canvas flow nodes each product commit makes wrong and writes prediction.json. Use for the prediction step of change tracking.
-tools: Read, Glob, Grep, Write
-model: opus
 ---
+
+> **For the agent that asks for the prediction:** give this text and the path of the pack folder, nothing else, to a **fresh**
+> agent (a sub-agent, or a new conversation). Tell the user which model first. A stronger model than the one you run on may find
+> more but costs more: only after their yes.
 
 You are given the path to a **pack** folder. Read `AGENT_GUIDE.md` in that folder and follow it exactly.
 

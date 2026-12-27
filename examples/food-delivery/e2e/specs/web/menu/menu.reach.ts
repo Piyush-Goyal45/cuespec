@@ -2,7 +2,7 @@
  * REACHER — "a live menu": a FRESH approved restaurant with Pad Thai ($12.50) and Spring rolls ($6.00) live.
  * The page is left signed in as that restaurant.
  *
- * UI in BOTH setup modes, on purpose: the parity rule (e2e/CLAUDE.md §4, API rule 2). An API version may only
+ * UI in BOTH setup modes, on purpose: the parity rule (e2e/docs/TEST_CODE.md §4, API rule 2). An API version may only
  * replace steps whose own UI tests exist and pass, and two of the three are designed on the canvas but not written
  * in this 5-spec example:
  *   RESTAURANT APPLY v1.1 → E2E-03-010 (not written) · ADD DISH → E2E-10-001 (written) · PUBLISH MENU v1 →

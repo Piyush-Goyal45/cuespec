@@ -34,7 +34,7 @@
         "courier": "An email arrives with a link that opens the Forkful Courier app."
       },
       "kind": "golden",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-CO-001"
     },
     {
@@ -66,7 +66,7 @@
         "courier": "The app opens the application wizard (5 steps) signed in."
       },
       "kind": "golden",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-CO-002"
     },
     {
@@ -80,7 +80,7 @@
       },
       "sheetRef": "sheets/courier-application.csv",
       "notes": "Phone looper: rows arrive from the web half over the baton; each row is a full app fill on a real handset.",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-CO-003"
     },
     {
@@ -114,7 +114,7 @@
         "courier": "The phone shows 'You're approved!' and the Go online switch becomes available (push notification + in-app)."
       },
       "kind": "golden",
-      "status": "coded",
+      "status": "refined",
       "specRef": "E2E-CO-004"
     },
     {

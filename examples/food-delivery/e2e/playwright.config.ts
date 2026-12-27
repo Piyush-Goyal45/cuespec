@@ -25,7 +25,7 @@ process.env.E2E_BASE_URL = BASE_URL;
 if (LOCAL) process.env.E2E_ADMIN_PASSWORD ??= 'forkful-admin-1';
 process.env.E2E_ADMIN_EMAIL ??= 'admin@forkful.test';
 
-// Setup mode (e2e/CLAUDE.md, "Setup modes"): how REACHERS build a test's starting state.
+// Setup mode (e2e/AGENTS.md, "Setup modes"): how REACHERS build a test's starting state.
 //   api  through the app's own API: the endpoints the website itself calls, never the database
 //   ui   through the screens, every time (full-UI mode). Run it nightly or before a release:
 //        E2E_SETUP=ui npx playwright test
@@ -38,8 +38,6 @@ const TOOLS = path.resolve(__dirname, '../../../tools');
 
 export default defineConfig({
   testDir: './specs',
-  // Cross-device halves run through the orchestration engine with a phone attached, never here.
-  testIgnore: ['mobile/**'],
   fullyParallel: false,
   // One at a time for a plain run and for UI mode. `npm run parallel` runs many at once: it reads from the canvas
   // which test proves the state another one needs, and sets the workers itself (tools/run).
@@ -59,18 +57,21 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     ...devices['Desktop Chrome'],
   },
+  // Playwright's window (--ui) opens with only the FIRST group ticked, so the real tests come first.
   projects: [
     {
+      name: 'web',
+      testMatch: /specs\/web\/.*\.spec\.ts$/,
+      dependencies: ['fill'],
+    },
+    {
       // The Store filler. Builds the cast once (through the real UI) and is skipped while the saved cast still
-      // signs in. Runs before the tests because they depend on it.
+      // signs in. A normal run does it first by itself; in the --ui window tick "fill" and run it once.
       name: 'fill',
       testMatch: /_store\/fill-.*\.ts$/,
     },
-    {
-      name: 'web',
-      testMatch: /web\/.*\.spec\.ts$/,
-      dependencies: ['fill'],
-    },
+    // The web half of web + phone tests: only CueSpec's engine runs it, together with a phone.
+    ...(process.env.BATON_URL || process.env.CUESPEC_PROJECTS_FILE ? [{ name: 'phone', testMatch: /\.web\.spec\.ts$/, dependencies: ['fill'] }] : []),
   ],
   webServer: LOCAL
     ? {

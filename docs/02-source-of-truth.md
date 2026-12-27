@@ -26,7 +26,8 @@ included. If the tests are taken from the code, every existing bug gets written 
 4. **Assumptions are questions.** If the agent has to guess (*"should a cancelled order refund the delivery
    fee?"*), it asks. Until the answer arrives the step is a draft with a review flag or a personal comment, and it
    is not asserted.
-5. **Decisions are written down the same day, in the instruction files or the flow notes, and they replace what
+5. **Decisions are written down the same day, in the feature's file (`e2e/docs/features/`) or, when they affect several
+   features, in `DECISIONS.md`, and they replace what
    they overturn.** A decision appended under an old, contradicting statement is worse than none: now both are
    quotable. (A real case: a decision recorded under a heading that still said the opposite was half-followed for
    nine days.)

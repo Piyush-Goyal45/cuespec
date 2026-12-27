@@ -1,4 +1,4 @@
-// THE registry of awkward inputs (e2e/CLAUDE.md §7). Sheets refer to them by name, as `@evil:<name>`, because
+// THE registry of awkward inputs (e2e/docs/TEST_CODE.md §7). Sheets refer to them by name, as `@evil:<name>`, because
 // pasting raw zero-width or right-to-left characters into a spreadsheet mangles them.
 //
 // Add a string here once; every looper sheet can then use it.

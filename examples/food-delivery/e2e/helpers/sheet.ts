@@ -1,4 +1,4 @@
-// THE doorway for a looper sheet (e2e/CLAUDE.md §7). Reads the CSV that sits next to the flow on the canvas, so
+// THE doorway for a looper sheet (e2e/docs/TEST_CODE.md §7). Reads the CSV that sits next to the flow on the canvas, so
 // the canvas and the test read the SAME rows. It checks every row and fails loudly before any test runs; typed
 // objects come out.
 //

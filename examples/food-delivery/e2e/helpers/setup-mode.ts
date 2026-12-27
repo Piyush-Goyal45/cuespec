@@ -1,4 +1,4 @@
-// The ONE switch between the two setup modes (e2e/CLAUDE.md, "Setup modes").
+// The ONE switch between the two setup modes (e2e/AGENTS.md, "Setup modes").
 //
 //   E2E_SETUP=api   reachers build their starting state through the app's own API (the default here)
 //   E2E_SETUP=ui    reachers build it through the screens, every time (full-UI mode)

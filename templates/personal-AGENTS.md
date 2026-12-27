@@ -1,6 +1,7 @@
 # How I work with agents (every project)
 
-> Template for `~/.claude/CLAUDE.md`. These are working-style rules, not code rules. Keep what fits you.
+> Template for your agent's personal instructions, the ones that apply to all your projects (see your agent's documentation
+> for where they go). These are working-style rules, not code rules. Keep what fits you.
 
 ## Plan first, then do exactly what we agreed
 - Before doing anything, list the steps you will take and wait for my go-ahead.
@@ -22,6 +23,6 @@
 - Don't create published pages or reports unless I ask.
 
 ## QA work
-- Read the project's e2e routing docs before touching any test (see the project's `e2e/CLAUDE.md`).
+- Read the project's e2e routing docs before touching any test (see the project's `e2e/AGENTS.md`).
 - A finding needs a test that actually fails on it. Something spotted only by reading code is a lead.
 - Never loosen a test to make it pass.

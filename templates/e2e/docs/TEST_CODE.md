@@ -1,111 +1,13 @@
-# e2e — end-to-end QA contract (agent instructions)
+# Test code: how tests are built, structured and run
 
-> **Binding** for every task under `e2e/` and the phone test scripts: running a suite, drafting a flow, writing or
-> editing a test, a page object, a golden, a Store, diagnosing a red, filing a bug from a test. Read the routing
-> table first, every time. No deviation. If a rule here is wrong, **fix the rule in the same change**; never
-> bypass it quietly.
->
-> Every rule carries the incident that installed it (*Why:*). Read the reason, not just the rule: a rule without
-> its reason gets "optimised" away by the next reader, and then the incident happens again.
->
-> Replace every `<…>` with your project's facts, and swap the example actors (customer, restaurant, courier,
-> admin) for yours. Delete this quote block when done.
+> **Binding** for writing, changing, reviewing, running and triaging any test. The other half is `e2e/AGENTS.md` (what is
+> correct, who must see what, coverage, process); read that first. Section and rule numbers are shared by both files, so
+> "§5" and "Hard rule 14" mean one thing. *Why two files: together they are 56 KB, and an agent that only drafts a flow or
+> picks up work read all of it every time.*
 
 ---
 
-## 1. Routing: read before touching anything
-
-**Always (any e2e task):**
-
-| File | Governs |
-| --- | --- |
-| `e2e/CLAUDE.md` (this file) | the method, run model, state supply, spec structure, hard rules, forbidden patterns |
-| `e2e/docs/DECISIONS.md` | what the humans decided, dated. **Beats every document.** |
-| `e2e/docs/PRODUCT_CONSTRAINTS.md` | known **product** limits (bugs, unbuilt surfaces), numbered **P-1…** |
-| `e2e/docs/HARNESS_CONSTRAINTS.md` | known **harness** limits (what the suite cannot reach yet), numbered **H-1…** |
-
-**Then, by target:**
-
-| Target | Read |
-| --- | --- |
-| a flow (`e2e/data/**`) | `e2e/docs/FLOW_AUTHORING.md` |
-| a web test (`e2e/specs/web/**`) | `FLOW_AUTHORING.md` + `e2e/docs/DEFERRED_COVERAGE.md` |
-| a phone or cross-device test | `e2e/docs/MOBILE_SCRIPT_AUTHORING.md` (the Flutter mirror of this file) + the above |
-| a stub, fake or bypass | `e2e/docs/TEST_WORKAROUNDS.md` |
-| anything about notifications | `<path to the notification matrix>`: **the truth for which event tells whom, on which channel** |
-| the business rules of a feature | `<paths to SOW / requirements / user stories / designs>` |
-| resuming long work | `e2e/docs/PROGRESS.md` |
-
-The two constraint files number independently (P-* and H-*) precisely so a bare "C-6" can never mean two
-things. **Always cite the file and the id.** *Why: in the original project two constraint files used the same
-`C-N` scheme, eleven numbers existed in both with different meanings, and citations silently pointed at the
-wrong entry.*
-
----
-
-## 2. The method (in order, no skipping)
-
-1. **Flow first.** Draft or update the flow on the canvas (`e2e/data/`), following `FLOW_AUTHORING.md`. Every new
-   or changed node gets `review: "<why>"`.
-2. **Human review.** Wait for approval on the canvas. **Never write test code from an unreviewed node.** A node
-   with a `review` flag is not approved.
-3. **Read the code.** Trace the real path for every step: UI control → UI data module → server handler → guards
-   and status rules → what is saved. Read the exact labels and messages from the components. (Hard rule 25.)
-4. **Write the test** from the approved flow: golden, spec, page-object additions, reacher (both setup modes, §4),
-   Store use (sections 4–7).
-   Set the node's `specRef` and `status: coded`.
-5. **Independent review.** A fresh agent with no authoring context tries to prove the test wrong against this
-   file and the flow, and reports file:line findings. Fix what it finds.
-6. **Live run** against the real stack. **Triage every red by how it died** (Hard rule 2).
-7. **Docs ship with the change.** Ask *"what did I just make untrue?"* and fix it now (section 10).
-
-**Working style.** Step by step, each step approved. Never edit product code (`<web app folder>`,
-`<server folder>`, `<phone app folder>`): QA work stays in `e2e/` and the phone test folder. Blocked, or about to
-deviate from what was agreed? Stop and ask (Hard rule 30).
-
----
-
-## 3. Source of truth: who decides what "correct" means
-
-1. **Human decisions** (`DECISIONS.md`) > **business documents** (SOW, requirements, matrices, designs) >
-   **code**.
-2. Code tells you **how to drive** the app and reveals **extra cases**. It never tells you **what is correct**.
-   Reading the code and asserting what it does is asserting observed behaviour (Hard rule 1).
-3. Every intended outcome **cites its source** in the node's notes: a decision (dated) or a document section.
-   No source → don't assert it: ask.
-4. **Where a business document and the code disagree, the document wins and the test ships correct-red** until a
-   human decides otherwise. *Why: in the original project, notification recipients were first asserted from the
-   server's `notify()` call. That asserted the bug: the matrix said the reviewer must be told, the code told the
-   submitter.*
-5. **Assumptions are questions**, never flow steps. Write the question, the options and your recommendation.
-6. **A state only seed data can produce is not a case.** Ask: *"could a brand-new real user get into this
-   starting state through today's UI?"* If only pre-feature or seeded demo data is in that state, the case is
-   unreachable: drop it, and raise it as a note if it matters. Seeded demo users are still fine as ordinary
-   actors for states any real user can reach.
-
-### User's eyes × code truth
-
-Frame every test and every analysis as **a real user operating the screens**: reason from what they see and do,
-and what they would reasonably expect, never from the API or database shape. Complete QA needs both inputs:
-**(1) the intended behaviour and every way a real user could exercise, misuse or defeat it**, imagined from the
-UI, and **(2) the code**, read not only to drive the named test but to **surface cases nobody listed**.
-*Why: a form pre-filled the user's legal name from a guess based on their email, autosave silently ignored an
-emptied field, and the submit check was therefore always satisfied, so a user could finish sign-up without ever
-entering their real name. No business list named that case; it showed only when "what does the user see?" was
-crossed with a code trace.*
-
----
-
-## 4. First principle: never seed; set up through the UI or the app's own API
-
-**Never seed.** No writes to the database, no test-only endpoints, no hand-built state. The state above a test is
-itself a tested workflow. If you catch yourself about to write to the database or call an endpoint the app's own
-screens never call: stop. You want a reacher or a Store.
-*Why: seeded rows skip the side effects a real user's path triggers (history rows, notifications, linked
-records). Seeded tests passed while real users were blocked, and seeds that wrote one half of a two-sided record
-produced states the app itself could never create.*
-
-### Setup modes
+## 4. Setup modes
 
 A test's **subject** (the behaviour under test) and **every assertion** always go through the UI. What can vary is
 how a **reacher** builds the starting state in front of it. The project picks one mode at `/cuespec:start`
@@ -147,17 +49,6 @@ between what the API accepts and what the screens can actually reach.
    the engine and the phone helpers (`MOBILE_SCRIPT_AUTHORING.md`).
 9. **Say how it ran.** A reacher-built setup step is labelled with the mode (`SETUP (api) — a placed order`), and
    the run ledger records the mode of every run.
-
-**The only givens** are identities the environment must provide because no sign-up UI exists for them (the first
-platform admin, an operator account). Declare each as a **provided** Store; credentials come from env, never
-from files in git.
-
-**Workarounds live at the environment boundary, never inside the app.** When a dependency cannot be driven
-(a government registry needing a VPN, a camera on a headless phone, GPS on an emulator, a broken upload widget),
-replace **only that external service, sensor or widget at its boundary** and keep the whole user-facing flow and
-the real server logic above it. Every workaround is listed in `TEST_WORKAROUNDS.md` with what is faked, what
-stays real, and why, for human sign-off. A workaround that replaces a **broken product widget** still drives and
-asserts that widget first (correct-red), then bypasses it only for the steps after.
 
 ---
 
@@ -342,33 +233,7 @@ it are blind. Fix the root first.
 
 ---
 
-## 8. Hard rules
-
-### Correctness
-
-1. **Assert the intended behaviour, never the observed one.** A test encodes what the feature *should* do (with
-   its cited source), not what the app currently does. If the app is wrong, the test fails: that red is the
-   catch (a **correct red**), and it stays red until the product is fixed. Never select the buggy path and
-   assert it succeeds (picking a restaurant the customer isn't allowed to order from and asserting the order
-   works); assert the rule and let it red. Locators from the real DOM govern **how you drive**; they must never
-   leak into **what you assert**.
-2. **A correct test, not a green one. Triage every red by how it died, never by its title.**
-   - **BROKEN**: it never reached its own final check (a helper threw, a locator was wrong, setup failed). Fix
-     the test, **at most 2–3 attempts**, then stop and ask. Never an endless fix loop.
-   - **VERDICT, test wrong**: it reached its check, but asserted something the product never promised. Correct
-     the test and say so in the report.
-   - **VERDICT, product wrong**: a real finding. Capture expected vs actual and evidence, report it, keep it red.
-
-   **An expected failure must fail at its own final check.** A test labelled "correct-red" that dies earlier is
-   a broken test wearing the label. Read the triage reporter's `BROKEN · VERDICT` summary, not the red count.
-   *Why: test titles contained "correct-red", reds were sorted by label, and four tests that had crashed inside a
-   page object were reported as known bugs for a day.*
-3. **Classify the gap before writing.** *Unbuilt* (no UI or channel to drive or observe) → a comment on the
-   canvas, no green test, no fake. *Built but wrong* (the surface works but breaks the rule) → assert the rule
-   and ship red. Never rewrite an assertion to match a defect.
-4. **Never loosen to get green.** No widened timeout to hide a hang, no `.first()` to dodge a duplicate that
-   shouldn't exist, no fallback to an API call inside a test's subject, no seeding past a failure, no deleting the failing half. Each of
-   those hides exactly what end-to-end testing exists to catch.
+## 8. Hard rules for test code
 
 ### Locating and reaching
 
@@ -392,40 +257,19 @@ it are blind. Fix the root first.
    **right status**, carrying the **right attributes**, in the rendered list **and** detail. Where cheap, prove
    the partition on both sides: present under the new tab **and** gone from the old one.
 
-### Who must see what
+### Lists
 
-8. **Every affected party, named explicitly.** A shared state change has more than one observer. Assert the
-   actor, **each counterparty**, and any **third party materially affected**, especially the **passive or
-   losing party** the actor's view never shows (the restaurants that lost the order, the courier whose offer was
-   withdrawn). Required, not "where cheap", whenever propagation is the behaviour.
-9. **The whole visible lifecycle, on every side.** As an entity's status changes across the slice a test
-   covers, assert its movement through the list tabs on **every** party's screen. A dedicated **partition
-   canary** may prove the steady-state tab mapping once.
-10. **The outcomes matrix is the contract.** Each node's `expectedByRole` is a matrix: one row per variant, one
-    column per party, each cell that party's intended end state. The test asserts every populated cell or marks
-    it deferred with a reason. An empty cell is a **visible** gap, not a silent one.
-11. **Coverage claims are id-backed.** Every "E2E covers X" (a node, a doc line) cites the `E2E-NN-NNN` id that
-    actually asserts it. A claim with no id is an **unmet** claim. *Why: a doc claimed "close → restore is
-    covered" for a year; no test existed.*
 12. **Collection visibility is proven, not assumed.** A list test builds **≥ 2** distinct entities and asserts
     all are present by name. Reach a target by search or filter, never by walking pages.
-13. **Scoped visibility is proven on both sides.** When the behaviour is *who may see X* (a targeted offer, an
-    invitation, a role-scoped feed), assert the intended recipient **sees** it **and** a non-recipient does
-    **not**. Proving only the positive half leaves the scoping, the actual feature, untested.
+
+<!-- the numbers in between are in the other file -->
+
 14. **Absence checks need a load anchor.** `toHaveCount(0)` / `not.toBeVisible()` on an async list passes
     trivially while it is still loading or empty. First wait for something the viewer **must** see (a decoy or
     peer entity they are entitled to), then assert the absence. Prefer a decoy over an empty-state message:
     UI-built rows accumulate, so "empty" is unreliable. Build an `expectAbsentAfterLoad({ anchor, subject })`
     helper that **requires** the anchor, and lint against bare absence checks in specs. *Why: "not shown" passed
     against "Loading…" while the leaked row rendered a second later; the leak was missed.*
-15. **Shared component ≠ shared coverage.** When two features render through the same component (the order bid
-    panel and the catering bid panel), proving it under feature A covers only A. Feature B has its own data
-    module, reach path, actors, status rules and aftermath, every one of which can break while A stays green.
-    The component's pure rendering may be a unit test; each feature's **wired, multi-party journey** is its own
-    end-to-end test.
-16. **Cross-doc seams have exactly one owner.** When a journey spans two sections (an order is placed in
-    *checkout*, accepted in *kitchen*), one section owns the hand-off and asserts it; the other carries an
-    explicit pointer to the owner at the seam. Nothing may live in the gap where each assumes the other covers it.
 
 ### Values and errors
 
@@ -453,68 +297,8 @@ it are blind. Fix the root first.
     names (in-app, email via the mail catcher's API, push), and that nobody else got it. Count them: a flow that
     sends two emails where one is expected is a finding.
 
-### Coverage
-
-21. **Coverage = (what a QA imagines) ∪ (what the code enforces).** Enumerate the two lists **separately**, then
-    merge, and diff them both ways:
-    - **List 1:** sit as the business and ask what must be true and every way a real user could break it: every
-      field, state, sequence, dependency, permission outcome and edge.
-    - **List 2:** trace the wired path and read every rule the code enforces: the client validation, the server
-      schema, every length / format / date / range check, the status rules, every server guard.
-
-    Every difference is resolved to one of the four homes (section 9). Never nowhere. **A rule the business
-    obviously needs is a case even when no validation exists**, and it is the most valuable one, because it is
-    unguarded (a pickup date in the past; a quantity of zero). *Why: a looper's sheet listed 10 negatives while
-    the schema enforced about 20 rules; half the validated surface looked covered and wasn't.*
-22. **Field review checklist (run it on every field, every time):**
-    - Trace client validation vs server schema vs database column. Client looser than server = an input passes
-      inline but the server refuses it → its **own server-refusal workflow**.
-    - "Too long" is a case only if reachable: if `maxLength` caps typing **and** paste, assert the cap holds
-      instead; if nothing caps it anywhere, that is an unbounded gap.
-    - Whitespace-only is not blank: native `required` accepts spaces, a trimmed submit handler then no-ops
-      silently. Its own row.
-    - Uniqueness is a business question: if the code allows two businesses with the same name, a real QA still
-      flags it (impersonation, confusion) as a correct-red plus a question for the client.
-    - Characters the code doesn't restrict (emoji, other scripts) are **accepted**: a positive case, not a
-      negative.
-    - Read the whole handler: if it checks duplicate email **and** duplicate phone, cover both.
-    - "Current published version" claims are pinned to the actual current one, not a regex that matches any.
-23. **Negatives everywhere, in two families.**
-    - **Family A, validation** (bad input refused): from the looper sheet, by `kind` (above).
-    - **Family B, structural** (the wrong thing must not happen or appear): coded in the spec: scoping leak (both
-      sides), unauthorised access (**one guard canary per protected surface**, not an exhaustive role matrix),
-      illegal transition or stale state, ownership (acting on another account's entity), duplicate action or
-      conflict (double submit, already taken, re-accept).
-
-    | If the surface is… | it must include |
-    | --- | --- |
-    | a form | the applicable Family-A kinds for every field |
-    | scoped ("who sees what") | a scoping-leak check, both sides |
-    | a protected route | one unauthorised guard canary |
-    | an entity with status actions | a representative illegal transition / stale state |
-    | a field with a uniqueness rule | a duplicate |
-    | an entity owned by an account | an ownership check |
-
-    Each spec marks each required kind **covered** or **N/A with reason**.
-24. **Complete end to end.** Every variant, product mode and value class of the **subject** is driven through
-    the UI (preconditions follow the setup mode, §4). Nothing is "deferred
-    to unit tests": unit tests are kept (fast, per commit), but this suite does not assume or require them.
-    Still bounded by Hard rule 3: assert only what is built.
-
 ### Reading the code
 
-25. **Code-truth audit before writing anything.** Walk the actual path: UI affordance → UI data module → server
-    handler → guards and status rules → what is written. Write only what that path proves. Five checks:
-    - **(a) An endpoint existing is not a feature being reachable.** Read the status guards: an action gated on a
-      status no real flow ever creates is dead code.
-    - **(b) Name vestigial code as such.** Code no real path exercises is labelled "unbuilt in the UI" on the
-      canvas and gets no green test.
-    - **(c) Provenance before relationships** (Hard rule 18).
-    - **(d) Every precondition is invariant-complete.** A state reached through the UI always is. One reached
-      through the app's own API is too, except for logic that lives only in the screens (§4, API rule 7). A
-      seeded one never is.
-    - **(e) When the flow, the spec header and the UI's actual calls disagree on scope, stop and resolve.**
-      Disagreement is the signal that the audit was skipped.
 26. **Verify recipients, exact status labels and gate conditions in code** before asserting them. The intent
     comes from the source of truth; the mechanics you assert against (which party, the exact text, what unlocks
     a gate) are read from the code, never from a plan document or a guess.
@@ -526,18 +310,21 @@ it are blind. Fix the root first.
 ### Discipline
 
 28. **No `test.skip` / `test.fixme` for unbuilt or broken behaviour.** Write the step that should work and let
-    it go red. Known limits live in the constraint files, never in skips.
+    it go red. Known limits live in P-* and H-* entries, never in skips.
 29. **No fixed waits** (`waitForTimeout`). Wait for a visible element, a URL, a response, or a polled condition.
-30. **Escalate, don't improvise.** Blocked (missing surface, broken flow, dead button) or about to deviate from
-    what was agreed (shrinking a looper, skipping a party, changing a decided approach)? Stop, show the options
-    and a recommendation, and ask. A silent workaround or a quiet descope is a hidden defect. *Why: building only
-    the golden row of an authored looper and calling the rest "next batch" was a silent descope of exactly the
-    rows where bugs live.*
-31. **Ticket references are complete or live.** A doc, header or comment citing a ticket either records its
-    **exact title, the precise surface it covers, and its current state** (with the date checked), or whoever
-    relies on it **fetches it live** first. Never paraphrase a ticket generally. *Why: a closed, form-specific
-    bug was cited for months as a general open "raw errors leak" bug, which both mis-scoped it and hid that it
-    was already fixed upstream.*
+    **And fail fast.** A failing check waits its whole limit (15 s here), and soft checks add up. So the first check on a
+    screen waits for either outcome, with the normal limit; the soft checks on that same, settled screen get 2 seconds:
+    ```ts
+    const settled = expect.configure({ soft: true, timeout: 2_000 });
+    await expect(page.refusal.or(header.signedInAs)).toBeVisible(); // the app has answered, right or wrong
+    await settled(page.refusal).toHaveText('This link is not valid.');
+    await settled(header.signedInAs).toHaveCount(0);
+    ```
+    Something that arrives later (an email, another person's screen) keeps the normal limit. *Why: a test with five soft
+    checks took 78 seconds to go red, and the whole parallel run waited for it.*
+
+<!-- the numbers in between are in the other file -->
+
 32. **No environment-name branches.** Tests exercise the production path; differences come only from injected
     config (`E2E_*` env). Never `if (env === 'dev')` in a test or helper.
 33. **Typed code.** No `any`. Types in a sibling `types.ts`. Untyped outside data (sheets, API responses in
@@ -549,102 +336,22 @@ it are blind. Fix the root first.
 
 ---
 
-## 9. Where a gap goes: one of four, never nowhere
-
-| Gap | Home |
-| --- | --- |
-| built but wrong | assert the rule now → **correct red** (+ a P-* entry and a ticket) |
-| built, right, but deep / edge | `docs/DEFERRED_COVERAGE.md` |
-| nothing to drive or observe (unbuilt) | a `comment` node on the canvas |
-| built, but the harness can't reach it | a `HARNESS_CONSTRAINTS.md` entry with a retirement trigger |
-
-A gap that is none of these is invisible, and it reads as covered. **Never valid reasons to defer a reachable,
-validated surface:** "it needs new page objects / helpers" (that is the work: do it or escalate), "its message is
-the same as a sibling field's" (a twin field or sub-section is its own coverage unit: billing address vs
-delivery address), "low value" (a required field is neither deep nor edge).
-
----
-
-## 10. Keeping the docs true
-
-- **Docs ship with the change, in the same pass.** Before calling anything done, ask *"what did I just make
-  untrue?"*: a constraint whose bug is fixed or whose trigger fired (narrow or retire it), a spec header claiming
-  a gap you just filled, a path or id you moved or renamed, a doc describing behaviour you changed, a deferral
-  you resolved. A doc that outlives the code it describes is worse than no doc: it is trusted and wrong.
-- **A decision is a change. Reconcile, never just append.** A call made in conversation lands in `DECISIONS.md`
-  that same turn, **and** you correct everything it overturns: the entry's title, body and status markers
-  ("pending", "TBD"), and every other file repeating the old stance. *Why: a decision was appended under an
-  entry whose title still said the opposite; for nine days both were quotable and an agent quoted the wrong
-  half into two other docs.*
-- **Re-verify a constraint against the code before citing it.** A constraint is a claim about code, and code
-  moves. *Why: an audit found 19 of 34 entries stale, and one stale entry, cited as the cause of seven red tests,
-  produced a wrong bug report that had to be retracted.*
-- **Record fundamentals as instructions.** When a harness default, a shared helper's behaviour, or a decision
-  about how state is built or cleaned changes, write it into the governing file **with the why and the evidence
-  (file:line)**. Chat is lost; the next session starts from the files.
-- **Mirror rule.** Every shared QA rule and structural convention here (naming, folder depth, Store / golden /
-  reacher model) also lives, in Flutter terms, in `MOBILE_SCRIPT_AUTHORING.md`. Change both in the same pass, or
-  the phone side silently drifts onto a stale rule.
-- **Long work leaves a trail.** Keep `PROGRESS.md` (done · next · waiting on the human · how to restart · what is
-  uncommitted) current after every meaningful step.
-
----
-
-## 11. Reporting findings
-
-- **Report every verified finding**, however small (a double full stop, a duplicate notification). The human
-  curates; you don't pre-filter.
-- **One bug per real defect**, written for the people who will fix it: steps a user takes, expected vs actual in
-  user terms, the screen, the account type, and a screenshot that **visibly shows the cited value** (scroll it
-  into frame first; open every screenshot before attaching it).
-- **Never reveal the testing method** in a bug, a ticket comment or a client-facing sheet ("found in code",
-  "simulated", "tested locally", "time-travelled"). State what is observed. Method caveats stay in your own
-  notes.
-- **Manual test cases** number steps and expected results one-to-one. An *observe* step's expected result
-  describes exactly what is visible; an *action* step's describes the outcome the user notices. No code, URLs
-  or status codes in expected results.
-- **Payments:** on every payment test compare the amount actually charged with the breakdown the method should
-  produce (fees, surcharges), not just the status.
-- **Ask before assigning** a ticket to anyone.
-
----
-
-## 12. Where things live
-
-| Path | Holds |
-| --- | --- |
-| `e2e/data/` | flows: `manifest.json`, `canvas/<canvas>/sections/<id>/graph.json`, `sheets/*.csv` |
-| `e2e/specs/web/<section>/` | `NN-<workflow>-v<version>.spec.ts` + `<workflow>.golden.ts` + `<workflow>.reach.ts` |
-| `e2e/specs/<canvas>/<section>/` | cross-device `<workflow>-vN.web.spec.ts` + `<workflow>-vN.orch.mjs` |
-| `<phone app>/integration_test/<canvas>/<section>/` | `<workflow>-vN.mobile.dart` |
-| `e2e/specs/_store/` | Stores (`get*`) and their fillers |
-| `e2e/.store/` | persisted Store data, per target (git-ignored; holds test credentials) |
-| `e2e/api/` | API objects for API-setup mode (the app's own API only) |
-| `e2e/pages/` · `e2e/helpers/` · `e2e/fixtures/` | page objects · shared helpers (incl. the hostile-strings registry, `expectAbsentAfterLoad`) · the fixture barrel |
-| `e2e/run-ledger/runs.jsonl` | the durable record of every run (commit it) |
-| `e2e/docs/` | the files in the routing table |
-| `e2e/cuespec.cjs` | runs the CueSpec tools: finds CueSpec on this computer (`node e2e/cuespec.cjs --help`) |
-| `e2e/.env` | the app's address and test logins on this computer (git-ignored; `.env.example` lists the names) |
-| `cuespec.config.mjs` | paths for the CueSpec tools |
-
----
-
 ## 13. Running
 
 - **Stack under test:** `<how to start the database, server, web app, mail catcher, stubs; ports>`. Check every
   port is listening before a run.
 - **Address and test logins** come from `e2e/.env`; a variable set on the command line wins over it. Never commit, print
   or quote that file.
-- **CueSpec's tools** run as `node e2e/cuespec.cjs <tool>`. Never write the plugin's own folder into a file, note or
-  script: it holds a version number, changes with every update and is different on every computer. *Why: in a trial
-  the folder ended up in three project files; after an update the run history would have stopped.*
-- **Web, one file:** `cd e2e && npx --no-install playwright test <file>`, one test at a time. UI
+- **CueSpec's tools** run as `node e2e/cuespec.cjs <tool>`. Never write CueSpec's own folder into a file,
+  note or script: it is different on every computer. *Why: in a trial the folder ended up in three project files; on any other
+  computer the run history would have stopped.*
+- **Web, one file you are working on:** `cd e2e && npx --no-install playwright test <file>`, one test at a time, gates ignored. UI
   mode for watching or debugging: `npx --no-install playwright test --ui`. Run both inside `e2e/`: elsewhere there is no
   local Playwright, and `npx` would run another version that finds no tests. `E2E_SETUP=ui` or `=api` overrides the setup mode for one
   run (§4); schedule a full-UI run nightly or before a release.
-- **Web, many tests at once:** `node e2e/cuespec.cjs run [ids or folders]`. With
+- **Web, everything else:** `node e2e/cuespec.cjs run [ids or folders]`, many tests at once. With
   `run.server` set in `cuespec.config.mjs` it also starts the app. It reads the canvas and prints **what runs right away and what each gate unlocks**. Nothing has run at that point.
-  **Show that plan to the person and wait for their OK; only then add `--yes`.**
+  **Show that plan to the person.** They already asked for this run? Start it with `--yes`. Otherwise wait for their OK.
   - `✓` passed, `✗` failed, `⊘` blocked by a failed gate.
   - A gate that is red for a **known** bug: `--past <gate id>` runs what is below it. The gate still counts as red.
     Ask before using it, and name the bug.
@@ -679,7 +386,7 @@ delivery address), "low value" (a required field is neither deep nor edge).
 
 ---
 
-## 14. Forbidden (rejected in review)
+## 14. Forbidden in test code (rejected in review)
 
 **State**
 - Seeding any state, calling a test-only endpoint, or writing to the database (in either setup mode).
@@ -709,25 +416,3 @@ delivery address), "low value" (a required field is neither deep nor edge).
 - "A value is shown" for a computed value; a cross-value relationship asserted without checking provenance.
 - Tolerating or asserting a raw error; "an error is shown" as an expectation.
 - A list test with one entity.
-
-**Coverage**
-- A coverage matrix built from one list only (business **or** code).
-- A coverage claim with no test id.
-- Deferring because of a shared component, more work, a duplicate message or "low value".
-- Deferring to a unit-test tier.
-- Building only the golden row of an authored looper.
-- A required Family-A / Family-B negative neither covered nor marked N/A with reason.
-
-**Code and process**
-- `skip` / `fixme` for unbuilt behaviour; fixed waits.
-- A guessed locator; a structural chain where a semantic query works.
-- Loosening an assertion, retrying until green, or working around a real defect.
-- A red triaged by its title instead of where it died; more than 3 blind fix attempts.
-- Code from an unreviewed flow node.
-- A doc or spec written from the endpoint list, type names or a mental model instead of a traced code path.
-- `test`/`expect` imported from `@playwright/test` in a spec; `any`; an environment-name branch.
-- A human-eye check left as a `//` comment.
-- A decision appended instead of reconciled; a constraint cited without re-checking the code; a bare constraint
-  number without its file; a ticket paraphrased from memory.
-- A shared rule changed here but not in `MOBILE_SCRIPT_AUTHORING.md`, or the reverse.
-- A testing-method hint in a bug report.

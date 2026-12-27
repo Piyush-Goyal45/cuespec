@@ -2,20 +2,21 @@
 
 Edge and depth cases on **built, working surfaces** that were deliberately sequenced last: tests are first
 written with the happy paths and the negatives, then a careful final pass covers depth, **for every section**.
-**This file is the "somewhere" that pass is stored.** An item noticed and not written here is an item lost.
+This file holds the rules and the sweeps for that pass. **The items themselves are listed per feature**, under "Left for
+the last pass" in `features/<section>.md`. An item noticed and not written there is an item lost.
 
 ## What belongs here, and what does not
 
 | Kind of gap | Where it goes | Why |
 | --- | --- | --- |
-| deep / edge case on a built surface | **here** | reachable today; we chose order, not omission |
+| deep / edge case on a built surface | **the feature's file**, "Left for the last pass" | reachable today; we chose order, not omission |
 | truly unbuilt surface (no UI, no observable channel) | a `comment` node on the canvas | nothing to observe |
 | built but wrong (a real bug) | assert the rule → **correct red now** | never park a bug here to avoid a red |
-| the harness can't reach a built surface | `HARNESS_CONSTRAINTS.md` with a retirement trigger | a limit, not a choice |
+| the harness can't reach a built surface | an H-* entry with a retirement trigger (the feature's file; `HARNESS_CONSTRAINTS.md` when it affects several) | a limit, not a choice |
 
 A gap that is none of these reads as covered and nobody sees it.
 
-**Never valid reasons to defer here:** "it needs new page objects or helpers" (that is the work), "its message is
+**Never valid reasons to defer:** "it needs new page objects or helpers" (that is the work), "its message is
 the same as a sibling field's" (a twin field or sub-section is its own unit), "low value" (a required field is
 neither deep nor edge). And no **error-surface** case is ever deferred: a raw error reaching a user is a correct
 red now (standing sweep 5).
@@ -58,13 +59,7 @@ Record it here with the decision about how, or whether, it will be covered.
 | --- | --- | --- |
 | <e.g. the internal operations panel> | <who> | <date> |
 
-## Open items, per section
+## Keeping the items true
 
-### <section>
-
-| Case (in user terms) | Why it is deep / edge | Added | Status |
-| --- | --- | --- | --- |
-| <case> | <reason> | <date> | open / covered by E2E-NN-NNN / retired |
-
-When an item is covered, mark it with the test id (don't delete it: the history shows what the last pass did).
-When an entry goes stale, correct it in place and mark it RESOLVED or RE-GROUNDED with the date.
+The items sit in the feature files. When one is covered, mark it with the test id (don't delete it: the history shows
+what the last pass did). When one goes stale, correct it in place and mark it RESOLVED or RE-GROUNDED with the date.

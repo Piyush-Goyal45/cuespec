@@ -58,6 +58,7 @@ export function readSizing(cfg) {
 
 export function saveSizing(cfg, sizing) {
   mkdirSync(path.dirname(file(cfg)), { recursive: true });
+  writeFileSync(path.join(path.dirname(file(cfg)), '.gitignore'), '*\n'); // this computer's own numbers: never committed
   writeFileSync(file(cfg), `${JSON.stringify({ host: os.hostname(), cores: cores(), totalMB: totalMB(), ...sizing }, null, 2)}\n`);
   return file(cfg);
 }
@@ -74,7 +75,7 @@ export function chooseWorkers(cfg, flag) {
   if (set) return set;
   const s = readSizing(cfg);
   if (s) return { workers: s.recommended, from: `measured on this machine ${s.measuredAt.slice(0, 10)}` };
-  return { workers: 1, from: 'not measured yet: run tools/run/size-workers.mjs to find out how many this machine can take' };
+  return { workers: 1, from: 'not measured yet: run "node e2e/cuespec.cjs size-workers" to find out how many this machine can take' };
 }
 
 /** A warning when this many workers probably won't fit in the memory that is free right now, else null. */

@@ -12,11 +12,22 @@ import { z } from 'zod';
  * Three AUX node types — `reference | comment | precondition`
  */
 
+/**
+ * An object that keeps fields it doesn't know. A person or an agent may add their own (`"owner": "Asha"`); reading and
+ * saving a flow must never drop them. The TypeScript type stays the known fields.
+ */
+const open = <T extends z.ZodRawShape>(shape: T) => z.object(shape).loose() as unknown as z.ZodObject<T>;
+
 /** Stable, AI-friendly identifier: lowercase kebab-case. */
 const idSchema = z
   .string()
   .min(1)
   .regex(/^[a-z0-9][a-z0-9-]*$/, 'id must be lowercase kebab-case (a-z, 0-9, "-")');
+
+/**
+ * A card may be saved half-finished: texts can be empty, because a person drawing a flow must never lose work to a rule.
+ * What tests need (a text, a version, a sheet) is asked for by the flow checker, `tools/canvas/validate.ts`.
+ */
 
 /** Optional canvas coordinate. When absent, the tool auto-lays-out via elkjs (Phase 1). */
 const positionSchema = z.object({ x: z.number(), y: z.number() });
@@ -57,7 +68,7 @@ const baseNodeShape = {
  */
 const executableShape = {
   /** What the actor does at this step (the test-case step text). */
-  action: z.string().min(1),
+  action: z.string(),
   /** role → expected outcome for that role. The assertion matrix. */
   expectedByRole: z.record(z.string(), z.string()).default({}),
   notes: z.string().optional(),
@@ -75,23 +86,23 @@ const executableShape = {
   negative: z.boolean().optional(),
 };
 
-export const workflowStartNodeSchema = z.object({
+export const workflowStartNodeSchema = open({
   ...baseNodeShape,
   type: z.literal('workflow-start'),
-  workflowTitle: z.string().min(1),
+  workflowTitle: z.string(),
   /** Version per the locked rules: same-start/diff-ends → "1"+"1.1"/"1.2"; diff start+end → "1"/"2". */
-  version: z.string().min(1),
+  version: z.string(),
   /** Input state handles this workflow needs (all of them). Each is produced by a workflow-end or a
    *  Store elsewhere; the DFS re-runs that producer (or stops at the Store) to build the precondition.
    *  Empty/absent = runnable from nothing (the top of the tree). */
   requires: z.array(z.string()).optional(),
 });
 
-export const workflowEndNodeSchema = z.object({
+export const workflowEndNodeSchema = open({
   ...baseNodeShape,
   type: z.literal('workflow-end'),
-  workflowTitle: z.string().min(1),
-  version: z.string().min(1),
+  workflowTitle: z.string(),
+  version: z.string(),
   /** Output state handle(s) this workflow leaves the entity in — the producer side of `requires`. */
   produces: z.array(z.string()).optional(),
   /** Subset of `produces` for which THIS end is the canonical/default producer of that state.
@@ -101,41 +112,41 @@ export const workflowEndNodeSchema = z.object({
 });
 
 /** a1 — Action with no value set. */
-export const actionNodeSchema = z.object({
+export const actionNodeSchema = open({
   ...baseNodeShape,
   type: z.literal('action'),
   ...executableShape,
 });
 
 /** a2 — Action bound to a single-fault data sheet; expands to a per-row Playwright loop at runtime. */
-export const looperNodeSchema = z.object({
+export const looperNodeSchema = open({
   ...baseNodeShape,
   type: z.literal('looper'),
   ...executableShape,
   /** Relative path to the CSV of value-sets, e.g. "sheets/checkout-address.csv". */
-  sheetRef: z.string().min(1),
+  sheetRef: z.string(),
 });
 
 /** AUX — jump pointer to a specific node in another section (how sections link). */
-export const referenceNodeSchema = z.object({
+export const referenceNodeSchema = open({
   ...baseNodeShape,
   type: z.literal('reference'),
-  target: z.object({ section: z.string().min(1), nodeId: z.string().min(1) }),
+  target: z.object({ section: z.string(), nodeId: z.string() }),
 });
 
 /** AUX — a comment. May reference not-yet-built behaviour; never becomes an executable step. */
-export const commentNodeSchema = z.object({
+export const commentNodeSchema = open({
   ...baseNodeShape,
   type: z.literal('comment'),
-  text: z.string().min(1),
+  text: z.string(),
   flavor: commentFlavorSchema,
 });
 
 /** AUX — informational input-state declaration for the next flow. NOT a seeder. */
-export const preconditionNodeSchema = z.object({
+export const preconditionNodeSchema = open({
   ...baseNodeShape,
   type: z.literal('precondition'),
-  describes: z.string().min(1),
+  describes: z.string(),
 });
 
 /**
@@ -145,11 +156,11 @@ export const preconditionNodeSchema = z.object({
  * `data/credentials.json` + the generated `credentials` import; the actual secrets live in env,
  * NEVER in the graph. Shared — any section/canvas may drop one and reference the same key.
  */
-export const credentialNodeSchema = z.object({
+export const credentialNodeSchema = open({
   ...baseNodeShape,
   type: z.literal('credential'),
   /** Registry key in data/credentials.json; the generated `credentials` import exposes the login by this key. */
-  key: z.string().min(1),
+  key: z.string(),
   /** Bootstrap state handle(s) this identity satisfies — matched to a workflow-start's `requires`. */
   produces: z.array(z.string()).optional(),
   /** Narrative "built by" handle(s): the upstream state that BUILDS this identity (e.g. onboarding's
@@ -171,7 +182,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   credentialNodeSchema,
 ]);
 
-export const edgeSchema = z.object({
+export const edgeSchema = open({
   id: idSchema,
   source: z.string().min(1),
   target: z.string().min(1),
@@ -180,8 +191,7 @@ export const edgeSchema = z.object({
   label: z.string().optional(),
 });
 
-export const graphSchema = z
-  .object({
+export const graphSchema = open({
     /** Section id; must match the manifest entry and the containing folder. */
     id: idSchema,
     title: z.string().min(1),

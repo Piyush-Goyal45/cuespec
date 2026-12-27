@@ -12,7 +12,8 @@ the method: a human approves intent here, in plain sentences, before any test co
 ```bash
 npm install
 npm run dev                                # the Forkful example → http://localhost:5290
-npm run build && npm run serve -- --data /path/to/your/repo/e2e/data   # your own flows → http://localhost:7790
+npm run build
+npm run serve -- --data /path/to/your/repo/e2e/data   # your own flows → http://localhost:7790
 ```
 
 The canvas listens on `localhost` only; it can write your files. Set `CUESPEC_LAN=1` to share it on your
@@ -27,10 +28,11 @@ network for a review session.
 - **Feature boxes** (*CART*, *PAYMENT*) group a section's workflows by the `feature` tag.
 - **Workflows** are coloured by title. Start and end cards carry their **version** (`v1`, `v1.1`, `v1.2`). Two
   versions of the same workflow share a colour.
-- **Cards** show the type (ACTION, LOOPER, START, END, CREDENTIAL), the node id, the step in plain language, and
-  tags: status (`DRAFT` / `REFINED` / `CODED`), `GOLDEN` / `VARIANT`, `NEGATIVE`.
+- **Cards** show the type (STEP, STEP WITH DATA SHEET, START, END, SAVED ACCOUNT), the node id, the step in plain language, and
+  tags: status (`DRAFT` / `REFINED` / `CODED`), `GOLDEN` / `VARIANT`, `NEGATIVE`. The screen uses plain names; the files keep technical ones
+  ([both, side by side](04-flow-authoring.md#node-types)).
 - **Branch labels** on edges say which way a step goes (*card ok* / *card declined*).
-- **Notes & preconditions** (left panel) hold comments (`!!` global, `!` feature, personal) and the input state
+- **Notes** (the button on the map, closed until you click it) hold comments (`!!` global, `!` feature, personal) and the input state
   each workflow inherits. They stay off the canvas so it remains readable.
 
 ## The inspector
@@ -39,8 +41,18 @@ network for a review session.
 
 Click any card to see and edit it: action, status, kind, negative, spec ref (the test ids), notes, and **Expected
 by role**, the outcome for every party. Here, paying shows what the customer, the restaurant, the *other*
-restaurant and the courier should each see. Edits mark the section dirty; **Save** writes the file (rejected if
-it would break the schema).
+restaurant and the courier should each see. **Notes** are read, added and edited in their own box: the **Notes** button on the map.
+
+## Saving
+
+- **Save** writes every section with unsaved edits. The section list marks them **unsaved**. Switching section, *All
+  sections* or *Show detail* keeps your edits; only reloading or closing the page would lose them, so that asks first.
+- **Nothing newer is overwritten.** If an agent, Git or another tab changed the file after you opened it, the canvas says
+  so and lets you choose: show the new version, or save yours over it.
+- **Only your edit changes in the file.** Order, hidden cards and fields the canvas doesn't know (your own
+  `"owner": "Asha"`) stay as they were.
+- **A file that can't be read** (a missing comma, for example) is named in the section list with the line to look at. The
+  other sections still open.
 
 ## Hand-offs between workflows
 
@@ -63,9 +75,10 @@ reviewed** and saves. A flagged node is not approved: it is not coded until the 
 
 ![Show detail reveals hidden detail branches such as an outside service being down](images/canvas-show-detail.png)
 
-Nodes marked `hidden` (extra negatives, edge branches) are left out of the default view, so the map shows the
-happy path and the key negatives. **Show detail** brings everything back. It changes the view only; the data
-and the tests are unaffected.
+Every card is shown by default. When a map gets too crowded, ask your agent to hide some of it: *"hide the archive flows on
+the lanes map"*. It marks exactly those cards `hidden`; it never hides anything by itself. The **Show detail** button then
+appears with the number of hidden cards and brings them back. Hiding changes the view only: the file, the tests and a save
+keep everything.
 
 ## The whole map
 
@@ -80,14 +93,46 @@ CREDENTIAL cards) show where reused state is built once.
 
 ## Editing
 
-- **Add** a node of any type (top bar), drag to connect handles, delete with the inspector's **Delete**.
-- **Auto-layout** re-runs ELK. Dragged section boxes in the merged view are remembered in `all-layout.json`.
-- Versioning errors (a duplicate version, a missing version) show in a banner as soon as they appear.
+You can edit in one section and on the whole map (**All sections**) alike. **Double-click** a card to glide to it.
+
+- **Add** (top bar) offers every kind of card, a **Group** and a **Section**. The menu says where the new card goes: into the
+  section or group you have selected, or into the open section. On the whole map with nothing selected, it belongs to no
+  section: a sketch, without a box, that never becomes a test.
+- **Connect** by dragging from a dot on one card to another card. Inside a section the line is a step of the flow. Between two
+  sections it is dotted and only for reading the map.
+- **Move** a card by dragging; it stays where you put it. Dropped on another section or group, it belongs to that one; dropped
+  beside all boxes, to none. The canvas tells you when that happens. You can also choose section and group in the inspector.
+- **Click a box's name** to rename or delete a section or a group, **a line** to give it a label. A deleted section leaves the
+  canvas; its file stays on disk.
+- **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y) cover all of this, also after a save.
+- **Auto-layout** arranges everything again and forgets the places you chose.
+- **?** (top right) opens a short explanation of all of this. It also opens on your first visit.
+- Versioning problems (a duplicate version, a missing version) show in a banner as soon as they appear. They don't stop you
+  from saving; the flow checker asks for them to be fixed before tests are written.
+
+## Compare
+
+**Compare** (top bar) shows what is different between two versions of your flows: a branch, a commit, the saved files, or what
+is on the canvas now with your unsaved edits. It starts with the last commit and now.
+
+- **On the map** everything that is the same is dimmed. A different card keeps its colours and gets a tag: **NEW** (green),
+  **CHANGED** (blue) or **REMOVED** (red). Lines are coloured the same way.
+- **The list on the left** has the sections with changes and how many. Click one: its changes open, and the map shows only
+  that section. Click a change to go to its card. The **+** beside a section (or Ctrl+click) shows it together with what is
+  already there. Tick **Show all sections** in the top bar for the whole map, with only the changes standing out; a click on a
+  section then glides to it.
+- **On the right** you see each difference before and after, with the words that differ marked: the step's text, what each
+  party sees, status, tests, and the rows of its data sheet.
+- A card that only moved to another section is one change (*Section: before → after*), not a lost and a new one. Where a card
+  is on the map, and the order in a file, are not differences.
+- It only looks. No branch is switched and no file is written, and your editing goes on where it was (Esc brings you back).
+
+In the playground, where there is no Git, it compares the original example with your own edits.
 
 ## Playground mode
 
 `npm run build:demo` builds the canvas with no server: the flow files ship as static files and every edit stays
-in the visitor's browser tab (a banner says so; **Save** keeps it for that tab; a reload starts fresh). Saves are
+in the visitor's browser tab (built into `packages/web/dist-demo`, apart from your own canvas; a banner says so; **Save** keeps it for that tab; a reload starts fresh). Saves are
 checked against the same schema the server uses. It is how the public demo runs, and you can host one for your
 own flows (`-- --data <dir>`).
 
@@ -97,7 +142,8 @@ own flows (`-- --data <dir>`).
 <data>/manifest.json                                   project, canvases, sections (spine order, optional layout)
 <data>/canvas/<canvas>/sections/<id>/graph.json        one section
 <data>/canvas/<canvas>/sections/<id>/sheets/*.csv      looper sheets
-<data>/all-layout.json                                 optional: saved positions for the merged view
+<data>/all-layout.json                                 optional: where people put cards and boxes
+<data>/links.json                                      optional: lines between cards of different sections
 ```
 
 Schema reference: [`packages/schema/src/graph.ts`](../packages/schema/src/graph.ts) and

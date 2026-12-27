@@ -1,4 +1,4 @@
-// Unique, identifiable test data (e2e/CLAUDE.md §5: build only, never tear down; namespace every entity; vary
+// Unique, identifiable test data (e2e/docs/TEST_CODE.md §5: build only, never tear down; namespace every entity; vary
 // every value that sits behind a uniqueness rule).
 //
 // Every entity a test creates carries a stamp like "E2E-16-k3x9q2": the spec number and a run id. Leftovers

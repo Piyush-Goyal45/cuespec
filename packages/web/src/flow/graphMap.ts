@@ -1,8 +1,8 @@
 import { MarkerType } from '@xyflow/react';
 import type { CSSProperties } from 'react';
+import { LOOSE_SECTION } from '@cuespec/schema';
 import type { Edge, Graph, GraphNode, EdgeKind } from '@cuespec/schema';
-import type { PmEdge, PmNode, PmGroupNode, CanvasNode, GroupBox, XY, PlacedNode, NodeColors } from './types';
-import { isPmNode } from './types';
+import type { PmEdge, PmNode, PmGroupNode, GroupBox, XY, PlacedNode, NodeColors } from './types';
 import { NODE_WIDTH } from './layout';
 import { reducedSectionEdges } from './spine';
 
@@ -57,7 +57,6 @@ export function buildRfNodes(
     };
     if (placed?.parentId) {
       rfNode.parentId = placed.parentId;
-      rfNode.extent = 'parent';
     }
     return rfNode;
   });
@@ -76,13 +75,13 @@ export function buildGroupNodes(groups: GroupBox[]): PmGroupNode[] {
       width: group.width,
       height: group.height,
       // Both section boxes AND nested feature sub-boxes are first-class: draggable by their header
-      // (see GroupNode), selectable (reveals the resize handles). A nested box is additionally pinned
-      // to its section (`parentId` + `extent: parent`) so it stays inside and travels with a section
-      // drag, but can still be moved/resized on its own within the section.
+      // (see GroupNode), selectable (reveals the resize handles). A nested box also belongs
+      // to its section (`parentId`) so it travels with a section
+      // drag, but can still be moved/resized on its own; the section grows with it (view.ts, fitBoxes).
       draggable: true,
       dragHandle: '.pm-group-header',
       selectable: true,
-      ...(nested ? { parentId: group.parentId, extent: 'parent' as const } : {}),
+      ...(nested ? { parentId: group.parentId } : {}),
       connectable: false,
       deletable: false,
       zIndex: 0,
@@ -114,6 +113,7 @@ export function rfEdgeFrom(edge: Edge, bends?: XY[]): PmEdge {
   const dep = depOf(edge.id);
   // A visible (default) hand-off that crosses sections is a cross-section line -> RED DOTTED.
   const xsection = dep === 'default' && isCrossSection(edge.source, edge.target);
+  const drawnBySomeone = edge.id.startsWith('link::'); // a line between sections, only for reading the map
   const color = xsection
     ? DEP_XSECTION_COLOR
     : dep === 'alt'
@@ -127,7 +127,9 @@ export function rfEdgeFrom(edge: Edge, bends?: XY[]): PmEdge {
       ? dep === 'alt'
         ? { stroke: color, strokeWidth: 1.25, strokeDasharray: '2 3' }
         : { stroke: color, strokeWidth: 1.75 }
-      : edgeStyle(edge.kind);
+      : drawnBySomeone
+        ? { stroke: color, strokeWidth: 1.5, strokeDasharray: '2 4' }
+        : edgeStyle(edge.kind);
   return {
     id: edge.id,
     source: edge.source,
@@ -397,6 +399,16 @@ export function dependencyEdges(
  * a cross-section edge drawn to the real target node (the reference node itself stays, as the visible
  * seam). References whose target section is absent keep dangling as stubs — sections show connected or not.
  */
+/**
+ * A card as the canvas knows it: id and group are prefixed with the section. A card without a group gets the empty group
+ * "<section>::" (straight in the section's box); notes, links to other sections and loose cards have no box at all.
+ */
+export function asShown(section: string, node: GraphNode): GraphNode {
+  const boxed = node.type !== 'comment' && node.type !== 'precondition' && node.type !== 'reference' && section !== LOOSE_SECTION;
+  const { feature: _own, ...rest } = node;
+  return { ...rest, id: `${section}::${node.id}`, ...(boxed ? { feature: `${section}::${node.feature ?? ''}` } : {}) } as GraphNode;
+}
+
 export function mergeSections(sections: Array<{ id: string; graph: Graph }>): Graph {
   const nid = (section: string, id: string) => `${section}::${id}`;
   const sectionOf = (mergedId: string) => mergedId.split('::')[0];
@@ -416,12 +428,7 @@ export function mergeSections(sections: Array<{ id: string; graph: Graph }>): Gr
 
   for (const { id: section, graph } of sections) {
     for (const node of graph.nodes) {
-      const boxed = node.type !== 'comment' && node.type !== 'precondition' && node.type !== 'reference';
-      // Keep the node's own feature, namespaced by section so the merged view can nest feature
-      // sub-boxes inside the section box. A boxed node with no feature falls back to the section id
-      // (→ collapses into the single flat section box).
-      const feature = boxed ? nid(section, node.feature ?? section) : undefined;
-      nodes.push({ ...node, id: nid(section, node.id), ...(feature ? { feature } : {}) } as GraphNode);
+      nodes.push(asShown(section, node));
     }
     for (const edge of graph.edges) {
       edges.push({ ...edge, id: nid(section, edge.id), source: nid(section, edge.source), target: nid(section, edge.target) });
@@ -476,29 +483,4 @@ export function partitionNotes(graph: Graph): NotePartition {
     notes: graph.nodes.filter((n) => noteIds.has(n.id)),
     noteEdges: graph.edges.filter((e) => noteIds.has(e.source) || noteIds.has(e.target)),
   };
-}
-
-/** Reassemble the full canonical Graph from the live canvas + the parked notes (for save). */
-export function toGraph(
-  id: string,
-  title: string,
-  version: number,
-  canvasNodes: CanvasNode[],
-  canvasEdges: PmEdge[],
-  notes: GraphNode[],
-  noteEdges: Edge[],
-): Graph {
-  // Positions are layout-derived (elk re-runs on load), so don't persist them into graph.json.
-  const mainNodes: GraphNode[] = canvasNodes.filter(isPmNode).map((rn) => rn.data.node);
-  const mainEdges: Edge[] = canvasEdges
-    // Drop synthetic hand-off / cross-section edges the views inject (xdep-*, xref::) — never persisted.
-    .filter((re) => !re.id.startsWith('xdep-') && !re.id.startsWith('xref::'))
-    .map((re) => ({
-      id: re.id,
-      source: re.source,
-      target: re.target,
-      kind: re.data?.kind ?? 'flow',
-      ...(typeof re.label === 'string' ? { label: re.label } : {}),
-    }));
-  return { id, title, version, nodes: [...mainNodes, ...notes], edges: [...mainEdges, ...noteEdges] };
 }

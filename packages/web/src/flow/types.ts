@@ -13,6 +13,8 @@ export interface NodeColors {
 export interface PmNodeData {
   node: GraphNode;
   colors?: NodeColors;
+  /** Compare view: how this card differs. Absent = normal editing. */
+  diff?: 'new' | 'changed' | 'removed' | 'same';
   [key: string]: unknown;
 }
 export type PmNode = Node<PmNodeData, 'pm'>;

@@ -7,6 +7,9 @@ import { z } from 'zod';
  * Generation from the graphs is deferred (Phase 1); the type is defined now.
  */
 
+/** Keeps fields it doesn't know, like the flow files do (see graph.ts). */
+const open = <T extends z.ZodRawShape>(shape: T) => z.object(shape).loose() as unknown as z.ZodObject<T>;
+
 /**
  * A canvas — a named group of sections (e.g. `web` vs `mobile`). The data for each canvas
  * lives under `data/canvas/<id>/sections/…`, and every section names its `canvas`. Optional:
@@ -17,7 +20,7 @@ export const manifestCanvasSchema = z.object({
   title: z.string().min(1),
 });
 
-export const manifestSectionSchema = z.object({
+export const manifestSectionSchema = open({
   id: z.string().min(1),
   title: z.string().min(1),
   /** Which canvas this section belongs to (matches a `canvases[].id`). Omit for single-canvas. */
@@ -31,9 +34,11 @@ export const manifestSectionSchema = z.object({
   nodeCount: z.number().int().nonnegative().optional(),
   /** How many nodes in this section carry a `review` flag — computed by the server on read, never stored. */
   reviewCount: z.number().int().nonnegative().optional(),
+  /** Why this section's file can't be shown (broken JSON, a missing file) — computed on read, never stored. */
+  problem: z.string().optional(),
 });
 
-export const manifestSchema = z.object({
+export const manifestSchema = open({
   project: z.string().min(1),
   version: z.number().int().positive().default(1),
   /** Named canvases in display order. Absent ⇒ a single implicit canvas holding every section. */

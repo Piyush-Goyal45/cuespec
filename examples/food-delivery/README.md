@@ -20,7 +20,8 @@ A made-up marketplace used to show the method end to end. It has three parts:
 9 sections, 123 nodes, 2 canvases. Open them:
 
 ```bash
-npm install && npm run dev        # from the repo root → http://localhost:5290
+npm install          # from the repo root
+npm run dev          # → http://localhost:5290
 ```
 
 | Canvas | Sections (spine order) | Shows |
@@ -47,9 +48,11 @@ checks every rule.
 | [`pages/`](e2e/pages/) · [`helpers/`](e2e/helpers/) · [`fixtures/`](e2e/fixtures/index.ts) | Page objects found by role and label; the sheet loader, the hostile-strings list, the absence check; `test`/`expect` and the `actor` fixture |
 | [`specs/mobile/dispatch/`](e2e/specs/mobile/dispatch/) + [`mobile/…/accept-delivery-v1.mobile.dart`](mobile/integration_test/mobile/dispatch/accept-delivery-v1.mobile.dart) | A **cross-device trio** (read-only sample): web half, recipe, phone half, coordinated by the baton |
 
-To run them: `cd e2e && npm install && npx playwright install chromium`, then `npx playwright test --ui`. The
-config starts the site for you, and the "fill" project builds the Store first. `E2E_SETUP=ui npx playwright test`
-builds every starting point through the screens instead of the API. `npm run parallel` runs many tests at once: it
+To run them, install the website once (`npm install` in `app/`), then the tests (`npm install` and
+`npx playwright install chromium` in `e2e/`), and run `npx playwright test` there. The config starts the site for you, and
+the "fill" project builds the Store first. For the window with buttons (`npx playwright test --ui`) see
+[the tutorial](../../docs/tutorial.md). With the setting `E2E_SETUP=ui` every starting point is built through the screens
+instead of the API (bash: `E2E_SETUP=ui npx playwright test`; PowerShell: `$env:E2E_SETUP='ui'; npx playwright test`). `npm run parallel` runs many tests at once: it
 shows which test unlocks which, asks, then runs (`npm run size-workers` first measures how many this machine can
 take). The other flows on the canvas
 are marked `refined`: designed, but no test written.

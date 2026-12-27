@@ -6,14 +6,18 @@
  *   node e2e/cuespec.cjs size-workers           how many tests at once can this machine take?
  *   node e2e/cuespec.cjs canvas [--port 7790]   open the flows on the canvas
  *   node e2e/cuespec.cjs validate               check the flow files
+ *   node e2e/cuespec.cjs context <section>      what to read before working on a feature
+ *   node e2e/cuespec.cjs skill [name]           the instructions for an AI agent: draft a flow, write a test, triage, …
  *   node e2e/cuespec.cjs engine <recipe>        one web + phone test
  *   node e2e/cuespec.cjs pack | related-specs   after a product change: what it touched, which tests to run
  *   node e2e/cuespec.cjs status | backfill      the run history
  *   node e2e/cuespec.cjs setup                  install and build the canvas (once per CueSpec version)
  *   node e2e/cuespec.cjs where                  which CueSpec is used
  *
- * It looks for CueSpec in this order: CUESPEC_DIR, then the plugin Claude Code installed. The plugin's folder has its
- * version in the name and differs per computer, so it is looked up on every run and never written into the project.
+ * On the canvas every card is shown. A map too crowded? Ask your agent to hide some flows; "Show detail" brings them back.
+ *
+ * It looks for CueSpec in this order: CUESPEC_DIR, a folder "cuespec" next to this project, a folder "cuespec" in your
+ * home folder. That differs per computer, so it is looked up on every run and never written into the project.
  *
  * It also reads e2e/.env (git-ignored: the app's address and test logins, see .env.example). A variable that is
  * already set wins over the file. playwright.config.ts imports this file, so both work the same way.
@@ -27,11 +31,16 @@ const { parseEnv } = require('node:util');
 
 // ---- this project ----
 const configFile = (() => {
+  const say = (message) => {
+    if (require.main !== module) throw new Error(message);
+    console.error(message);
+    process.exit(2);
+  };
   if (process.env.CUESPEC_CONFIG) return path.resolve(process.env.CUESPEC_CONFIG);
   for (let dir = __dirname; ; dir = path.dirname(dir)) {
     const file = path.join(dir, 'cuespec.config.mjs');
     if (fs.existsSync(file)) return file;
-    if (dir === path.dirname(dir)) throw new Error(`No cuespec.config.mjs in ${__dirname} or any folder above it.`);
+    if (dir === path.dirname(dir)) return say(`No cuespec.config.mjs in ${__dirname} or any folder above it. Copy it from CueSpec's templates folder to the root of your project.`);
   }
 })();
 // the tools and reporters start in other folders: tell them where the settings are
@@ -53,41 +62,19 @@ const versionOf = (dir) => {
     return '?';
   }
 };
-const newestFirst = (a, b) => versionOf(b).localeCompare(versionOf(a), 'en', { numeric: true });
-
-/** Where Claude Code keeps the installed plugin: its own list first, then the folder it copies plugins to. */
-function installedPlugins() {
-  const plugins = path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), '.claude'), 'plugins');
-  let listed = [];
-  try {
-    const all = JSON.parse(fs.readFileSync(path.join(plugins, 'installed_plugins.json'), 'utf8')).plugins;
-    listed = Object.entries(all).flatMap(([name, copies]) => (name.startsWith('cuespec@') ? copies.map((c) => c.installPath) : []));
-  } catch {
-    // not installed, or a Claude Code that keeps its list elsewhere: look at the folder
-  }
-  listed = listed.filter((dir) => typeof dir === 'string' && isCueSpec(dir));
-  if (listed.length) return listed.sort(newestFirst);
-  const list = (dir) => {
-    try {
-      return fs.readdirSync(dir).map((name) => path.join(dir, name));
-    } catch {
-      return [];
-    }
-  };
-  return list(path.join(plugins, 'cache')).flatMap((market) => list(path.join(market, 'cuespec'))).filter(isCueSpec).sort(newestFirst);
-}
-
 /** @returns {{ dir: string | null, problem: string }} */
 function findCueSpec() {
+  const root = path.dirname(configFile);
   const chosen = process.env.CUESPEC_DIR;
   if (chosen) {
-    const dir = path.resolve(path.dirname(configFile), chosen); // a relative path means: from the repo root
-    return isCueSpec(dir) ? { dir, problem: '' } : { dir: null, problem: `CUESPEC_DIR is ${chosen}, but CueSpec isn't there. Correct it, or remove it to use the installed plugin.` };
+    const dir = path.resolve(root, chosen); // a relative path means: from the repo root
+    return isCueSpec(dir) ? { dir, problem: '' } : { dir: null, problem: `CUESPEC_DIR is ${chosen}, but CueSpec isn't there. Correct it (it may be in e2e/.env).` };
   }
-  const dir = installedPlugins()[0] ?? null;
+  const beside = path.resolve(root, '..', 'cuespec');
+  const dir = [beside, path.join(os.homedir(), 'cuespec')].find(isCueSpec) ?? null;
   return {
     dir,
-    problem: dir ? '' : 'CueSpec was not found on this computer. In Claude Code: /plugin marketplace add Piyush-Goyal45/cuespec, then /plugin install cuespec@cuespec. Or clone https://github.com/Piyush-Goyal45/cuespec and set CUESPEC_DIR to that folder (in e2e/.env).',
+    problem: dir ? '' : `CueSpec was not found on this computer. Get it once, next to your project:\n  git clone https://github.com/Piyush-Goyal45/cuespec "${beside}"\nIs it somewhere else already? Then set CUESPEC_DIR to that folder in e2e/.env.`,
   };
 }
 
@@ -113,12 +100,37 @@ function setupMode() {
   return /^\s*setupMode:\s*['"]ui['"]/m.test(fs.readFileSync(configFile, 'utf8')) ? 'ui' : 'api';
 }
 
-module.exports = { cuespecReporters, findCueSpec, setupMode };
+/**
+ * For playwright.config.ts: the project with the web halves of web + phone tests (`<flow>.web.spec.ts` beside its
+ * `.orch.mjs`). Empty in a normal run and in the --ui window; there when the engine runs a test together with its phone.
+ * @template T
+ * @param {T} settings
+ * @returns {(T & { name: string, testMatch: RegExp })[]}
+ */
+function phoneHalf(settings) {
+  return process.env.BATON_URL || process.env.CUESPEC_PROJECTS_FILE ? [{ ...settings, name: 'phone', testMatch: /\.web\.spec\.\w+$/ }] : [];
+}
+
+module.exports = { cuespecReporters, findCueSpec, phoneHalf, setupMode };
+
+// ---- the instructions for an AI agent ----
+/** [text, exit code]: the instructions called `name`, or the list of them. */
+function skill(dir, name) {
+  const all = new Map();
+  for (const n of fs.readdirSync(path.join(dir, 'skills'))) all.set(n, path.join(dir, 'skills', n, 'SKILL.md'));
+  for (const f of fs.readdirSync(path.join(dir, 'agents'))) if (f.endsWith('.md')) all.set(f.slice(0, -3), path.join(dir, 'agents', f));
+  const file = all.get(name);
+  if (file) return [`(From ${file}. Paths in it that start with ../ are relative to that file.)\n\n${fs.readFileSync(file, 'utf8')}`, 0];
+  const about = (f) => /^description: (.*?)(\. |$)/m.exec(fs.readFileSync(f, 'utf8'))?.[1] ?? '';
+  const list = [...all].map(([n, f]) => `  ${n.padEnd(17)} ${about(f)}`).join('\n');
+  return [`${name ? `There are no instructions called "${name}". ` : ''}Print one with: node e2e/cuespec.cjs skill <name>\n\n${list}`, name ? 2 : 0];
+}
 
 // ---- the command line ----
 const TOOLS = {
   run: 'run/run.mjs',
   'size-workers': 'run/size-workers.mjs',
+  context: 'canvas/context.mjs',
   engine: 'orchestration/engine.mjs',
   pack: 'tracking/pack.mjs',
   'related-specs': 'tracking/related-specs.mjs',
@@ -132,13 +144,14 @@ async function main([command, ...args]) {
     process.exit(code);
   };
   const help = fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^#!.*\n\/\*\*\n|^ \* ?/gm, '');
-  if (!command || ['help', '--help', '-h'].includes(command)) stop(help, command ? 0 : 2);
-  if (!TOOLS[command] && !['canvas', 'validate', 'setup', 'where'].includes(command)) stop(`Unknown command "${command}".\n\n${help}`);
+  if (!command || ['help', '--help', '-h'].includes(command) || (['setup', 'where'].includes(command) && args.length)) stop(help, command ? 0 : 2);
+  if (!TOOLS[command] && !['canvas', 'validate', 'skill', 'setup', 'where'].includes(command)) stop(`Unknown command "${command}".\n\n${help}`);
 
   const { dir, problem } = findCueSpec();
   if (!dir) stop(problem);
   const root = path.dirname(configFile);
   if (command === 'where') stop(`CueSpec ${versionOf(dir)} in ${dir}`, 0);
+  if (command === 'skill') stop(...skill(dir, args[0]));
   if (command === 'setup') {
     console.log(`Preparing the canvas in ${dir}`);
     for (const step of ['npm install', 'npm run build']) {

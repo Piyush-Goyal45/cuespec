@@ -112,8 +112,8 @@ always reads:
 | **Global** instructions | how you like to work, on every project ("tell me the plan first", "never publish without asking") |
 | **Project** instructions | the product, its parts, its hard rules |
 | **E2E** instructions | the testing contract: the method, the hard rules, where things live |
-| **Constraint files** | known limits: things the product can't do yet, and things the test setup can't do yet. Two files, numbered differently |
-| **Decisions** | what a person decided, with the date |
+| **Constraint files** | known limits: things the product can't do yet, and things the test setup can't do yet. Each feature has its own file; what affects several features is in two project-wide ones |
+| **Decisions** | what a person decided, with the date: per feature, or project-wide |
 | **PROGRESS.md** | where the work stands right now: what ran, what's next. Survives a shutdown |
 
 Three habits keep these files true:
@@ -344,7 +344,7 @@ The full list, with the story behind each: [10 — Lessons](10-lessons.md).
 
 ## Where to start
 
-- **Look:** open the Forkful example on the canvas (`npm install && npm run dev` from the repo root).
+- **Look:** open the Forkful example on the canvas (`npm install`, then `npm run dev`, from the repo root).
 - **Try:** run the Forkful tests in UI mode with [the tutorial](tutorial.md).
-- **Use it on your project:** install the Claude Code plugin and type `/cuespec:start`. It shows you each step
-  and waits for your OK. See the [README](../README.md#quick-start).
+- **Use it on your project:** give your AI agent the two lines from the [README](../README.md#quick-start). It shows you each step
+  and waits for your OK.

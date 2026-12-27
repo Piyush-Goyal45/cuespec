@@ -2,7 +2,7 @@
 
 import { expect, type Locator } from '@playwright/test';
 
-/** Words that must never reach a user: raw errors, stack traces, status codes (e2e/CLAUDE.md, "clean errors"). */
+/** Words that must never reach a user: raw errors, stack traces, status codes (e2e/AGENTS.md, "clean errors"). */
 const RAW = /Exception|stack|undefined|\bnull\b|\b(400|401|403|404|409|422|500)\b|Something went wrong|schema/i;
 
 /** A refusal must be the app's exact message and clean: never a raw error. */

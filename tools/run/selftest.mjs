@@ -6,22 +6,23 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { wantsFullSpeed } from './full-speed.mjs';
 import { verdict } from './live-reporter.mjs';
 import { drift, macFreeMB } from './machine.mjs';
 import { judgePace, renderPace, usualTimes } from './pace.mjs';
 import { buildPlan, isOrdered, renderPlan } from './plan.mjs';
 import { schedule } from './schedule.mjs';
+import { folderFrom } from '../run-ledger/served-from.mjs';
 
 // ---- a user's project, for cuespec.cjs ----
-/** A throwaway project and Claude Code folder. `where()` = what `node e2e/cuespec.cjs where` answers there. */
+/** A throwaway project and home folder. `where()` = what `node e2e/cuespec.cjs where` answers there. */
 function project(use) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'cuespec self test ')); // spaces on purpose
-  const claude = path.join(dir, 'claude');
+  const home = path.join(dir, 'home');
   const e2e = path.join(dir, 'repo', 'e2e');
   const put = (file, text) => {
     mkdirSync(path.dirname(file), { recursive: true });
@@ -35,7 +36,7 @@ function project(use) {
   };
   const node = (args, env = {}) => {
     const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CUESPEC|E2E)_/.test(k)));
-    const r = spawnSync(process.execPath, args, { cwd: e2e, encoding: 'utf8', env: { ...clean, CLAUDE_CONFIG_DIR: claude, ...env } });
+    const r = spawnSync(process.execPath, args, { cwd: e2e, encoding: 'utf8', env: { ...clean, HOME: home, USERPROFILE: home, ...env } });
     return { code: r.status, out: r.stdout.trim(), err: r.stderr.trim() };
   };
   try {
@@ -47,8 +48,8 @@ function project(use) {
       put,
       copy,
       node,
-      cache: (version) => path.join(claude, 'plugins', 'cache', 'cuespec', 'cuespec', version),
-      list: (...folders) => put(path.join(claude, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'other@x': [{ installPath: dir }], 'cuespec@cuespec': folders.map((installPath) => ({ installPath })) } })),
+      beside: path.join(dir, 'cuespec'),
+      home: path.join(home, 'cuespec'),
       where: (env) => node(['cuespec.cjs', 'where'], env).out,
     });
   } finally {
@@ -561,25 +562,36 @@ const cases = {
     assert.ok(drift(38, 76) === 2 && drift(76, 38) === 2); // slower or faster at the end: both spoil it
   },
 
-  async 'the project finds the installed plugin again after an update'() {
-    project(({ copy, cache, list, where }) => {
-      list(copy(cache('0.9.0'), '0.9.0'));
-      assert.match(where(), /^CueSpec 0\.9\.0 in /);
-      list(copy(cache('0.10.0'), '0.10.0')); // the old folder is still there
-      assert.match(where(), /^CueSpec 0\.10\.0 in /);
-      list(cache('0.8.0')); // the list names a folder that is gone: newest copy, and 0.10 is newer than 0.9
-      assert.match(where(), /^CueSpec 0\.10\.0 in /);
-    });
-  },
-
-  async 'CUESPEC_DIR wins, and a wrong one is said, not replaced by another copy'() {
-    project(({ e2e, put, copy, cache, list, where }) => {
-      list(copy(cache('0.9.0'), '0.9.0'));
+  async 'CueSpec is found next to the project, else in the home folder; CUESPEC_DIR wins, and a wrong one is said'() {
+    project(({ e2e, put, copy, beside, home, where }) => {
+      assert.match(where(), /^CueSpec was not found on this computer\..*git clone .*cuespec"/s);
+      copy(home, '0.1.0');
+      assert.match(where(), /^CueSpec 0\.1\.0 in /);
+      copy(beside, '0.2.0');
+      assert.match(where(), /^CueSpec 0\.2\.0 in /);
       const clone = copy(path.join(e2e, '..', '..', 'my clone'), '0.1.5');
       assert.match(where({ CUESPEC_DIR: clone }), /^CueSpec 0\.1\.5 in /);
       put(path.join(e2e, '.env'), 'CUESPEC_DIR=../my clone\n');
       assert.match(where(), /^CueSpec 0\.1\.5 in /);
-      assert.match(where({ CUESPEC_DIR: 'gone' }), /^CUESPEC_DIR is gone, but/);
+      assert.match(where({ CUESPEC_DIR: 'gone' }), /^CUESPEC_DIR is gone, but/); // not silently another copy
+    });
+  },
+
+  async 'the instructions for an agent: complete, neutral, and every file they name exists'() {
+    const root = fileURLToPath(new URL('../..', import.meta.url));
+    project(({ node }) => {
+      const list = node(['cuespec.cjs', 'skill'], { CUESPEC_DIR: root }).out;
+      const names = [...list.matchAll(/^ {2}([a-z0-9-]+) /gm)].map((m) => m[1]);
+      assert.ok(['start', 'author-flow', 'write-test', 'triage-red', 'track-changes', 'resume-work', 'e2e-setup', 'test-reviewer', 'impact-predictor'].every((n) => names.includes(n)));
+      for (const name of names) {
+        const { out, code } = node(['cuespec.cjs', 'skill', name], { CUESPEC_DIR: root });
+        const file = /^\(From (.+?)\. Paths/.exec(out)[1];
+        assert.equal(code, 0);
+        for (const [, link] of out.matchAll(/`((?:\.\.\/)+[^`<\s]*)/g)) assert.ok(existsSync(path.resolve(path.dirname(file), link)), `${name}: ${link}`);
+        for (const [, other] of out.matchAll(/cuespec\.cjs skill ([a-z-]+)/g)) assert.ok(names.includes(other), `${name}: skill ${other}`);
+        assert.doesNotMatch(out, /\$\{|\b(sonnet|opus|gpt|gemini)\b/i);
+      }
+      assert.equal(node(['cuespec.cjs', 'skill', 'nope'], { CUESPEC_DIR: root }).code, 2);
     });
   },
 
@@ -588,7 +600,7 @@ const cases = {
       const load = ['-e', "const c = require('./cuespec.cjs'); console.log(JSON.stringify([c.cuespecReporters(), c.setupMode()]))"];
       const first = node(load);
       assert.equal(first.out, '[[],"api"]'); // and a setupMode in a comment isn't the choice
-      assert.match(first.err, /NOT added to the run history.*\/plugin install cuespec@cuespec/s);
+      assert.match(first.err, /NOT added to the run history.*git clone https:\/\/github\.com/s);
       assert.equal(node(load, { CUESPEC_MISSING_SAID: '1' }).err, ''); // a worker process
       assert.equal(node(['cuespec.cjs', 'run']).code, 2);
     });
@@ -604,8 +616,8 @@ const cases = {
   },
 
   async 'a tool gets its arguments, the repo root and the address, and its exit code comes back'() {
-    project(({ e2e, put, copy, cache, node }) => {
-      copy(cache('0.9.0'), '0.9.0'); // no list at all: found in the folder
+    project(({ e2e, put, copy, beside, node }) => {
+      copy(beside, '0.9.0');
       put(path.join(e2e, '.env'), 'E2E_BASE_URL=http://file\n');
       const r = node(['cuespec.cjs', 'run', 'a b', '--yes']);
       const [cwd, args, url] = JSON.parse(r.out);
@@ -648,6 +660,63 @@ const cases = {
       const md = readFileSync(path.join(e2e, 'run-ledger', 'STATUS.md'), 'utf8');
       assert.match(md, /10-add-v1 \| \*\*failed\*\* \(1 of 2 tests pass\).*red: E2E-10-002; last run covered only part/);
       assert.match(md, /20-pay-v1 \| pass \(1 of 1 tests pass\).*blocked .*so not tested then/);
+    });
+  },
+
+  async 'context names the files of a feature and of what it builds on, also through a Store, and no others'() {
+    project(({ e2e, put, node }) => {
+      const sections = {
+        accounts: flow('sign-up', [], 'E2E-1-1', ['customer']),
+        saved: { nodes: [{ id: 'st', type: 'credential', requires: ['customer'], produces: ['saved-customer'] }], edges: [] },
+        menu: flow('dish', [], 'E2E-2-1', ['menu']),
+        checkout: flow('pay', ['saved-customer', 'menu'], 'E2E-3-1', ['order']),
+        kitchen: flow('cook', ['order'], 'E2E-4-1', []),
+      };
+      for (const [id, g] of Object.entries(sections)) put(path.join(e2e, 'data', `${id}.json`), JSON.stringify(g));
+      put(path.join(e2e, 'data', 'manifest.json'), JSON.stringify({ sections: Object.keys(sections).map((id) => ({ id, canvas: 'web', graph: `${id}.json` })) }));
+      put(path.join(e2e, 'docs', 'DECISIONS.md'), 'x');
+      for (const id of ['accounts', 'checkout', 'kitchen']) put(path.join(e2e, 'docs', 'features', `${id}.md`), 'x');
+      const ask = (...a) => node(['cuespec.cjs', 'context', ...a], { CUESPEC_DIR: fileURLToPath(new URL('../..', import.meta.url)) });
+      const { out } = ask('checkout');
+      assert.deepEqual(out.match(/e2e\/docs\/\S+\.md/g), ['e2e/docs/DECISIONS.md', 'e2e/docs/features/checkout.md', 'e2e/docs/features/accounts.md']);
+      assert.match(out, /builds on .*menu.*nothing recorded/);
+      assert.match(ask('menu').out, /Nothing recorded about "menu" itself yet/);
+      assert.deepEqual([ask('nope').code, ask().code], [2, 0]);
+    });
+  },
+
+  async 'which copy of the app is running: mine, another one, or not known'() {
+    const mine = path.resolve('/work/shop');
+    const other = path.resolve('/work/shop-old');
+    const vite = (dir) => `node "${path.join(dir, 'node_modules', '.bin', '..', 'vite', 'bin', 'vite.js')}"`;
+    const npm = `"${path.resolve('/tools/nodejs/node.exe')}" "${path.resolve('/tools/nodejs/node_modules/npm/bin/npm-cli.js')}" run dev`;
+    assert.equal(folderFrom([vite(mine)], mine), mine);
+    assert.equal(folderFrom([vite(path.join(mine, 'frontend')), npm], mine), mine);
+    assert.equal(folderFrom([vite(other), npm], mine), other); // "shop-old" starts like "shop" but isn't it
+    assert.equal(folderFrom([`python ${path.join(mine, 'manage.py')} runserver`], mine), mine);
+    assert.equal(folderFrom([npm, 'docker-proxy -p 3000'], mine), null);
+  },
+
+  async 'a run record that was cut off does not swallow the next one'() {
+    project(({ e2e, put, node }) => {
+      const file = put(path.join(e2e, 'run-ledger', 'runs.jsonl'), '{"at":"2026-01-01","flow":"web:a","sta');
+      const env = { CUESPEC_DIR: fileURLToPath(new URL('../..', import.meta.url)) };
+      const add = `import(${JSON.stringify(pathToFileURL(fileURLToPath(new URL('../run-ledger/ledger.mjs', import.meta.url))).href)}).then((l) => { l.appendRun({ flow: 'web:b', status: 'PASSED' }, { baseUrl: 'http://localhost:1' }); console.log(l.readLedger().map((r) => r.flow + ' ' + r.product.app?.mismatch).join()); })`;
+      assert.equal(node(['-e', add], { ...env, CUESPEC_CONFIG: path.join(e2e, '..', 'cuespec.config.mjs') }).out.replace('undefined', 'null'), 'web:b null'); // nothing answers there: not known, not "fine"
+      assert.equal(readFileSync(file, 'utf8').split('\n').length, 3);
+    });
+  },
+
+  async 'broken files are named in one sentence, without a stack trace'() {
+    project(({ e2e, put, node }) => {
+      const env = { CUESPEC_DIR: fileURLToPath(new URL('../..', import.meta.url)) };
+      put(path.join(e2e, 'data', 'manifest.json'), JSON.stringify({ sections: [{ id: 'menu', canvas: 'web', graph: 'menu.json' }] }));
+      put(path.join(e2e, 'data', 'menu.json'), '{\n "id": "menu"\n "nodes": []\n}');
+      const r = node(['cuespec.cjs', 'context', 'menu'], env);
+      assert.match(r.err, /^e2e\/data\/menu\.json is not valid JSON: look near line 3 [^\n]*$/);
+      assert.equal(r.code, 2);
+      put(path.join(e2e, '..', 'cuespec.config.mjs'), 'export default {');
+      assert.match(node(['cuespec.cjs', 'context', 'menu'], env).err, /^[^\n]*cuespec\.config\.mjs can't be read: [^\n]*$/);
     });
   },
 

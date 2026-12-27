@@ -3,6 +3,11 @@ export interface SectionParams {
   id: string;
 }
 
+/** The canvas a section is on; needed when two canvases have a section with the same id. */
+export interface SectionQuery {
+  canvas?: string;
+}
+
 export interface ErrorBody {
   error: string;
   message: string;

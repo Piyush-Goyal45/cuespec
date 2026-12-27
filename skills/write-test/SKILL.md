@@ -5,10 +5,13 @@ description: Turn APPROVED CueSpec flow nodes into end-to-end tests — Playwrig
 
 # Write tests from approved flows
 
-**Read first:** the project's `e2e/CLAUDE.md` (the QA contract) and, for phone halves,
-`e2e/docs/MOBILE_SCRIPT_AUTHORING.md`. Background: `${CLAUDE_PLUGIN_ROOT}/docs/05-writing-web-tests.md` and
-`${CLAUDE_PLUGIN_ROOT}/docs/06-mobile-and-cross-device.md`. Worked samples:
-`${CLAUDE_PLUGIN_ROOT}/examples/food-delivery/e2e/`.
+**No `e2e/cuespec.cjs` in the project?** It was set up by an older CueSpec. Say so and offer the upgrade (`e2e-setup`, "A
+project set up by an older CueSpec") before you go on; the commands below need that file.
+
+**Read first:** the project's `e2e/AGENTS.md` (what is correct), `e2e/docs/TEST_CODE.md` (how tests are built), the files `node e2e/cuespec.cjs context <section>` prints
+(decisions and known limits for this feature) and, for phone halves, `e2e/docs/MOBILE_SCRIPT_AUTHORING.md`. The rules are complete there. Only if one is unclear, or for a first
+phone test, open the background in `../../docs/` (05 web, 06 phone). Worked samples:
+`../../examples/food-delivery/e2e/`.
 
 ## Gate
 
@@ -33,29 +36,34 @@ may be coded. If a node is still flagged, stop and say so.
 3. **One spec file per flow version** (`NN-<workflow>-v<version>.spec.ts`), with a header naming the flow,
    version, roles and source of truth. Wrap preconditions in `test.step('SETUP — …')` and the behaviour in
    `test.step('SUBJECT — …')`. Test ids `E2E-<NN>-<case>` in title order.
-   **Written to run next to other tests** (`e2e/CLAUDE.md` §5): each test builds its own start and checks only its
+   **Written to run next to other tests** (`e2e/docs/TEST_CODE.md` §5): each test builds its own start and checks only its
    own records. `describe.serial` only when a test uses the previous test's result. `@serial` only when it changes or
    counts something everyone shares and can't have its own account.
 4. **Assert the flow's `expectedByRole`, all of it**: every party (separate browser contexts), tab moves on every
    side, exact computed values, absence only after a load anchor, errors refused + in place + clean. If the app
-   breaks the rule, the test stays red. Never loosen it.
+   breaks the rule, the test stays red. Never loosen it. **Fail fast:** the first check waits for the screen, the soft checks
+   after it use a 2-second limit (`e2e/docs/TEST_CODE.md`, rule 29).
 5. **Cross-device:** `<workflow>-vN.web.spec.ts` + `.orch.mjs` recipe + `.mobile.dart` (inside the Flutter app),
-   coordinated through the baton (`${CLAUDE_PLUGIN_ROOT}/harness/`).
-6. **Independent review.** Spawn the `test-reviewer` agent with the spec paths and the flow section. Fix what it
+   coordinated through the baton (`../../harness/`).
+6. **Independent review.** Have a **fresh** agent (a sub-agent, or a new conversation the user opens) review them with
+   `node e2e/cuespec.cjs skill test-reviewer`, the spec paths and the flow section. Never review your own tests instead. Fix what it
    proves.
-7. **Live run**, file by file first, against the real stack (`npx --no-install playwright test <file>` in the test
-   folder, so only the project's own Playwright runs; or
-   `node e2e/cuespec.cjs engine <recipe>` with a phone attached). Both read the address and test logins from `e2e/.env`;
+7. **Live run** against the real stack, **with the runner**: `node e2e/cuespec.cjs run <ids or folder>`. It prints the plan: what
+   starts right away and what each gate unlocks. Tell the user that plan in plain words. If they already asked you to run
+   the tests, that is the OK: start it with `--yes`. Otherwise wait for it. Plain Playwright (`npx --no-install playwright test <file>`, inside the test
+   folder) is only for working on **one** file: it knows no gates and runs one test at a time. Web + phone:
+   `node e2e/cuespec.cjs engine <recipe>` with a phone or an Android emulator connected; without one it stops before starting anything. All read the address and test logins from `e2e/.env`;
    if it doesn't exist yet, offer to create it (`e2e-setup`, step 2) instead of typing them into every command. Use the
-   `triage-red` skill for every red.
+   `triage-red` skill for every red; a new failure isn't labelled "correct-red" before the user confirms it.
+   The plan says "not measured yet"? After this first run, **green or red**, offer `node e2e/cuespec.cjs size-workers` (about three
+   minutes; it leaves out tests that are red anyway).
 8. **Link.** Set each node's `specRef` (comma-separated ids) and `status: "coded"`. On the step before a producing
    end, **the first id is the gate** (everything below waits for it), so a known-bug id goes after it. Everything the
    tests take from a Store must be in the workflow's `requires`; if it isn't, that is a flow change: flag it for
    review. Update every doc the change made untrue in the same pass.
-9. **Run them together.** `node e2e/cuespec.cjs run <ids or folder>` prints the plan: what starts right away and what each gate unlocks. **Show it to the user in plain words and wait for their
-   OK**, then run the same command with `--yes`. A test that passes alone but fails here shares something with
-   another test: find what, don't lower the worker count. If the machine was never measured, offer
-   `node e2e/cuespec.cjs size-workers` first.
+9. **Run once more, linked.** The runner reads the gates from `specRef`, so run the folder again after step 8: `node e2e/cuespec.cjs run
+   <folder> --yes`. A test that passes alone but fails here shares something with
+   another test: find what, don't lower the worker count. In the notes, write the runner's command as the way to run the tests.
 
-Ask before spawning more than one agent, and say which model. Escalate instead of improvising: if a step can't
+Ask before starting more than one agent, and say which model. Escalate instead of improvising: if a step can't
 be driven through the UI, stop and ask. Never fall back to an API call to get past a step in a test's subject.

@@ -23,6 +23,7 @@
     "start": "tsx packages/server/src/cli.ts --data ./examples/food-delivery/data --web packages/web/dist --port 7790",
     "serve": "tsx packages/server/src/cli.ts --web packages/web/dist --port 7790",
     "validate": "tsx tools/canvas/validate.ts",
+    "selftest": "tsx tools/canvas/selftest.ts && node tools/run/selftest.mjs && node tools/tracking/selftest.mjs",
     "typecheck": "npm run typecheck -w @cuespec/schema && npm run typecheck -w @cuespec/server && npm run typecheck -w @cuespec/web"
   },
   "devDependencies": {

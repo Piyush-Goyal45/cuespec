@@ -12,7 +12,7 @@
  * and when E2E_LEDGER=off. Never fails the run: appendRun() swallows its own errors.
  */
 import path from 'node:path';
-import { appendRun } from '../run-ledger/ledger.mjs';
+import { appendRun, wrongAppWarning } from '../run-ledger/ledger.mjs';
 
 export default class LedgerReporter {
   constructor() {
@@ -40,10 +40,11 @@ export default class LedgerReporter {
 
   onEnd() {
     if (this.off) return;
+    let warning = null;
     for (const [file, cases] of this.byFile) {
       const ran = cases.filter((c) => c.ok !== null);
       const status = !ran.length ? 'SKIPPED' : ran.every((c) => c.ok) ? 'PASSED' : 'FAILED';
-      appendRun(
+      const line = appendRun(
         {
           startedAt: this.startedAt,
           flow: `web:${file}`,
@@ -58,7 +59,9 @@ export default class LedgerReporter {
         },
         { baseUrl: process.env.E2E_BASE_URL }
       );
+      warning ??= wrongAppWarning(line);
     }
+    if (warning) process.stdout.write(`\n${warning}\n`);
   }
 
   printsToStdio() {

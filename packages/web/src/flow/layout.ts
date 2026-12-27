@@ -10,7 +10,7 @@ const elk = new ELK();
 
 export const NODE_WIDTH = 260;
 
-function nodeHeight(node: GraphNode): number {
+export function nodeHeight(node: GraphNode): number {
   if (node.type === 'action' || node.type === 'looper') return 104;
   // A credential renders its full describes text in the body — estimate the wrapped height so ELK
   // reserves enough room and does not pack neighbours on top of it (~34 chars/line at 260px width).
@@ -180,8 +180,11 @@ interface SectionInner {
 async function layoutSectionInner(
   members: GraphNode[],
   edges: Edge[],
-  groupOf: Record<string, string>,
+  allGroups: Record<string, string>,
+  keepBoxes: ReadonlySet<string>,
 ): Promise<SectionInner> {
+  // "<section>::" is the empty group: straight in the section's box
+  const groupOf = Object.fromEntries(Object.entries(allGroups).filter(([, g]) => !g.endsWith('::')));
   const byFeature = new Map<string, GraphNode[]>();
   const ungrouped: GraphNode[] = [];
   for (const m of members) {
@@ -194,9 +197,7 @@ async function layoutSectionInner(
       ungrouped.push(m);
     }
   }
-  // Nest only when the section genuinely has ≥2 features; a single-feature section (e.g. a store)
-  // stays one flat box so we don't draw a redundant sub-box identical to the section.
-  const nested = byFeature.size >= 2;
+  const nested = groupsGetBoxes([...byFeature.keys()], ungrouped.length > 0, keepBoxes);
   const toElk = (n: GraphNode): ElkNode => ({ id: n.id, width: NODE_WIDTH, height: nodeHeight(n) });
   const toElkEdge = (e: Edge) => ({ id: e.id, sources: [e.source], targets: [e.target] });
   // With nesting, an edge whose ends share a feature is declared INSIDE that feature container; all
@@ -405,7 +406,7 @@ async function layoutWorkflowBlocksInner(members: GraphNode[], edges: Edge[]): P
   return { width: outer.width, height: outer.height, featureBoxes: [], placements, routes };
 }
 
-async function layoutAllSections(graph: Graph): Promise<LayoutResult> {
+async function layoutAllSections(graph: Graph, keepBoxes: ReadonlySet<string>): Promise<LayoutResult> {
   const { groupOf, labels } = deriveGroups(graph);
   const mainNodes = graph.nodes.filter((n) => !isNote(n));
   const mainIds = new Set(mainNodes.map((n) => n.id));
@@ -453,9 +454,9 @@ async function layoutAllSections(graph: Graph): Promise<LayoutResult> {
       const intra = mainEdges.filter((e) => memberIds.has(e.source) && memberIds.has(e.target));
       inners.set(
         section,
-        WORKFLOW_BLOCK_SECTIONS.has(section)
+        WORKFLOW_BLOCK_SECTIONS.has(section) && ![...keepBoxes].some((b) => b.startsWith(`${section}::`))
           ? await layoutWorkflowBlocksInner(members, intra)
-          : await layoutSectionInner(members, intra, groupOf),
+          : await layoutSectionInner(members, intra, groupOf, keepBoxes),
       );
     }),
   );
@@ -594,88 +595,32 @@ async function layoutAllSections(graph: Graph): Promise<LayoutResult> {
   return { placements, routes, groups };
 }
 
-async function layoutSingle(graph: Graph): Promise<LayoutResult> {
-  const { groupOf, labels } = deriveGroups(graph);
-  const mainNodes = graph.nodes.filter((n) => !isNote(n));
-  const mainIds = new Set(mainNodes.map((n) => n.id));
-  // 'alt' dependency lines are select-only (Canvas hides them until their node is picked); they must
-  // not enter elk or the base layout spreads to reserve room for a line nobody sees, and on-select
-  // the line would thread stale elk bends instead of routing cleanly around the card bodies. Excluded
-  // here (mirrors layoutAllSections) → they render bend-less via routeAroundNodes. Layout-neutral.
-  const mainEdges = graph.edges.filter(
-    (e) => mainIds.has(e.source) && mainIds.has(e.target) && !e.id.startsWith('xdep-alt'),
-  );
+/**
+ * Do the groups of a section get their own boxes? Only when it says something: a section whose cards all share ONE feature
+ * (e.g. a store) stays one flat box, so we don't draw a redundant sub-box identical to the section.
+ */
+const groupsGetBoxes = (groups: string[], othersToo: boolean, keepBoxes: ReadonlySet<string>): boolean =>
+  groups.length >= 2 || (groups.length === 1 && (othersToo || keepBoxes.has(groups[0]!)));
 
-  // ONE section: lay its interior out with the SAME shared inner the all-sections view uses (flat /
-  // nested, or workflow-blocks for the tangled sections), so a section reads IDENTICALLY whether it's
-  // opened alone or in the big picture (all-sections is canonical). Unboxed reference nodes (mobile
-  // cross-section pointers) are then arranged around the section box by a small outer pass.
-  const section = graph.id;
-  const members = mainNodes.filter((n) => groupOf[n.id]);
-  const ungrouped = mainNodes.filter((n) => !groupOf[n.id]);
-  const intra = mainEdges.filter((e) => groupOf[e.source] && groupOf[e.target]);
-
-  const inner = WORKFLOW_BLOCK_SECTIONS.has(section)
-    ? await layoutWorkflowBlocksInner(members, intra)
-    : await layoutSectionInner(members, intra, groupOf);
-
-  const placements: Record<string, PlacedNode> = {};
-  const groups: GroupBox[] = [];
-  const routes: Record<string, XY[]> = {};
-
-  // Section-box origin: (0,0) normally; positioned by an outer pass when reference nodes sit around it.
-  let sx = 0;
-  let sy = 0;
-  if (ungrouped.length) {
-    const outerNodes = [
-      { id: `sec::${section}`, width: inner.width, height: inner.height },
-      ...ungrouped.map((n) => ({ id: n.id, width: NODE_WIDTH, height: nodeHeight(n) })),
-    ];
-    const outerEdges = mainEdges
-      .filter((e) => !groupOf[e.source] || !groupOf[e.target])
-      .map((e) => ({
-        id: e.id,
-        source: groupOf[e.source] ? `sec::${section}` : e.source,
-        target: groupOf[e.target] ? `sec::${section}` : e.target,
-      }));
-    const outer = await elkLayered(outerNodes, outerEdges, OUTER_OPTIONS);
-    const box = outer.boxes[`sec::${section}`];
-    if (box) {
-      sx = box.x;
-      sy = box.y;
-    }
-    for (const n of ungrouped) {
-      const b = outer.boxes[n.id] ?? { x: 0, y: 0 };
-      placements[n.id] = { x: b.x, y: b.y };
-    }
-    for (const [id, r] of Object.entries(outer.routes)) routes[id] = r;
+/** The box each card is in ("<section>" or "<section>::<group>"), without arranging anything. Cards without a box are left out. */
+export function boxOfCards(graph: Graph, keepBoxes: ReadonlySet<string>): Record<string, string> {
+  const { groupOf } = deriveGroups(graph);
+  const bySection = new Map<string, string[]>();
+  for (const id of Object.keys(groupOf)) {
+    const section = id.split('::')[0]!;
+    bySection.set(section, [...(bySection.get(section) ?? []), id]);
   }
-
-  // section box + nested feature sub-boxes + members (interior from the shared inner).
-  groups.push({ id: section, label: prettifySection(section), x: sx, y: sy, width: inner.width, height: inner.height });
-  for (const fb of inner.featureBoxes) {
-    groups.push({
-      id: fb.feature,
-      label: labels[fb.feature] ?? fb.feature,
-      x: fb.x,
-      y: fb.y,
-      width: fb.width,
-      height: fb.height,
-      parentId: `group__${section}`,
-    });
+  const out: Record<string, string> = {};
+  for (const [section, ids] of bySection) {
+    const groups = [...new Set(ids.map((id) => groupOf[id]!).filter((g) => !g.endsWith('::')))];
+    const blocks = WORKFLOW_BLOCK_SECTIONS.has(section) && ![...keepBoxes].some((b) => b.startsWith(`${section}::`));
+    const nested = !blocks && groupsGetBoxes(groups, ids.some((id) => groupOf[id]!.endsWith('::')), keepBoxes);
+    for (const id of ids) out[id] = nested && !groupOf[id]!.endsWith('::') ? groupOf[id]! : section;
   }
-  for (const m of members) {
-    const p = inner.placements[m.id] ?? { x: 0, y: 0, feature: null };
-    placements[m.id] = { x: p.x, y: p.y, parentId: p.feature ? `group__${p.feature}` : `group__${section}` };
-  }
-  for (const e of intra) {
-    const r = inner.routes[e.id];
-    if (r) routes[e.id] = r.map((p) => ({ x: p.x + sx, y: p.y + sy }));
-  }
-
-  return { placements, routes, groups };
+  return out;
 }
 
-export async function layoutGraph(graph: Graph): Promise<LayoutResult> {
-  return graph.id === '__all__' ? layoutAllSections(graph) : layoutSingle(graph);
+/** `keepBoxes` = groups that get a box even where one alone would normally not be drawn (someone made or moved it). */
+export async function layoutGraph(graph: Graph, keepBoxes: ReadonlySet<string> = new Set()): Promise<LayoutResult> {
+  return layoutAllSections(graph, keepBoxes);
 }

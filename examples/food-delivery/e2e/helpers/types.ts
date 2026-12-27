@@ -12,7 +12,7 @@ export interface RestaurantLogin extends Login {
   readonly restaurantName: string;
 }
 
-/** The kinds of looper rows (e2e/CLAUDE.md §7). A complex value the field should ACCEPT is a positive case. */
+/** The kinds of looper rows (e2e/docs/TEST_CODE.md §7). A complex value the field should ACCEPT is a positive case. */
 export const CASE_KINDS = [
   'positive-baseline',
   'complex-but-valid',

@@ -14,7 +14,8 @@ export default defineConfig({
       // Stays on the loopback ON PURPOSE: this proxy runs inside the Vite process, on the same
       // machine as the API, so the browser only ever talks to Vite's own origin. Point it at
       // another host only if the API genuinely moves to a different box.
-      '/api': 'http://127.0.0.1:7790',
+      // changeOrigin: the API only answers to this computer's own names, also when Vite is open to the LAN.
+      '/api': { target: 'http://127.0.0.1:7790', changeOrigin: true },
     },
   },
   preview: {

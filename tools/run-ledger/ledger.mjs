@@ -22,6 +22,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { loadConfig } from '../config.mjs';
+import { inside, servedFrom } from './served-from.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CFG = await loadConfig();
@@ -93,17 +94,18 @@ export function productInfo({ baseUrl = process.env.E2E_BASE_URL, withMobile = f
     // E2E_PRODUCT_DIR is only a claim. Check it against the checkouts the running dev servers were actually
     // started from — once, a stale backend + web app from another checkout kept the ports, and seven runs were
     // recorded against the new code while they tested the old branch.
-    const servedFrom = servedFromCheckouts();
-    if (out.app && servedFrom) {
-      out.app.servedFrom = servedFrom;
-      out.app.mismatch = servedFrom.length > 0 && !servedFrom.every((d) => samePath(d, dir));
+    // Two looks: who answers at the address of the app, and (with separate web and server folders) which checkouts
+    // the dev servers belong to. `mismatch: null` = it can't be told, which is not the same as "fine".
+    const answering = servedFrom(baseUrl, dir);
+    const from = [...new Set([...(answering ? [answering] : []), ...(servedFromCheckouts() ?? [])])];
+    if (out.app) {
+      out.app.servedFrom = from;
+      out.app.mismatch = from.length ? !from.every((d) => inside(d, dir)) : null;
     }
   }
   if (withMobile) out.mobile = at(resolve(process.env.E2E_MOBILE_DIR ?? resolve(CFG.root, CFG.mobile.dir)));
   return out;
 }
-
-const samePath = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
 
 let servedCache;
 /**
@@ -200,7 +202,9 @@ export function appendRun(report, { baseUrl = process.env.E2E_BASE_URL, note = n
       ...(note ? { note } : {}),
     };
     mkdirSync(dirname(LEDGER_PATH), { recursive: true });
-    appendFileSync(LEDGER_PATH, `${JSON.stringify(line)}\n`, 'utf8');
+    // a line that was cut off (power loss, full disk) must not swallow this one
+    const cut = existsSync(LEDGER_PATH) && !/(^|\n)$/.test(readFileSync(LEDGER_PATH, 'utf8'));
+    appendFileSync(LEDGER_PATH, `${cut ? '\n' : ''}${JSON.stringify(line)}\n`, 'utf8');
     return line;
   } catch {
     return null; // recording is best-effort by design
@@ -220,7 +224,13 @@ export function readLedger() {
         return null;
       }
     })
-    .filter(Boolean);
+    .filter((run) => run && typeof run.flow === 'string');
+}
+
+/** One sentence when a run tested another copy of the app, or null. */
+export function wrongAppWarning(line) {
+  const app = line?.product?.app;
+  return app?.mismatch ? `WRONG APP? These tests ran against ${app.servedFrom.join(' and ')}, not ${app.dir}. Stop the old copy, start yours and run again: this result says nothing about your code.` : null;
 }
 
 /** The LATEST run per flow per target - "where do we stand", as opposed to "what have we ever run". */

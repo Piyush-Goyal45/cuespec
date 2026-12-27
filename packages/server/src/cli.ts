@@ -54,6 +54,13 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write(`[cuespec] fatal: ${error instanceof Error ? error.stack ?? error.message : String(error)}\n`);
+  const { code, port } = error as { code?: string; port?: number };
+  const message =
+    code === 'EADDRINUSE'
+      ? `port ${port} is already in use: another canvas may be open. Close it, or add --port <another number>`
+      : code === 'ERR_SOCKET_BAD_PORT' || code === 'EACCES'
+        ? 'this port cannot be used. Give another one: --port <number between 1024 and 65535>'
+        : `fatal: ${error instanceof Error ? error.stack ?? error.message : String(error)}`;
+  process.stderr.write(`[cuespec] ${message}\n`);
   process.exit(1);
 });

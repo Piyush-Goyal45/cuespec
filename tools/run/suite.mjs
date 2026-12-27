@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { abs } from '../config.mjs';
+import { abs, readJson } from '../config.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -84,8 +84,7 @@ export async function listTests(cfg, env) {
 /** Every section's graph, with the canvas it belongs to. */
 export function readCanvas(cfg) {
   const data = abs(cfg, cfg.flowData);
-  const manifest = JSON.parse(readFileSync(path.join(data, 'manifest.json'), 'utf8'));
-  return manifest.sections
-    .filter((s) => existsSync(path.join(data, s.graph)))
-    .map((s) => ({ canvas: s.canvas ?? 'default', section: s.id, graph: JSON.parse(readFileSync(path.join(data, s.graph), 'utf8')) }));
+  const manifest = readJson(path.join(data, 'manifest.json'), `${cfg.flowData}/manifest.json`);
+  // cards that belong to no section are somebody's sketch: they never lead to a test
+  return manifest.sections.filter((s) => s.id !== 'loose-cards').map((s) => ({ canvas: s.canvas ?? 'default', section: s.id, graph: readJson(path.join(data, s.graph), `${cfg.flowData}/${s.graph}`) }));
 }
