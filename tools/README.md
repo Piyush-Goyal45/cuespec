@@ -12,7 +12,7 @@ repo (or the file named by `CUESPEC_CONFIG`); see [`config.mjs`](config.mjs) for
 | `run-ledger/` | `ledger.mjs` (append / read), `status.mjs` (STATUS.md incl. never-run flows), `backfill.mjs` | [08](../docs/08-run-ledger-and-triage.md) |
 | `reporters/` | Playwright reporters: `ledger.mjs` (web runs into the ledger), `triage.ts` (BROKEN vs VERDICT) | [08](../docs/08-run-ledger-and-triage.md) |
 | `canvas/` | `validate.ts`: the flow checker (`npm run validate -- --data <dir>`); `context.mjs`: what to read before working on a feature; `selftest.ts` → 18 trick cases about editing, undo, saving and comparing | [04](../docs/04-flow-authoring.md), [03](../docs/03-context-for-agents.md#one-file-per-feature-plus-the-project-wide-ones) |
-| `demo/` | `build-demo.mjs`: builds the static playground (`npm run build:demo [-- --data <dir>]`); edits stay in the visitor's tab | [canvas](../docs/canvas.md) |
+| `demo/` | `build-demo.mjs`: builds the hosted canvas, a static site (`npm run build:demo [-- --data <dir>]`); visitors' flows stay in their own browser | [canvas](../docs/canvas.md) |
 
 In a project set up by CueSpec, run them as `node e2e/cuespec.cjs <tool>` (`run`, `size-workers`, `engine`, `pack`, …;
 `--help` lists them): [that file](../templates/e2e/cuespec.cjs) finds this folder and reads `e2e/.env`. Directly, run them

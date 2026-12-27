@@ -2,51 +2,65 @@
 
 # CueSpec
 
-**Draw the flow. Approve it. Prove it.**
+**Show your AI what your app must do. See it when that changes.**
 
-**Try it live:** [CueSpec Canvas](https://cuespec.vercel.app) · [Forkful demo website](https://cuespec-forkful.vercel.app)
+**Try it now, no account:** [open the canvas](https://cuespec.vercel.app) (it starts with a three-minute tutorial) ·
+[read the idea as a story](https://cuespec.vercel.app/learn.html) · [the example app, Forkful](https://cuespec-forkful.vercel.app)
 
-CueSpec is a method and a toolkit for **complete end-to-end QA with AI coding agents**, for web and phone apps.
-
-**Every test checks its feature through the real UI, and nothing is ever seeded.** Many end-to-end suites write
-rows straight into the database to set up a test. Those rows skip the side effects a real user triggers, so tests
-pass where no user could ever get. CueSpec never touches the database. A test reaches its starting point (say,
-an order waiting in the kitchen) in one of two ways, your choice:
-
-- **API-setup mode** (recommended): through the app's own API, the same endpoints its screens call. Fast enough
-  for CI.
-- **Full-UI mode**: through the real screens, every time. The test signs a restaurant up, adds its menu, and has
-  a customer order and pay before the kitchen ever presses Accept. Slow, and the strictest proof.
-
-Either way, the thing under test and every check go through the screens a real person uses.
-
-**The tests need only a URL.** No database access, no server credentials, no access to the app's code at run time.
-Point them at a local copy, a staging site or any deployed environment, and they run.
-
-**Web and phone, alone and together.** Web flows run in Playwright and phone flows in Flutter, each on its own. A
-journey that crosses devices runs as **one test**: the web half and the phone half take turns, so the hand-off
-between them is tested too.
-
-The agent maps every product flow onto a visual canvas, a human approves the flows there, and only then does the
-agent write the tests. When the product changes, an agent predicts which flows broke before anything runs, and the
-tests prove whether it was right.
+CueSpec is an **AI-first map of your app's user flows**. Your AI agent draws it, you correct it, and from then on both of you
+work from the same picture. It has no diamonds, no parallelograms and no architecture boxes: every step is the same kind of
+card, in plain English, and says **what each person should see**.
 
 ![What every party should see when the customer pays, on CueSpec Canvas](docs/images/canvas-inspector.png)
 
-It came out of six months of QA on a real multi-party marketplace (web app, server, Flutter phone app). On that
-project (its private suite is not part of this repo) it covered:
+### Part one: the map
+
+- **Start at any moment.** Before the first line of code, to agree with your AI on what you are building. Halfway, to see what
+  is really there. Or on a running app, to keep it from drifting.
+- **The AI draws, you decide.** Where it had to guess, the card turns yellow and asks you. What you answer is the truth that
+  every later conversation starts from.
+- **Everyone is on the card,** also those who must see nothing. "The customer pays" is not finished until the restaurant has the
+  order and the restaurant next door has not.
+- **Compare two versions on the map.** New is green, changed is blue, gone is red, the rest is grey. In your project it compares
+  branches and commits, using the Git you already have. On the website you keep versions by name.
+- **No account and no GitHub connection.** On the website your flows stay in your own browser, and you download them as a file.
+  In your project they are plain files next to your code.
+
+### Part two: the proof
+
+When you want more than a map, an agent turns the approved flows into end-to-end tests for web and phone: Playwright and
+Flutter.
+
+- **Every test checks its feature through the real UI, and nothing is ever seeded.** Rows written straight into a database skip
+  what a real user triggers, so such tests pass where no user could ever get. A test here reaches its starting point through
+  the app's own API (**API-setup mode**, recommended, fast enough for CI) or through the screens every time (**full-UI mode**,
+  slow, the strictest proof).
+- **The tests need only a URL.** No database access, no server credentials. Point them at a local copy or any deployed
+  environment.
+- **Web and phone, alone and together.** A journey that crosses devices runs as one test: the web half and the phone half take
+  turns, so the hand-off between them is tested too.
+- **What did this change break?** An agent predicts it from the map before anything runs, and the tests show whether it was
+  right.
+
+### Where it comes from
+
+I was the only QA on a marketplace with a web app, a server and a phone app. I just wanted to *see* the user flows, all of them,
+in simple words. I found no tool that worked like that, so I built one, and then let AI agents test from the same map. In six months, one person
+working with AI agents got to:
 
 - **300+ end-to-end tests** across **33 features**
 - **630 test-case steps** on the canvas
 - **280 recorded runs**
-- a change-impact agent that found **all 27** truly affected flows across 10 real product changes in two proof
-  rounds; the second was fully blind (answer key sealed before the agent ran) and it found 16 of 16 there
+- a change-impact agent that found **all 27** truly affected steps in 10 real product changes. It also named 11 that were not
+  affected, so its answer is a list to check, not a verdict. [How that was measured](docs/07-change-tracking.md)
+
+That project's own tests are private and not part of this repo.
 
 ## What's inside
 
 | Part | What it is |
 | --- | --- |
-| **CueSpec Canvas** ([`packages/`](packages)) | A local web app that renders your flows as a map: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Edit it by hand with undo, and compare two branches on the map. Flows are plain JSON in your repo. [Features](docs/canvas.md) |
+| **CueSpec Canvas** ([`packages/`](packages)) | A web app that shows your flows as a map: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Edit it by hand with undo, and compare two branches on the map. In your project the flows are plain JSON in your repo. [Features](docs/canvas.md) |
 | **The method** ([`docs/`](docs)) | How to do flow-first, never-seed, assert-what-should-happen E2E with agents, and the reasons behind every rule. |
 | **The instructions** ([`templates/`](templates)) | Ready-to-adapt `AGENTS.md` files and QA contracts that give every agent conversation the full context, plus constraint, decision and progress templates. |
 | **The tools** ([`tools/`](tools), [`harness/`](harness)) | Web + phone **co-run engine** (one test, two devices), **change tracking** (change cards → sealed prediction → related tests → score), a **parallel runner** that proves a parent flow once and then runs everything below it together, a durable **run ledger**, a **triage** reporter, a **flow checker**. |
@@ -94,7 +108,7 @@ Neither ever seeds the database, and both need only a URL. The choice touches on
 *reachers*); flows, specs, rules and tools are the same in both. Everything else in this repo matters more.
 Details: [05 — Writing web tests](docs/05-writing-web-tests.md#two-setup-modes).
 
-New here? Read [the guide](docs/guide.md): the whole system in plain words, start to finish.
+New here? Read [the story](https://cuespec.vercel.app/learn.html) for the idea in five minutes, then [the guide](docs/guide.md): the whole system in plain words, start to finish.
 
 Read [01 — The method](docs/01-method.md), then the topic you need:
 
@@ -116,10 +130,11 @@ Read [01 — The method](docs/01-method.md), then the topic you need:
 
 ## Quick start
 
-**Try it in your browser:** the [CueSpec Canvas playground](https://cuespec.vercel.app) opens the Forkful example.
-Drag, edit, add and save steps freely: your changes live only in your browser tab, nobody else sees them, and a
-reload starts fresh. The [Forkful website](https://cuespec-forkful.vercel.app) those flows describe is live too:
-use **Act as** to play the customer, the restaurant, the admin and the courier.
+**In your browser:** [cuespec.vercel.app](https://cuespec.vercel.app) shows you around the Forkful example first. Then press
+**Make my own**: copy one message into any AI chat, paste its answer back, and your app is on the map. Or draw it by hand.
+Your flows save themselves in your browser and are sent nowhere; **Download** gives you a file to keep or share. The
+[Forkful website](https://cuespec-forkful.vercel.app) the example describes is live too: use **Act as** to play the customer,
+the restaurant, the admin and the courier.
 
 **Run it locally:**
 
@@ -188,7 +203,7 @@ npm run build
 npm run serve -- --data /path/to/your/repo/e2e/data     # http://localhost:7790
 ```
 
-**Host your own playground** (read-and-play copy, nothing saved):
+**Host the canvas yourself** (visitors' flows stay in their own browsers):
 
 ```bash
 npm run build:demo                          # Forkful → packages/web/dist-demo
@@ -274,7 +289,7 @@ To remove CueSpec: delete the `cuespec` folder. Your flows and tests stay, and t
 | --- | --- |
 | `AGENTS.md` | where an AI agent starts when it is given this repo |
 | `package.json`, `package-lock.json` | the packages CueSpec uses and its own commands |
-| `vercel.json` | only for the public playground: tells Vercel what to build and which folder to publish |
+| `vercel.json` | only for the hosted canvas: tells Vercel what to build and which folder to publish |
 | `tsconfig.base.json`, `.gitignore`, `.gitattributes`, `.npmrc` | small settings for TypeScript, Git and npm |
 
 After `npm install` you also have `node_modules/`: downloaded packages, never committed.

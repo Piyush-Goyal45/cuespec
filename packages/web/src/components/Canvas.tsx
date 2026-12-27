@@ -2,7 +2,7 @@ import { ReactFlow, Background, Controls, MiniMap, Panel, ConnectionMode, useRea
 import { useEffect, useMemo, useRef } from 'react';
 import { useGraphStore } from '../store/graphStore';
 import { useTheme } from '../store/theme';
-import { flyTo } from './flyTo';
+import { flyTo, theMap } from './flyTo';
 import { FlowNode } from '../flow/FlowNode';
 import { GroupNode } from '../flow/GroupNode';
 import { FlowEdge } from '../flow/OrthogonalEdge';
@@ -33,6 +33,7 @@ export function Canvas() {
   const focusId = useGraphStore((s) => s.focusId);
   const { onNodesChange, onEdgesChange, onConnectStart, onConnect, dragStarted, dropped, removeItems, setShowDetail, relayout } = useGraphStore.getState();
   const flow = useReactFlow();
+  useEffect(() => void (theMap.flow = flow), [flow]);
 
   // Another section or view: show all of it, once it is drawn.
   // Never after an edit: the map must not move under the person's hands.

@@ -20,7 +20,7 @@ interface NotesUi {
   /** The note that is being read in full and edited. */
   editing: string | null;
 }
-const useNotes = create<NotesUi>(() => ({ open: false, editing: null }));
+export const useNotes = create<NotesUi>(() => ({ open: false, editing: null }));
 
 /** Add a note to a section, and open it where the person can type. */
 export async function writeNote(kind: NoteKind, section: string | null): Promise<void> {
@@ -157,13 +157,13 @@ export function NotesOnMap() {
   const has = (id: string) => content.docs[sectionKey(canvas, id)]?.graph.nodes.some(isNote) ?? false;
   const listed = only !== null ? sections : [...sections.filter((s) => has(s.id)), ...sections.filter((s) => !has(s.id) && s.id !== LOOSE_SECTION)];
   return (
-    <div className="relative">
+    <div className="relative" data-tour={open ? undefined : 'notes'}>
       <button onClick={() => useNotes.setState({ open: !open, editing: null })} aria-expanded={open} title="Rules, reminders and open questions" className={cn('flex items-center gap-1 border border-border px-2 py-1 text-xs', open ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted')}>
         <MessageSquare size={13} /> Notes{all.length > 0 && ` ${all.length}`}
         {review && <span title="A note waits for your review" className="ml-0.5 h-2 w-2 bg-amber-400" />}
       </button>
       {open && (
-        <aside aria-label="Notes" className="nowheel nodrag nopan absolute right-0 top-full mt-1 flex max-h-[65vh] w-80 flex-col border border-border bg-surface shadow-lg">
+        <aside aria-label="Notes" data-tour="notes" className="nowheel nodrag nopan absolute right-0 top-full mt-1 flex max-h-[65vh] w-80 flex-col border border-border bg-surface shadow-lg">
           <div className="flex items-center border-b border-border px-3 py-1.5 text-xs font-semibold">
             Notes
             <button onClick={() => useNotes.setState({ open: false, editing: null })} aria-label="Close the notes" className="ml-auto p-0.5 text-muted-foreground hover:text-foreground">

@@ -78,10 +78,10 @@ export function playgroundBar(): HTMLElement | null {
   return h(
     'div',
     { class: 'playground' },
-    h('span', {}, 'Playground: everything stays in this browser. '),
+    h('span', {}, 'Example site: everything stays in this browser. '),
     h('label', { for: 'act-as' }, 'Act as '),
     picker,
-    h('button', { type: 'button', class: 'link light', onclick: () => { resetPlayground(); navigate('/', true); resolve(); } }, 'Reset playground'),
+    h('button', { type: 'button', class: 'link light', onclick: () => { resetPlayground(); navigate('/', true); resolve(); } }, 'Start over'),
   );
 }
 

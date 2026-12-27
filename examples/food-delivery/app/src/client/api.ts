@@ -59,7 +59,7 @@ async function playgroundCall(name: string, args: unknown): Promise<Result<unkno
     return result;
   } catch (e) {
     console.error(e);
-    return { ok: false, banner: 'Sorry, something broke. Reset the playground and try again.' };
+    return { ok: false, banner: 'Sorry, something broke. Start over and try again.' };
   }
 }
 

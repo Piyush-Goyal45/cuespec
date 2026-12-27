@@ -1,0 +1,310 @@
+{
+  "id": "order-handling",
+  "title": "Order Handling",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "oa-start",
+      "type": "workflow-start",
+      "workflowTitle": "ACCEPT ORDER",
+      "version": "1",
+      "feature": "accept",
+      "requires": [
+        "placed-order"
+      ]
+    },
+    {
+      "id": "oa-open",
+      "type": "action",
+      "feature": "accept",
+      "action": "The restaurant opens Orders -> Incoming and opens the new order.",
+      "expectedByRole": {
+        "restaurant": "The order detail shows the items, the note and Accept / Reject."
+      },
+      "notes": "Reach step.",
+      "status": "coded"
+    },
+    {
+      "id": "oa-accept",
+      "type": "action",
+      "feature": "accept",
+      "action": "The restaurant accepts and sets a prep time of 20 minutes.",
+      "expectedByRole": {
+        "restaurant": "The order moves from Incoming to Preparing (present in Preparing, gone from Incoming).",
+        "customer": "My orders shows 'Preparing — ready in about 20 min'; an in-app notice says the restaurant accepted."
+      },
+      "kind": "golden",
+      "status": "coded",
+      "specRef": "E2E-30-001"
+    },
+    {
+      "id": "oa-reject",
+      "type": "action",
+      "feature": "accept",
+      "action": "The restaurant rejects the order with the reason 'Out of rice noodles'.",
+      "expectedByRole": {
+        "restaurant": "The order moves from Incoming to History as Rejected.",
+        "customer": "The order shows Rejected with the reason word for word, and 'Refund of $36.49 on its way' — the exact amount paid.",
+        "courier": "Is never offered the order."
+      },
+      "kind": "variant",
+      "variantOf": "oa-accept",
+      "status": "coded",
+      "specRef": "E2E-30-002"
+    },
+    {
+      "id": "oa-end",
+      "type": "workflow-end",
+      "workflowTitle": "ACCEPT ORDER",
+      "version": "1.1",
+      "feature": "accept",
+      "produces": [
+        "accepted-order"
+      ],
+      "producesDefault": [
+        "accepted-order"
+      ]
+    },
+    {
+      "id": "oa-end-rej",
+      "type": "workflow-end",
+      "workflowTitle": "ACCEPT ORDER",
+      "version": "1.2",
+      "feature": "accept",
+      "produces": [
+        "rejected-order"
+      ]
+    },
+    {
+      "id": "or-start",
+      "type": "workflow-start",
+      "workflowTitle": "MARK READY",
+      "version": "1",
+      "feature": "ready",
+      "requires": [
+        "accepted-order"
+      ]
+    },
+    {
+      "id": "or-ready",
+      "type": "action",
+      "feature": "ready",
+      "action": "The restaurant marks the order 'Ready for pickup'.",
+      "expectedByRole": {
+        "restaurant": "The order moves from Preparing to Ready.",
+        "customer": "My orders shows 'Ready — finding a courier'.",
+        "courier": "Couriers who are online nearby get a delivery offer for it (proven on the phone in the Dispatch section)."
+      },
+      "kind": "golden",
+      "status": "refined",
+      "specRef": "E2E-31-001",
+      "review": "CHANGED expected result — product change: the customer now sees \"finding a courier\". Status coded -> needs re-check."
+    },
+    {
+      "id": "or-end",
+      "type": "workflow-end",
+      "workflowTitle": "MARK READY",
+      "version": "1",
+      "feature": "ready",
+      "produces": [
+        "ready-order"
+      ],
+      "producesDefault": [
+        "ready-order"
+      ]
+    },
+    {
+      "id": "cx1-start",
+      "type": "workflow-start",
+      "workflowTitle": "CANCEL ORDER",
+      "version": "1",
+      "feature": "cancel",
+      "requires": [
+        "placed-order"
+      ]
+    },
+    {
+      "id": "cx1-do",
+      "type": "action",
+      "feature": "cancel",
+      "action": "The customer cancels before the restaurant has accepted.",
+      "expectedByRole": {
+        "customer": "The order shows Cancelled with 'Full refund of $36.49'.",
+        "restaurant": "The order disappears from Incoming (anchored on a second order that is still shown) and appears in History as Cancelled by customer."
+      },
+      "kind": "golden",
+      "status": "refined",
+      "specRef": "E2E-32-001"
+    },
+    {
+      "id": "cx1-end",
+      "type": "workflow-end",
+      "workflowTitle": "CANCEL ORDER",
+      "version": "1",
+      "feature": "cancel",
+      "produces": [
+        "cancelled-order"
+      ]
+    },
+    {
+      "id": "cx2-start",
+      "type": "workflow-start",
+      "workflowTitle": "CANCEL ORDER",
+      "version": "2",
+      "feature": "cancel",
+      "requires": [
+        "accepted-order"
+      ]
+    },
+    {
+      "id": "cx2-do",
+      "type": "action",
+      "feature": "cancel",
+      "action": "The customer cancels while the kitchen is preparing.",
+      "expectedByRole": {
+        "customer": "Before confirming, a dialog warns 'Food already being made: you get $5.49 back (fees only)'. After confirming: Cancelled, refund $5.49.",
+        "restaurant": "The order moves from Preparing to History as Cancelled — kitchen paid $31.00."
+      },
+      "kind": "golden",
+      "status": "refined",
+      "specRef": "E2E-32-002",
+      "review": "CHANGED: refund $4.99 → $5.49. The kitchen keeps $31.00 of the $36.49 paid, so \"fees only\" is $3.99 delivery + $1.50 service = $5.49; $4.99 did not add up."
+    },
+    {
+      "id": "cx2-end",
+      "type": "workflow-end",
+      "workflowTitle": "CANCEL ORDER",
+      "version": "2",
+      "feature": "cancel",
+      "produces": [
+        "cancelled-order"
+      ]
+    },
+    {
+      "id": "cx3-start",
+      "type": "workflow-start",
+      "workflowTitle": "CANCEL ORDER",
+      "version": "3",
+      "feature": "cancel",
+      "requires": [
+        "ready-order"
+      ]
+    },
+    {
+      "id": "cx3-do",
+      "type": "action",
+      "feature": "cancel",
+      "action": "The customer tries to cancel an order that is ready for pickup.",
+      "expectedByRole": {
+        "customer": "The Cancel button is gone; the help text says 'Your order is ready and can no longer be cancelled. Contact support.'",
+        "restaurant": "The order stays in Ready."
+      },
+      "kind": "golden",
+      "negative": true,
+      "status": "refined",
+      "specRef": "E2E-32-003"
+    },
+    {
+      "id": "cx3-end",
+      "type": "workflow-end",
+      "workflowTitle": "CANCEL ORDER",
+      "version": "3",
+      "feature": "cancel"
+    },
+    {
+      "id": "c-versions",
+      "type": "comment",
+      "text": "! One version per SOURCE state: cancel from placed (v1), from preparing (v2), from ready (v3). Each starts from the flow that produces that state — never one \"cancel\" with a mixed branch.",
+      "flavor": "feature",
+      "feature": "cancel"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-oa-start-oa-open",
+      "source": "oa-start",
+      "target": "oa-open",
+      "kind": "flow"
+    },
+    {
+      "id": "e2-oa-open-oa-accept",
+      "source": "oa-open",
+      "target": "oa-accept",
+      "kind": "flow",
+      "label": "accept"
+    },
+    {
+      "id": "e3-oa-open-oa-reject",
+      "source": "oa-open",
+      "target": "oa-reject",
+      "kind": "flow",
+      "label": "reject"
+    },
+    {
+      "id": "e5-oa-accept-oa-end",
+      "source": "oa-accept",
+      "target": "oa-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e6-oa-reject-oa-end-rej",
+      "source": "oa-reject",
+      "target": "oa-end-rej",
+      "kind": "flow"
+    },
+    {
+      "id": "e8-or-start-or-ready",
+      "source": "or-start",
+      "target": "or-ready",
+      "kind": "flow"
+    },
+    {
+      "id": "e9-or-ready-or-end",
+      "source": "or-ready",
+      "target": "or-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e10-cx1-start-cx1-do",
+      "source": "cx1-start",
+      "target": "cx1-do",
+      "kind": "flow"
+    },
+    {
+      "id": "e11-cx1-do-cx1-end",
+      "source": "cx1-do",
+      "target": "cx1-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e12-cx2-start-cx2-do",
+      "source": "cx2-start",
+      "target": "cx2-do",
+      "kind": "flow"
+    },
+    {
+      "id": "e13-cx2-do-cx2-end",
+      "source": "cx2-do",
+      "target": "cx2-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e14-cx3-start-cx3-do",
+      "source": "cx3-start",
+      "target": "cx3-do",
+      "kind": "flow"
+    },
+    {
+      "id": "e15-cx3-do-cx3-end",
+      "source": "cx3-do",
+      "target": "cx3-end",
+      "kind": "flow"
+    },
+    {
+      "id": "e16-c-versions-cx2-start",
+      "source": "c-versions",
+      "target": "cx2-start",
+      "kind": "comment"
+    }
+  ]
+}

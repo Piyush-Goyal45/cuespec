@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Background, ConnectionMode, Controls, MiniMap, ReactFlow, ReactFlowProvider, getViewportForBounds, useReactFlow } from '@xyflow/react';
-import { ArrowLeftRight, ChevronRight, Minus, Plus, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, History, Minus, Plus, Undo2 } from 'lucide-react';
 import { LOOSE_SECTION } from '@cuespec/schema';
 import { DIFF_MARK, FlowNode } from '../flow/FlowNode';
 import { GroupNode } from '../flow/GroupNode';
@@ -11,9 +11,10 @@ import { canvasKey, changeOf, useCompareStore, versionName } from '../store/comp
 import { hasUnsaved, useGraphStore } from '../store/graphStore';
 import { isBox, sizeOf } from '../store/view';
 import { useTheme } from '../store/theme';
-import { flyTo, flyToBox } from './flyTo';
+import { flyTo, flyToBox, theMap } from './flyTo';
 import { cn } from '../utilities/cn';
-import { DEMO } from '../lib/api';
+import { HOSTED } from '../lib/api';
+import { useSpaces } from '../store/spaces';
 import type { PmNode } from '../flow/types';
 
 const nodeTypes = { pm: FlowNode, pmGroup: GroupNode };
@@ -28,7 +29,13 @@ function VersionPicker({ side, label }: { side: 'from' | 'to'; label: string }) 
       <span className="pl-2 text-[11px] text-muted-foreground">{label}</span>
       <select aria-label={label} className="w-60 min-w-0 cursor-pointer bg-transparent px-1.5 py-1 text-xs outline-none" value={value} onChange={(e) => void choose(side, e.target.value)}>
         <option value="now">{versionName('now', versions)}</option>
-        <option value="saved">{versionName('saved', versions)}</option>
+        {!HOSTED && <option value="saved">{versionName('saved', versions)}</option>}
+        {versions?.original && <option value="kept:original">{versionName('kept:original', versions)}</option>}
+        {versions?.named?.map((v) => (
+          <option key={v.id} value={`kept:${v.id}`}>
+            {versionName(`kept:${v.id}`, versions)}
+          </option>
+        ))}
         {versions?.git && (
           <>
             {versions.commits.length > 0 && <option value="git:HEAD">{versionName('git:HEAD', versions)}</option>}
@@ -201,6 +208,11 @@ function Map() {
   const theme = useTheme((s) => s.theme);
   const { select, measured } = useCompareStore.getState();
   const flow = useReactFlow();
+  useEffect(() => {
+    const editing = theMap.flow;
+    theMap.flow = flow;
+    return () => void (theMap.flow = editing);
+  }, [flow]);
   const frame = useRef<HTMLDivElement>(null);
   // Another section: it is in the middle from its first moment on the screen. No jump, nothing sliding in from somewhere.
   const what = nodes.map((n) => n.id).join();
@@ -294,6 +306,11 @@ export function CompareView() {
           <input type="checkbox" checked={shown === 'map'} onChange={(e) => void showAll(e.target.checked)} className="h-3.5 w-3.5 cursor-pointer accent-check" />
           Show all sections
         </label>
+        {HOSTED && (
+          <button onClick={() => useSpaces.getState().ask('version')} title="Like a photo of your map, to compare with later" className="flex items-center gap-1.5 border border-border bg-surface px-2 py-1 text-xs hover:bg-muted">
+            <History size={13} /> Keep this version
+          </button>
+        )}
         <button onClick={close} className="ml-auto flex items-center gap-1.5 border border-border bg-surface px-2 py-1 text-xs hover:bg-muted">
           <Undo2 size={14} /> Back to editing
         </button>
@@ -303,9 +320,9 @@ export function CompareView() {
           {error ?? problems.join('. ')}
         </div>
       )}
-      {versions && !versions.git && !DEMO && <div className="border-b border-border bg-muted px-4 py-1.5 text-xs text-muted-foreground">These flows are not in a Git repository, so there are no branches or commits to choose from.</div>}
+      {versions && !versions.git && !HOSTED && <div className="border-b border-border bg-muted px-4 py-1.5 text-xs text-muted-foreground">These flows are not in a Git repository, so there are no branches or commits to choose from.</div>}
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Changes" className="flex w-72 shrink-0 flex-col border-r border-border">
+        <nav aria-label="Changes" data-tour="changes" className="flex w-72 shrink-0 flex-col border-r border-border">
           {canvases.length > 1 && (
             <div className="flex shrink-0 border-b border-border">
               {canvases.map((c) => (
@@ -317,14 +334,14 @@ export function CompareView() {
           )}
           <ChangeList result={result} />
         </nav>
-        <main className="relative min-w-0 flex-1">
+        <main data-tour="map2" className="relative min-w-0 flex-1">
           <ReactFlowProvider>
             <Map />
           </ReactFlowProvider>
           {(loading || nothing) && (
             <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
               <span className="border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
-                {loading ? 'Comparing…' : total ? 'No differences on this canvas. See the other one.' : from === to ? 'This is twice the same version. Choose another one.' : from !== 'now' && to !== 'now' && unsaved ? 'No differences. Your unsaved edits count only in "Now".' : 'No differences between these two versions.'}
+                {loading ? 'Comparing…' : total ? 'No differences on this canvas. See the other one.' : from === to ? (HOSTED && !versions?.original && !versions?.named?.length ? 'There is no earlier version yet. Press "Keep this version" now, change something, and come back here.' : 'This is twice the same version. Choose another one.') : !HOSTED && from !== 'now' && to !== 'now' && unsaved ? 'No differences. Your unsaved edits count only in "Now".' : 'No differences between these two versions.'}
               </span>
             </div>
           )}

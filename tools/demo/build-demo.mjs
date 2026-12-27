@@ -1,12 +1,12 @@
 /**
- * Build the hosted playground: the canvas in demo mode plus the Forkful example's flow files as static data.
+ * Build the hosted canvas: the canvas without a server, plus the Forkful example's flow files as static data.
  *   npm run build:demo            -> packages/web/dist-demo (deploy that folder anywhere static: Vercel, Netlify, Pages)
  *                                    Not `dist`: that is the real canvas, which would then open the example and save nothing.
  *   npm run build:demo -- --data <dir>   use your own flow data instead of the example
- * No server ships with it. Visitors' edits stay in their own browser tab and vanish on reload.
+ * Visitors' own flows stay in their own browser (packages/web/src/lib/hosted.ts).
  */
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,4 +25,20 @@ const out = join(root, 'packages', 'web', 'dist-demo', 'demo-data');
 rmSync(out, { recursive: true, force: true });
 // JSON only: the canvas never reads the CSV sheets, so they are not shipped.
 cpSync(dataDir, out, { recursive: true, filter: (src) => !/\.(csv|md)$/i.test(src) });
-console.log(`playground built: packages/web/dist-demo (flow data from ${dataDir})`);
+// files a project may not have; empty ones save every visitor a failed request
+for (const [file, empty] of [['links.json', { links: [] }], ['all-layout.json', { positions: {} }]]) {
+  if (!existsSync(join(out, file))) writeFileSync(join(out, file), JSON.stringify(empty));
+}
+// Other versions of the same flows, to try Compare with: a folder per version, holding only the files that differ.
+const versionsDir = join(dataDir, '..', 'versions');
+const NAMES = { 'gift-cards': 'A new idea: gift cards' };
+if (existsSync(versionsDir)) {
+  const versions = readdirSync(versionsDir).map((id) => {
+    const json = (file) => JSON.parse(readFileSync([join(versionsDir, id, file), join(dataDir, file)].find(existsSync), 'utf8'));
+    const manifest = json('manifest.json');
+    const graphs = Object.fromEntries(manifest.sections.map((s) => [`${s.canvas ?? ''}/${s.id}`, json(s.graph)]));
+    return { id, name: NAMES[id] ?? id, at: '', manifest, graphs, links: [] };
+  });
+  writeFileSync(join(out, 'versions.json'), JSON.stringify(versions));
+}
+console.log(`hosted canvas built: packages/web/dist-demo (flow data from ${dataDir})`);

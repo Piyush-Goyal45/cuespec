@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { DEMO, fetchFlows, fetchVersions } from '../lib/api';
+import { HOSTED, fetchFlows, fetchVersions } from '../lib/api';
 import type { VersionList } from '../lib/api';
 import type { CanvasNode, PmEdge } from '../flow/types';
 import { isPmNode } from '../flow/types';
@@ -11,7 +11,7 @@ import { useGraphStore } from './graphStore';
 import { buildView } from './view';
 import type { Content } from './types';
 
-/** A version by name: 'now' (with unsaved edits), 'saved' (the files), or 'git:<branch or commit>'. */
+/** A version by name: 'now' (with unsaved edits), 'saved' (the files), 'git:<branch or commit>'; hosted: 'kept:<id>' or 'kept:original'. */
 export type VersionId = string;
 
 export type Shown = string[] | 'map';
@@ -39,6 +39,7 @@ export interface CompareStore {
   start: () => Promise<void>;
   close: () => void;
   choose: (side: 'from' | 'to', version: VersionId) => Promise<void>;
+  reload: (pick?: VersionId) => Promise<void>;
   swap: () => Promise<void>;
   setCanvas: (id: string | null) => Promise<void>;
   /** Look at one section (or, with `also`, at one more next to what is there; again = without it). */
@@ -67,12 +68,12 @@ async function rightNow(): Promise<FlowVersion> {
   return { ...files, sections, graphs, links: content.links };
 }
 
-/** Versions from Git, as long as Compare is open: they are read once. Files and edits can change, so those are read again. */
+/** Versions from Git, and versions kept by name, as long as Compare is open: they are read once. Files and edits can change, so those are read again. */
 const read = new Map<VersionId, Promise<FlowVersion>>();
 function load(v: VersionId): Promise<FlowVersion> {
   if (v === 'now') return rightNow();
   if (v === 'saved') return fetchFlows(null);
-  const known = read.get(v) ?? fetchFlows(v.slice('git:'.length));
+  const known = read.get(v) ?? fetchFlows(v.slice(v.indexOf(':') + 1));
   read.set(v, known);
   known.catch(() => read.delete(v));
   return known;
@@ -201,12 +202,19 @@ export const useCompareStore = create<CompareStore>((set, get) => {
     start: async () => {
       read.clear();
       // The usual question first. The list of branches comes in beside it; in a big repository it takes a moment.
-      set({ open: true, loading: true, canvas: useGraphStore.getState().activeCanvas, results: {}, nodes: [], edges: [], error: null, versions: null, from: DEMO ? 'saved' : 'git:HEAD', to: 'now' });
-      const list = fetchVersions().catch(() => ({ git: false, current: null, branches: [], commits: [] }));
+      set({ open: true, loading: true, canvas: useGraphStore.getState().activeCanvas, results: {}, nodes: [], edges: [], error: null, versions: null, from: HOSTED ? 'now' : 'git:HEAD', to: 'now' });
+      const list: Promise<VersionList> = fetchVersions().catch(() => ({ git: false, current: null, branches: [], commits: [] }));
       void list.then((versions) => set({ versions }));
+      if (HOSTED) {
+        // the example has an original and a new idea to look at; for one's own flows the last version kept is the "before"
+        const { named = [], original } = await list;
+        const edited = useGraphStore.getState().past.length > 0;
+        set(original ? { from: 'kept:original', to: !edited && named[0] ? `kept:${named[0].id}` : 'now' } : { from: named[0] ? `kept:${named[0].id}` : 'now' });
+        return run();
+      }
       const first = run();
       const versions = await list;
-      if (!DEMO && !(versions.git && versions.commits.length) && get().from === 'git:HEAD') {
+      if (!(versions.git && versions.commits.length) && get().from === 'git:HEAD') {
         set({ from: 'saved' });
         return run();
       }
@@ -220,6 +228,11 @@ export const useCompareStore = create<CompareStore>((set, get) => {
     choose: async (side, version) => {
       set(side === 'from' ? { from: version } : { to: version });
       await run();
+    },
+    /** The list of versions changed (one was kept or dropped). */
+    reload: async (pick) => {
+      set({ versions: await fetchVersions() });
+      if (pick) await get().choose('from', pick);
     },
     swap: async () => {
       set((s) => ({ from: s.to, to: s.from }));
@@ -277,9 +290,14 @@ export function changeOf(result: Comparison | undefined, id: string | null) {
 
 /** How a version is called on the screen. */
 export function versionName(v: VersionId, versions: VersionList | null): string {
-  if (v === 'now') return 'Now (with unsaved edits)';
-  if (v === 'saved') return DEMO ? 'The original example' : 'Saved files';
-  const ref = v.slice('git:'.length);
+  if (v === 'now') return HOSTED ? 'How it is now' : 'Now (with unsaved edits)';
+  if (v === 'saved') return 'Saved files';
+  const ref = v.slice(v.indexOf(':') + 1);
+  if (v === 'kept:original') return 'The example as it came';
+  if (v.startsWith('kept:')) {
+    const kept = versions?.named?.find((n) => n.id === ref);
+    return kept ? `${kept.name}${kept.at ? ` (${new Date(kept.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })})` : ''}` : 'A version';
+  }
   if (ref === 'HEAD') return `Last commit${versions?.current ? ` on ${versions.current}` : ''}`;
   const commit = versions?.commits.find((c) => c.ref === ref);
   return commit ? `${commit.date} ${commit.subject}` : ref;

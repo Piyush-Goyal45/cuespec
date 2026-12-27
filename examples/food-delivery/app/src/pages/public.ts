@@ -121,7 +121,7 @@ export function signIn(): Node {
     h('h1', {}, 'Sign in'),
     form,
     PLAYGROUND
-      ? h('p', { class: 'muted' }, 'Playground accounts use the password demo-pass-1 (admin: admin@forkful.test / forkful-admin-1), or pick one in the bar above.')
+      ? h('p', { class: 'muted' }, 'The example accounts use the password demo-pass-1 (admin: admin@forkful.test / forkful-admin-1), or pick one in the bar above.')
       : null,
   );
 }

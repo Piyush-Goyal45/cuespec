@@ -129,14 +129,31 @@ is on the canvas now with your unsaved edits. It starts with the last commit and
   is on the map, and the order in a file, are not differences.
 - It only looks. No branch is switched and no file is written, and your editing goes on where it was (Esc brings you back).
 
-In the playground, where there is no Git, it compares the original example with your own edits.
+On the hosted canvas there is no Git. There you press **Keep this version**, give it a name, and compare with it later. The example
+can also be compared with how it came, and with a version that has gift cards.
 
-## Playground mode
+## The hosted canvas
 
-`npm run build:demo` builds the canvas with no server: the flow files ship as static files and every edit stays
-in the visitor's browser tab (built into `packages/web/dist-demo`, apart from your own canvas; a banner says so; **Save** keeps it for that tab; a reload starts fresh). Saves are
-checked against the same schema the server uses. It is how the public demo runs, and you can host one for your
-own flows (`-- --data <dir>`).
+[cuespec.vercel.app](https://cuespec.vercel.app) is the same canvas without a server. `npm run build:demo` builds it as a plain
+static site in `packages/web/dist-demo` (`-- --data <dir>` puts your own flows in as the example).
+
+- **The first visit starts a tutorial** on the Forkful example. It can be skipped at any step and started again from the menu at
+  the top left. It uses its own copy, so it changes nothing.
+- **The example and your own flows are kept apart.** "Make my own" starts a set of your own; you can have several. Your edits of the
+  example stay until you put it back as it was.
+- **Everything saves by itself in your browser** (IndexedDB), a moment after each change, and is sent nowhere. If you leave in that
+  moment, or if the browser keeps nothing (a private window), it asks before the page closes. With the same flows open in two
+  tabs, the second save asks instead of overwriting.
+- **Download** gives you one `.cuespec.json` file with the flows, places and versions, and "Open a downloaded file" reads it again.
+  A browser may tidy up what a site stored, so keep a file of what matters. A small yellow square on the button means: there
+  are changes that are in no file yet.
+- **"Map my app with my AI"** gives you a message for any AI chat. Its answer is a short outline (sections, flows, steps, who sees
+  what, open questions) that becomes cards. The format is in [`outline.ts`](../packages/schema/src/outline.ts).
+
+## The story page
+
+[`learn.html`](../packages/web/public/learn.html) explains roles, sections, groups, flows, versions and steps with one small story
+and pictures. The local canvas has it too: **?**, then "The whole idea as a story".
 
 ## Files it reads
 

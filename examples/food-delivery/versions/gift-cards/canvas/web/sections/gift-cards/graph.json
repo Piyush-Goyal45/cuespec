@@ -1,0 +1,50 @@
+{
+  "id": "gift-cards",
+  "title": "Gift Cards",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "gc-start",
+      "type": "workflow-start",
+      "workflowTitle": "BUY GIFT CARD",
+      "version": "1",
+      "feature": "buy"
+    },
+    {
+      "id": "gc-buy",
+      "type": "action",
+      "feature": "buy",
+      "action": "A customer picks $25 and pays for a gift card.",
+      "expectedByRole": {
+        "customer": "A code appears and is emailed.",
+        "admin": "The sale is listed."
+      },
+      "status": "draft",
+      "kind": "golden"
+    },
+    {
+      "id": "gc-end",
+      "type": "workflow-end",
+      "workflowTitle": "BUY GIFT CARD",
+      "version": "1",
+      "feature": "buy",
+      "produces": [
+        "gift-card"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "g1",
+      "source": "gc-start",
+      "target": "gc-buy",
+      "kind": "flow"
+    },
+    {
+      "id": "g2",
+      "source": "gc-buy",
+      "target": "gc-end",
+      "kind": "flow"
+    }
+  ]
+}

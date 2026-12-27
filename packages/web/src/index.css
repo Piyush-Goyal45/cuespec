@@ -208,3 +208,84 @@ body {
     stroke-dashoffset: -11;
   }
 }
+
+/* ---- the tutorial's box (driver.js) in the canvas's own colours ---- */
+.driver-popover.tour-box {
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--field-border);
+  max-width: 340px;
+  min-width: 300px;
+  padding: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+/* beside the map there is room for a narrow one, so that nothing of the map is covered */
+.driver-popover.tour-box.tour-narrow {
+  min-width: 0;
+  width: 292px;
+  max-width: 292px;
+}
+.driver-popover.tour-box * {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.driver-popover.tour-box .driver-popover-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.driver-popover.tour-box .driver-popover-description {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.driver-popover.tour-box .driver-popover-description a {
+  text-decoration: underline;
+}
+.driver-popover.tour-box .driver-popover-progress-text {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.driver-popover.tour-box .driver-popover-footer button {
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--field-border);
+  text-shadow: none;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+.driver-popover.tour-box .driver-popover-footer button.driver-popover-next-btn {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.driver-popover.tour-box .driver-popover-footer button:hover {
+  opacity: 0.88;
+}
+.driver-popover.tour-box .tour-skip {
+  display: block;
+  margin-top: 12px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.driver-popover.tour-box .driver-popover-arrow-side-left {
+  border-left-color: var(--surface);
+}
+.driver-popover.tour-box .driver-popover-arrow-side-right {
+  border-right-color: var(--surface);
+}
+.driver-popover.tour-box .driver-popover-arrow-side-top {
+  border-top-color: var(--surface);
+}
+.driver-popover.tour-box .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--surface);
+}
+.driver-overlay {
+  transition: opacity 0.25s ease;
+}
+.tour-flying .driver-overlay {
+  opacity: 0 !important;
+}
+.tour-flying .driver-popover {
+  visibility: hidden;
+}

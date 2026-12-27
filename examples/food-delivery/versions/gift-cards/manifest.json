@@ -1,0 +1,86 @@
+{
+  "project": "forkful",
+  "version": 1,
+  "canvases": [
+    {
+      "id": "web",
+      "title": "Web App"
+    },
+    {
+      "id": "mobile",
+      "title": "Courier App"
+    }
+  ],
+  "sections": [
+    {
+      "id": "accounts",
+      "canvas": "web",
+      "title": "Accounts & Onboarding",
+      "graph": "canvas/web/sections/accounts/graph.json",
+      "summary": "The top of the tree, all through the UI: customers sign up and verify; restaurants apply and are auto-approved or held for review; the admin reviews. Builds the identities every later section reuses."
+    },
+    {
+      "id": "cast-store",
+      "canvas": "web",
+      "title": "Cast Store",
+      "graph": "canvas/web/sections/cast-store/graph.json",
+      "summary": "The Store: onboarding output saved once and reused. The DFS stops here instead of rebuilding sign-up for every test."
+    },
+    {
+      "id": "menu",
+      "canvas": "web",
+      "title": "Menu Management",
+      "graph": "canvas/web/sections/menu/graph.json",
+      "summary": "Restaurants add dishes (validated form), publish the menu, and mark dishes sold out. Customers see each change."
+    },
+    {
+      "id": "gift-cards",
+      "canvas": "web",
+      "title": "Gift Cards",
+      "graph": "canvas/web/sections/gift-cards/graph.json"
+    },
+    {
+      "id": "checkout",
+      "canvas": "web",
+      "title": "Cart & Checkout",
+      "graph": "canvas/web/sections/checkout/graph.json",
+      "summary": "The customer fills a cart (with the minimum-order rule), enters a validated address and pays; a declined card leaves the cart intact."
+    },
+    {
+      "id": "order-handling",
+      "canvas": "web",
+      "title": "Order Handling",
+      "graph": "canvas/web/sections/order-handling/graph.json",
+      "summary": "The kitchen side: accept or reject (reason required), mark ready, and the customer cancelling from three different states.",
+      "layout": "blocks"
+    },
+    {
+      "id": "courier-onboarding",
+      "canvas": "mobile",
+      "title": "Courier Onboarding",
+      "graph": "canvas/mobile/sections/courier-onboarding/graph.json",
+      "summary": "Web + phone together: the admin invites a courier on the web, the courier applies on the phone, the admin approves on the web."
+    },
+    {
+      "id": "dispatch",
+      "canvas": "mobile",
+      "title": "Dispatch",
+      "graph": "canvas/mobile/sections/dispatch/graph.json",
+      "summary": "A courier goes online, gets an offer for the ready order and accepts, declines or lets it time out; the next courier gets it."
+    },
+    {
+      "id": "location-consent",
+      "canvas": "mobile",
+      "title": "Location Consent",
+      "graph": "canvas/mobile/sections/location-consent/graph.json",
+      "summary": "The in-app consent before any location is shared — agree starts live tracking, not now keeps it off without blocking the delivery."
+    },
+    {
+      "id": "delivery",
+      "canvas": "mobile",
+      "title": "Delivery",
+      "graph": "canvas/mobile/sections/delivery/graph.json",
+      "summary": "Pickup with photo evidence, delivery with the customer code (validated), and the no-show path. Every party checked on every step."
+    }
+  ]
+}

@@ -230,6 +230,12 @@ export const useGraphStore = create<GraphStore>((set, get) => {
     notice: null,
     conflict: null,
 
+    reset: () => {
+      drawing += 1; // whatever is still being drawn is of the old flows
+      typing = null;
+      dragFrom = null;
+      set(useGraphStore.getInitialState(), true);
+    },
     init: async () => {
       try {
         const [{ manifest }, { positions }] = await Promise.all([fetchManifest(), fetchAllLayout()]);
@@ -528,10 +534,10 @@ export const useGraphStore = create<GraphStore>((set, get) => {
     undo: () => travel('past'),
     redo: () => travel('future'),
 
-    save: async (overwrite = false) => {
+    save: async (overwrite = false, quiet = false) => {
       const start = get();
       if (!start.content || !start.savedManifest || !hasUnsaved(start)) return;
-      set({ saving: true, error: null, conflict: null, notice: null });
+      set({ saving: true, error: null, conflict: null, ...(quiet ? {} : { notice: null }) });
       const problems: string[] = [];
       let conflict: GraphStore['conflict'] = null;
       const attempt = async (what: Omit<NonNullable<GraphStore['conflict']>, 'message'>, job: () => Promise<void>) => {

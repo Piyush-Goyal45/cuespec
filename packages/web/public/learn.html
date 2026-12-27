@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What your app must do, as a story · CueSpec</title>
+    <meta name="description" content="Every app has people, features and flows. A short story with pictures that shows how to put yours on one map, together with your AI." />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem('cuespec.theme');
+        } catch (e) {}
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <style>
+      :root { color-scheme: light; --bg: #fff; --ink: #111827; --soft: #4b5563; --line: #d5dae1; --panel: #f6f8fa; --card: #fff; --step: #495057; --flow: #2f35b5; --green: #15803d; --blue: #2563eb; --red: #c81e1e; --yellow: #fbbf24; --warn: #fffbeb; --arrow: #64748b; --btn: #111827; --btn-ink: #fff; --mark: #dcfce7; }
+      :root[data-theme='dark'] { color-scheme: dark; --bg: #16181d; --ink: #e6e8ec; --soft: #a8b0bd; --line: #3a414d; --panel: #1c1f26; --card: #20242b; --step: #6b7684; --flow: #4f55d8; --green: #15803d; --blue: #2563eb; --red: #c81e1e; --warn: #352a10; --arrow: #8d99ab; --btn: #e6e8ec; --btn-ink: #16181d; --mark: #14532d; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 Inter, system-ui, sans-serif; }
+      main, header, footer { max-width: 780px; margin: 0 auto; padding: 0 20px; }
+      header { display: flex; align-items: center; gap: 10px; padding-top: 18px; font-size: 15px; font-weight: 600; }
+      header a { margin-left: auto; font-weight: 500; }
+      h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.15; letter-spacing: -0.02em; margin: 48px 0 12px; }
+      h2 { font-size: 25px; line-height: 1.3; letter-spacing: -0.01em; margin: 60px 0 8px; }
+      p { margin: 12px 0; }
+      .lead { font-size: 20px; color: var(--soft); }
+      a { color: inherit; }
+      figure { margin: 26px 0; padding: 18px; background: var(--panel); border: 1px solid var(--line); overflow-x: auto; }
+      figure svg { display: block; width: 100%; min-width: 560px; height: auto; }
+      figcaption { margin-top: 10px; font-size: 14px; color: var(--soft); }
+      svg text { font-family: Inter, system-ui, sans-serif; fill: var(--ink); font-size: 13px; }
+      svg .s { fill: var(--soft); font-size: 12px; }
+      svg .h { fill: #fff; font-weight: 600; font-size: 11.5px; }
+      svg .b { font-weight: 600; }
+      svg .box { fill: var(--card); stroke: var(--line); }
+      svg .card { fill: var(--card); stroke: var(--step); stroke-width: 1.5; }
+      svg .group { fill: none; stroke: var(--arrow); stroke-dasharray: 4 4; }
+      svg .a { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#tip); }
+      table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 20px 0; }
+      th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { font-size: 13px; color: var(--soft); font-weight: 600; }
+      .wide { overflow-x: auto; }
+      .wide table { min-width: 600px; }
+      .go { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+      .go a { padding: 10px 16px; border: 1px solid var(--line); text-decoration: none; font-size: 15px; font-weight: 500; }
+      .go a:first-child { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+      .tip { padding: 12px 16px; background: var(--warn); border: 1px solid var(--yellow); font-size: 16px; }
+      footer { margin-top: 70px; padding-top: 18px; padding-bottom: 40px; font-size: 14px; color: var(--soft); border-top: 1px solid var(--line); }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--arrow)" /></marker></defs>
+    </svg>
+    <header><img src="icon.png" width="26" height="26" alt="" /> CueSpec <a href="./">Open the canvas</a></header>
+    <main>
+      <h1>Maya is hungry</h1>
+      <p class="lead">A short story about a noodle order. At the end you can put any app on one map, also your own.</p>
+
+      <p>It is evening. Maya opens Forkful, an app that brings food to your door. She picks Pad Thai, pays, and waits. Somewhere, Nok's kitchen starts to cook. Sam gets on his bike. And in an office, Ada keeps an eye on everything.</p>
+      <p>One order, four people. Each of them looks at the <i>same</i> order, but each sees something different.</p>
+
+      <h2>First, the people</h2>
+      <p>A kind of person who uses your app is called a <b>role</b>. Every app has them. A chat app has a writer and a reader. A school app has a teacher, a pupil and a parent.</p>
+      <figure>
+        <svg viewBox="0 0 700 150" role="img" aria-label="Four roles: the customer, the restaurant, the courier and the admin">
+          <g text-anchor="middle">
+            <g><circle cx="90" cy="42" r="17" fill="var(--blue)" /><path d="M58 96a32 30 0 0164 0z" fill="var(--blue)" /><text x="90" y="118" class="b">Customer</text><text x="90" y="137" class="s">Maya wants noodles</text></g>
+            <g><circle cx="263" cy="42" r="17" fill="var(--green)" /><path d="M231 96a32 30 0 0164 0z" fill="var(--green)" /><text x="263" y="118" class="b">Restaurant</text><text x="263" y="137" class="s">Nok cooks them</text></g>
+            <g><circle cx="436" cy="42" r="17" fill="#c2410c" /><path d="M404 96a32 30 0 0164 0z" fill="#c2410c" /><text x="436" y="118" class="b">Courier</text><text x="436" y="137" class="s">Sam brings them</text></g>
+            <g><circle cx="609" cy="42" r="17" fill="#9333ea" /><path d="M577 96a32 30 0 0164 0z" fill="#9333ea" /><text x="609" y="118" class="b">Admin</text><text x="609" y="137" class="s">Ada keeps order</text></g>
+          </g>
+        </svg>
+      </figure>
+
+      <h2>Every app is a box of boxes</h2>
+      <p>Take any app apart and you find the same few boxes inside each other, like Russian dolls.</p>
+      <figure>
+        <svg viewBox="0 0 700 330" role="img" aria-label="An app holds sections, a section holds groups, a group holds flows, a flow holds steps, and each step says who sees what">
+          <rect x="1" y="1" width="698" height="328" class="box" /><text x="16" y="24" class="b">App</text><text x="52" y="24" class="s">Forkful</text>
+          <rect x="22" y="38" width="656" height="272" class="box" /><text x="38" y="60" class="b">Section</text><text x="94" y="60" class="s">one feature: Ordering</text>
+          <rect x="46" y="74" width="608" height="218" class="group" /><text x="62" y="96" class="b">Group</text><text x="107" y="96" class="s">one way to do it: with a card</text>
+          <text x="62" y="126" class="b">Flow</text><text x="97" y="126" class="s">from START to END</text>
+          <rect x="62" y="164" width="104" height="32" fill="var(--green)" /><text x="114" y="184" class="h" text-anchor="middle">START</text>
+          <path d="M168 180H204" class="a" />
+          <rect x="208" y="142" width="268" height="134" class="card" /><rect x="208" y="142" width="268" height="24" fill="var(--step)" /><text x="218" y="158" class="h">STEP</text>
+          <text x="220" y="186">Maya pays for her noodles.</text>
+          <text x="220" y="210" class="b" style="font-size: 12px">Who sees what</text>
+          <text x="220" y="229" class="s">customer: "Order placed"</text><text x="220" y="246" class="s">restaurant: a new order</text><text x="220" y="263" class="s">other restaurant: nothing</text>
+          <path d="M478 180H514" class="a" />
+          <rect x="518" y="164" width="104" height="32" fill="var(--red)" /><text x="570" y="184" class="h" text-anchor="middle">END</text>
+        </svg>
+        <figcaption>App → section → group → flow → step. And each step says who sees what.</figcaption>
+      </figure>
+      <p>It works for every app. Look:</p>
+      <div class="wide">
+        <table>
+          <tr><th>App</th><th>Roles</th><th>A section</th><th>A flow in it</th><th>A step in that</th></tr>
+          <tr><td>Food delivery</td><td>customer, restaurant, courier</td><td>Ordering</td><td>Place an order</td><td>The customer pays.</td></tr>
+          <tr><td>Taxi</td><td>rider, driver</td><td>Rides</td><td>Book a ride</td><td>The driver accepts the ride.</td></tr>
+          <tr><td>School</td><td>teacher, pupil, parent</td><td>Homework</td><td>Hand in homework</td><td>The pupil uploads a photo.</td></tr>
+          <tr><td>Notes for one person</td><td>writer</td><td>Notes</td><td>Delete a note</td><td>The writer presses Undo.</td></tr>
+        </table>
+      </div>
+
+      <h2>One feature, several ways in</h2>
+      <p>Last month, Maya joined Forkful. She found the website and signed up herself. Her brother got an invitation by email. Her friend did it all on the phone.</p>
+      <p>Three ways, but one feature: joining the app, which people often call <b>onboarding</b>. So onboarding is the <b>section</b>, and each way in is a <b>group</b> inside it.</p>
+      <figure>
+        <svg viewBox="0 0 700 300" role="img" aria-label="The section Onboarding holds three groups: sign up directly, by invitation and from the phone, each with its own flow">
+          <rect x="1" y="1" width="698" height="298" class="box" /><text x="16" y="25" class="b">Section: Onboarding</text>
+          <g><rect x="16" y="40" width="214" height="244" class="group" /><text x="30" y="62" class="b">Group: directly</text>
+            <rect x="34" y="76" width="178" height="26" fill="var(--flow)" /><text x="44" y="93" class="h">START  Sign up  v1</text><path d="M123 104V120" class="a" />
+            <rect x="34" y="124" width="178" height="44" class="card" /><text x="44" y="150">Maya fills in the form.</text><path d="M123 170V186" class="a" />
+            <rect x="34" y="190" width="178" height="26" fill="var(--flow)" /><text x="44" y="207" class="h">END  She is in.  v1</text></g>
+          <g><rect x="243" y="40" width="214" height="244" class="group" /><text x="257" y="62" class="b">Group: by invitation</text>
+            <rect x="261" y="76" width="178" height="26" fill="var(--flow)" /><text x="271" y="93" class="h">START  Join  v1</text><path d="M350 104V120" class="a" />
+            <rect x="261" y="124" width="178" height="44" class="card" /><text x="271" y="150">He opens the email link.</text>
+            <path d="M305 170V186" class="a" /><path d="M395 170V186" class="a" />
+            <rect x="261" y="190" width="84" height="40" fill="var(--flow)" /><text x="268" y="207" class="h">END  v1.1</text><text x="268" y="222" class="h" style="font-weight: 400">He is in.</text>
+            <rect x="355" y="190" width="84" height="40" fill="var(--red)" /><text x="362" y="207" class="h">END  v1.2</text><text x="362" y="222" class="h" style="font-weight: 400">Too late!</text>
+            <text x="261" y="254" class="s">The invitation can be too</text><text x="261" y="270" class="s">old, so there are two ends.</text></g>
+          <g><rect x="470" y="40" width="214" height="244" class="group" /><text x="484" y="62" class="b">Group: from the phone</text>
+            <rect x="488" y="76" width="178" height="26" fill="var(--flow)" /><text x="498" y="93" class="h">START  Sign up  v1</text><path d="M577 104V120" class="a" />
+            <rect x="488" y="124" width="178" height="44" class="card" /><text x="498" y="150">She types a code.</text><path d="M577 170V186" class="a" />
+            <rect x="488" y="190" width="178" height="26" fill="var(--flow)" /><text x="498" y="207" class="h">END  She is in.  v1</text></g>
+        </svg>
+      </figure>
+
+      <h2>The same start, another end</h2>
+      <p>Maya pays. Usually the bank says yes. Today it says no: her card is too old. The start was the same, but the end is not.</p>
+      <p>So the flow gets a number for each end, called a <b>version</b>: <b>v1.1</b> is "paid" and <b>v1.2</b> is "refused". If a flow can also begin somewhere else, that one is <b>v2</b>.</p>
+      <figure>
+        <svg viewBox="0 0 700 230" role="img" aria-label="One start, two ends: paid is version 1.1, refused is version 1.2">
+          <rect x="16" y="98" width="130" height="34" fill="var(--flow)" /><text x="81" y="119" class="h" text-anchor="middle">START  Pay  v1</text>
+          <path d="M148 107C190 107 190 50 226 50" class="a" /><path d="M148 123C190 123 190 180 226 180" class="a" />
+          <rect x="230" y="22" width="250" height="58" class="card" /><text x="244" y="56">The bank says yes.</text>
+          <rect x="230" y="152" width="250" height="58" class="card" /><text x="244" y="178">The bank says no.</text><text x="244" y="196" class="s">The cart must still be full!</text>
+          <path d="M482 50H520" class="a" /><path d="M482 180H520" class="a" />
+          <rect x="524" y="33" width="150" height="34" fill="var(--green)" /><text x="599" y="54" class="h" text-anchor="middle">END  paid  v1.1</text>
+          <rect x="524" y="163" width="150" height="34" fill="var(--red)" /><text x="599" y="184" class="h" text-anchor="middle">END  refused  v1.2</text>
+        </svg>
+      </figure>
+
+      <h2>Who sees what</h2>
+      <p>This is the most useful question on the whole map. Maya's screen says "Order placed", so all is well, right?</p>
+      <p>Not yet. Did Nok's kitchen get the order? And did the pizza place next door get it too, by mistake? Maya would never notice. That is why each step names <b>everyone</b>, also those who should see nothing.</p>
+
+      <h2>Flows hold hands</h2>
+      <p>Nok can only cook when there is an order. So the flow "Place an order" <b>leaves</b> something behind, a placed order, and the flow "Cook the food" <b>needs</b> exactly that. The canvas draws a line between them. That is how many small flows become one big story.</p>
+      <figure>
+        <svg viewBox="0 0 700 90" role="img" aria-label="Sign up leads to place an order, then cook the food, then bring it">
+          <g text-anchor="middle"><rect x="8" y="16" width="132" height="42" class="card" /><text x="74" y="42">Sign up</text><path d="M142 37H190" class="a" /><text x="166" y="78" class="s">a member</text>
+            <rect x="194" y="16" width="132" height="42" class="card" /><text x="260" y="42">Place an order</text><path d="M328 37H376" class="a" /><text x="352" y="78" class="s">a placed order</text>
+            <rect x="380" y="16" width="132" height="42" class="card" /><text x="446" y="42">Cook the food</text><path d="M514 37H562" class="a" /><text x="538" y="78" class="s">a full bag</text>
+            <rect x="566" y="16" width="126" height="42" class="card" /><text x="629" y="42">Bring it</text></g>
+        </svg>
+      </figure>
+
+      <h2>The AI draws, you decide</h2>
+      <p>You don't have to draw all this. Your AI can. But an AI does not know what <i>you</i> want, so sometimes it has to guess. Then it makes the card <b>yellow</b> and asks you a question.</p>
+      <p class="tip"><b>Needs your review.</b> Does Maya also get an email when she has paid?</p>
+      <p>You answer, and the card is no longer yellow. What stands on the map now is what you decided. Every AI that works on your app later can read it there.</p>
+
+      <h2>What is different today?</h2>
+      <p>Weeks later, somebody adds gift cards. Did anything else change? With <b>Compare</b> you lay the old map and the new map on top of each other.</p>
+      <figure>
+        <svg viewBox="0 0 700 120" role="img" aria-label="Compare: unchanged cards are grey, a new card is green, a changed card is blue, a removed card is red">
+          <g><rect x="10" y="28" width="150" height="56" class="card" opacity=".4" /><text x="24" y="61" opacity=".45">Fill the cart</text><text x="10" y="108" class="s">the same: grey</text></g>
+          <g><rect x="186" y="28" width="150" height="56" fill="var(--card)" stroke="var(--green)" stroke-width="3" /><rect x="286" y="16" width="44" height="18" fill="var(--green)" /><text x="308" y="29" class="h" text-anchor="middle" style="font-size: 10px">NEW</text><text x="200" y="61">Buy a gift card</text><text x="186" y="108" class="s">new: green</text></g>
+          <g><rect x="362" y="28" width="150" height="56" fill="var(--card)" stroke="var(--blue)" stroke-width="3" /><rect x="444" y="16" width="62" height="18" fill="var(--blue)" /><text x="475" y="29" class="h" text-anchor="middle" style="font-size: 10px">CHANGED</text><text x="376" y="61">Pay</text><text x="362" y="108" class="s">changed: blue</text></g>
+          <g><rect x="538" y="28" width="150" height="56" fill="var(--card)" stroke="var(--red)" stroke-width="3" /><rect x="620" y="16" width="62" height="18" fill="var(--red)" /><text x="651" y="29" class="h" text-anchor="middle" style="font-size: 10px">REMOVED</text><text x="552" y="61" text-decoration="line-through">Give a reason</text><text x="538" y="108" class="s">gone: red</text></g>
+        </svg>
+      </figure>
+      <p>If you see red and nobody told you about it, ask!</p>
+
+      <h2>When should you start?</h2>
+      <table>
+        <tr><th>Your app</th><th>What the map does for you</th></tr>
+        <tr><td><b>Is only an idea</b></td><td>You and your AI agree on what it must do, before anything is built.</td></tr>
+        <tr><td><b>Is half finished</b></td><td>Your AI reads what is there and draws it. You see what is missing, and what was never meant to be.</td></tr>
+        <tr><td><b>Is running</b></td><td>You keep the map next to it. When something changes, you compare.</td></tr>
+      </table>
+
+      <h2>And then: real tests</h2>
+      <p>A map says what <i>should</i> happen. A <b>test</b> tries it: it opens the app, clicks like Maya, and checks what everybody sees. An AI agent can write these tests from the same map, card by card. If the app breaks its promise, the test turns red.</p>
+      <p>That is the second half of CueSpec. It runs on your own computer, and you can begin with it whenever you like. <a href="https://github.com/Piyush-Goyal45/cuespec">Read how on GitHub.</a></p>
+
+      <h2>All the words on one page</h2>
+      <table>
+        <tr><th>Word</th><th>Means</th><th>In our story</th></tr>
+        <tr><td><b>Role</b></td><td>a kind of person who uses the app</td><td>customer, restaurant</td></tr>
+        <tr><td><b>Section</b></td><td>one feature</td><td>Onboarding</td></tr>
+        <tr><td><b>Group</b></td><td>one way to do that feature, or one part of it</td><td>by invitation</td></tr>
+        <tr><td><b>Flow</b></td><td>a path from START to END</td><td>Join</td></tr>
+        <tr><td><b>Version</b></td><td>which start and which end</td><td>v1.2: the invitation is too old</td></tr>
+        <tr><td><b>Step</b></td><td>one thing one person does, on one card</td><td>He opens the email link.</td></tr>
+        <tr><td><b>Who sees what</b></td><td>what each role should notice after that step</td><td>the admin sees a new member</td></tr>
+        <tr><td><b>Yellow card</b></td><td>a question for you</td><td>Is an email sent too?</td></tr>
+      </table>
+
+      <h2>Your turn</h2>
+      <p>What does Maya do in <i>your</i> app?</p>
+      <div class="go"><a href="./#make">Map my own app</a><a href="./#tutorial">Show me the tutorial</a><a href="https://cuespec-forkful.vercel.app">Order noodles at Forkful</a></div>
+    </main>
+    <footer>CueSpec is free and open source. Forkful, Maya, Nok, Sam and Ada are made up. The noodles are too, sadly.</footer>
+  </body>
+</html>

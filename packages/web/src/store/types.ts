@@ -91,6 +91,8 @@ export interface GraphStore {
   notice: string | null;
   conflict: Conflict | null;
 
+  /** Forget what is on the screen and in memory, before other flows are opened. */
+  reset: () => void;
   init: () => Promise<void>;
   selectSection: (id: string) => Promise<void>;
   selectCanvas: (id: string) => Promise<void>;
@@ -119,8 +121,8 @@ export interface GraphStore {
   relayout: () => Promise<void>;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
-  /** Save everything unsaved. `overwrite`: also where a file changed meanwhile. */
-  save: (overwrite?: boolean) => Promise<void>;
+  /** Save everything unsaved. `overwrite`: also where a file changed meanwhile. `quiet`: by itself, so the remark on the screen stays. */
+  save: (overwrite?: boolean, quiet?: boolean) => Promise<void>;
   /** Drop my version of what is in `conflict` and show the file. */
   takeTheirs: () => Promise<void>;
   dismissNotice: () => void;

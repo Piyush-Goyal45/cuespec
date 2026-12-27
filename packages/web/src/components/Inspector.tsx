@@ -5,6 +5,7 @@ import { LOOSE_SECTION } from '@cuespec/schema';
 import { useGraphStore } from '../store/graphStore';
 import { groupsOf, sectionKey, splitId } from '../store/edits';
 import { boxName, isBox, sectionsOn } from '../store/view';
+import { HOSTED } from '../lib/api';
 import { NODE_TYPE_META, nodeHeadline } from '../lib/nodeMeta';
 import type { FieldProps, SelectProps, ExpectedEditorProps } from './types';
 
@@ -72,8 +73,8 @@ function ExpectedByRoleEditor({ value, onChange }: ExpectedEditorProps) {
   };
 
   return (
-    <div>
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Expected by role</span>
+    <div data-tour="roles">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Who sees what</span>
       <div className="mt-1 space-y-2">
         {entries.map(([role, text]) => (
           <div key={role} className="border border-border p-1.5">
@@ -280,14 +281,14 @@ export function Inspector() {
       </div>
 
       {node.review && (
-        <div className="border border-amber-500 bg-warn p-2 text-xs">
+        <div data-tour="review" className="border border-amber-500 bg-warn p-2 text-xs">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-warn-text">Needs your review</div>
           <div className="mt-1 whitespace-pre-wrap">{node.review}</div>
           <button
             onClick={() => set((n) => ({ ...n, review: undefined }) as GraphNode)}
             className="mt-2 border border-amber-600 bg-surface px-2 py-1 text-xs font-medium hover:bg-warn-hover"
           >
-            Mark reviewed (then Save)
+            {HOSTED ? 'Mark reviewed' : 'Mark reviewed (then Save)'}
           </button>
         </div>
       )}
@@ -308,7 +309,9 @@ export function Inspector() {
 
       {(node.type === 'action' || node.type === 'looper') && (
         <>
-          <Field label="What happens" value={node.action} multiline onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, action: v } : n))} />
+          <div data-tour="what">
+            <Field label="What happens" value={node.action} multiline onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, action: v } : n))} />
+          </div>
           <Select label="Status" value={node.status} options={['draft', 'refined', 'coded']} onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, status: v as NodeStatus } : n))} />
           <Select label="Kind" value={node.kind ?? ''} options={['', 'golden', 'variant']} onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, kind: v ? (v as NodeKind) : undefined } : n))} />
           <label className="flex items-center gap-2 text-xs">
