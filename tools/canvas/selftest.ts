@@ -323,6 +323,12 @@ const cases: Record<string, () => void | Promise<void>> = {
       assert.deepEqual([onMap(), useCompareStore.getState().nodes.filter((n) => n.type === 'pm' && n.data.diff !== 'same').map((n) => n.id)], [['checkout', 'menu', 'old'], ['checkout::loop']]);
       await c.swap();
       assert.deepEqual([useCompareStore.getState().from, useCompareStore.getState().to], ['saved', 'git:before']);
+      // someone clicks on the map while another version is still being compared: the comparison goes on
+      for (const click of [() => useCompareStore.getState().showAll(false), () => useCompareStore.getState().showAll(true), () => useCompareStore.getState().setCanvas('web')]) {
+        const comparing = useCompareStore.getState().choose('to', useCompareStore.getState().to === 'now' ? 'git:before' : 'now');
+        await Promise.all([comparing, click()]);
+        assert.deepEqual([useCompareStore.getState().loading, useCompareStore.getState().nodes.length > 0], [false, true]);
+      }
       assert.equal(state(), before);
       assert.equal(S().past.length > 0 && hasUnsaved(S()), true); // editing goes on where it was
     }),

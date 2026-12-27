@@ -86,6 +86,8 @@ interface Drawing {
 let drawings = new Map<string, Drawing>();
 export const canvasKey = (c: string | null) => c ?? '';
 
+/** The newest comparison and the newest drawing. Two counters: drawing the map again must not stop a comparison that is still running. */
+let comparison = 0;
 let turn = 0;
 
 export const useCompareStore = create<CompareStore>((set, get) => {
@@ -155,12 +157,12 @@ export const useCompareStore = create<CompareStore>((set, get) => {
   };
 
   async function run(): Promise<void> {
-    const ticket = (turn += 1);
+    const ticket = (comparison += 1);
     set({ loading: true, error: null, problems: [], selectedId: null });
     try {
       const { from, to } = get();
       const [a, b] = await Promise.all([load(from), load(to)]);
-      if (ticket !== turn) return;
+      if (ticket !== comparison) return;
       const canvases = new Set([...a.sections, ...b.sections].map((s) => s.canvas));
       const results = Object.fromEntries([...canvases].map((c) => [canvasKey(c), compare(a, b, c)]));
       // start where there is something to see
@@ -171,10 +173,11 @@ export const useCompareStore = create<CompareStore>((set, get) => {
       drawings = new Map();
       set({ results, canvas, ...startAt(results[canvasKey(canvas)]), problems: [...new Set([...a.problems, ...b.problems])] });
       await draw();
+      if (ticket !== comparison) return;
       set({ loading: false });
       void prepare();
     } catch (error: unknown) {
-      if (ticket === turn) set({ loading: false, results: {}, nodes: [], edges: [], error: error instanceof Error ? error.message : String(error) });
+      if (ticket === comparison) set({ loading: false, results: {}, nodes: [], edges: [], error: error instanceof Error ? error.message : String(error) });
     }
   }
 
@@ -210,6 +213,7 @@ export const useCompareStore = create<CompareStore>((set, get) => {
       return first;
     },
     close: () => {
+      comparison += 1;
       turn += 1;
       set({ open: false, results: {}, nodes: [], edges: [], selectedId: null });
     },
