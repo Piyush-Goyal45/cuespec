@@ -39,6 +39,11 @@ export class AdminPartnerPage {
     return this.page.getByLabel('Partner status');
   }
 
+  /** The food licence number the restaurant gave. */
+  get licence(): Locator {
+    return this.page.getByRole('definition').nth(0);
+  }
+
   /** What the licence registry said, e.g. "Licence expired". */
   get registrySays(): Locator {
     return this.page.getByRole('definition').nth(1);

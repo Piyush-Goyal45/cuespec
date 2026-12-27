@@ -198,7 +198,10 @@ Running hundreds of tests one after another takes hours. Running everything at o
 So CueSpec does what a careful person would: **prove the parent once, then run its children together.** When "place an
 order" passes, everything that starts from a placed order may start at the same moment. One test goes on with that very
 order; the others make their own. If it fails, those tests don't run at all, and the report says "blocked by E2E-21-006". The canvas already knows who
-needs what, so that is where the order comes from. You see the plan before anything runs.
+needs what, so that is where the order comes from. You see the plan before anything runs, and while it runs an open canvas
+shows it: green for what is running or has passed, red for what failed, grey for what was blocked.
+
+![Tests running on the map](images/canvas-live.png)
 
 Inside a flow it is the same: "verify the email" waits for "sign up", and goes on with that very person.
 

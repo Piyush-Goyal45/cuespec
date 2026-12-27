@@ -41,7 +41,7 @@ network for a review session.
 
 Click any card to see and edit it: what happens, and **Who sees what**, the outcome for every party. **More details** at the end
 holds what one needs now and then: section, group, status, kind, negative, spec ref (the test ids) and notes. It is closed until
-you open it, and then stays open for the next card. Here, paying shows what the customer, the restaurant, the *other*
+you open it, and then stays open for the next card. During a test run, the results of the card's tests are on top. Here, paying shows what the customer, the restaurant, the *other*
 restaurant and the courier should each see. **Notes** are read, added and edited in their own box: the **Notes** button on the map.
 
 ## Saving
@@ -74,8 +74,6 @@ reviewed** and saves. A flagged node is not approved: it is not coded until the 
 
 ## Show detail
 
-![Show detail reveals hidden detail branches such as an outside service being down](images/canvas-show-detail.png)
-
 Every card is shown by default. When a map gets too crowded, ask your agent to hide some of it: *"hide the archive flows on
 the lanes map"*. It marks exactly those cards `hidden`; it never hides anything by itself. The **Show detail** button then
 appears with the number of hidden cards and brings them back. Hiding changes the view only: the file, the tests and a save
@@ -89,8 +87,8 @@ keep everything.
 
 **All sections** merges every section of a canvas into one map in spine order (the order in `manifest.json`).
 Each section is a box, its feature boxes nest inside, and the red dotted lines show which section hands state to
-which. Only direct dependencies are drawn; inherited ones are hidden until you select a node. Stores (red
-CREDENTIAL cards) show where reused state is built once.
+which. Only direct dependencies are drawn; inherited ones are hidden until you select a node. The red **SAVED ACCOUNT** cards
+show which accounts are saved and reused, and which flow each one comes from.
 
 ## Editing
 
@@ -138,6 +136,8 @@ While tests run on this computer, an open canvas shows it. There is nothing to s
 with a plain `npx playwright test`, and with Playwright's own window (`--ui`). The canvas only watches. The tests, their
 results, reports and history are exactly the same without it.
 
+![Tests are running: two steps of the checkout are being tested, everything above them has passed](images/canvas-live.png)
+
 - **On the map:** a green light goes round the flow and the card whose test is running. Done and passed is green, failed is
   red. A dashed grey card is **blocked**: it didn't run, because a test above it failed. A data-sheet card counts its rows
   ("3 of 7"). A saved account says **Saved** when the test that proves it has passed.
@@ -145,6 +145,9 @@ results, reports and history are exactly the same without it.
 - **The bar** under the top bar has the numbers. **Follow** lets the map glide to the flow that is running, until you move the map
   yourself. **✕** closes the view; the tests go on.
 - **Click a card** to see its tests on the right: passed or failed, how long it took, and the error.
+
+  ![One test failed: its card is red with the reason on the right, and the flows below it are blocked](images/canvas-live-failed.png)
+
 - The result stays for ten minutes after a run. Later: **⋯ → Last test run**.
 
 Web + phone tests, which run through the engine, aren't shown yet.
@@ -192,4 +195,5 @@ authoring rules, not just the schema.
 - **Cross-section lines can clip a card.** Rerouting them was tried three ways and reverted. See
   [EDGE_ROUTING.md](EDGE_ROUTING.md).
 - **`specRef` is a comma-separated string**, not a list (the inspector edits one text field).
-- **Green/red from test results is not drawn yet.** The data for it is there (`specRef` + the run ledger).
+- **The live view shows the last run on this computer only.** What passed on another computer, or last week, is in the run
+  ledger ([08](08-run-ledger-and-triage.md)), not on the map. Web + phone tests aren't shown yet.

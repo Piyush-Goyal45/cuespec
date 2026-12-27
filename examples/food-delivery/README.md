@@ -55,8 +55,9 @@ To run them, install the website once (`npm install` in `app/`), then the tests 
 [the tutorial](../../docs/tutorial.md). With the setting `E2E_SETUP=ui` every starting point is built through the screens
 instead of the API (bash: `E2E_SETUP=ui npx playwright test`; PowerShell: `$env:E2E_SETUP='ui'; npx playwright test`). `npm run parallel` runs many tests at once, in the order of the lines
 on the canvas: it shows which test unlocks which, asks, then runs (`npm run size-workers` first measures how many this machine can
-take). The other flows on the canvas
-are marked `refined`: designed, but no test written.
+take). Every flow
+on the web canvas has its tests. On the courier canvas only *Accept delivery* has one, a web + phone sample; the other flows are
+marked `refined`: designed, but no test written. With the canvas open, you see the tests run on the map.
 
 ## Config
 

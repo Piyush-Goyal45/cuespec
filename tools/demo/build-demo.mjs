@@ -19,6 +19,15 @@ if (!existsSync(join(dataDir, 'manifest.json'))) {
   process.exit(1);
 }
 
+// The tutorial and the docs teach yellow cards on this one. Somebody pressing "Mark reviewed" in the example must not break them.
+if (!dataArg) {
+  const menu = JSON.parse(readFileSync(join(dataDir, 'canvas', 'web', 'sections', 'menu', 'graph.json'), 'utf8'));
+  if (!menu.nodes.find((n) => n.id === 'ms-do')?.review) {
+    console.error('The card "ms-do" (Mark sold out) has no question any more, but the tutorial shows it as the yellow card. Give it one (field "review") or change packages/web/src/components/tour.ts.');
+    process.exit(1);
+  }
+}
+
 execSync('npm run build -w @cuespec/web -- --mode demo --outDir dist-demo', { cwd: root, stdio: 'inherit' });
 
 const out = join(root, 'packages', 'web', 'dist-demo', 'demo-data');

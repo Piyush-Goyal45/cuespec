@@ -231,11 +231,10 @@
       "feature": "admin-review",
       "action": "The admin opens Partners -> Review queue, searches the restaurant by name and opens it.",
       "expectedByRole": {
-        "admin": "The application opens with the registry's reason, the documents and Approve / Reject buttons."
+        "admin": "The application opens with the food licence number, what the licence registry said, and Approve / Reject buttons."
       },
       "notes": "Reach step: the queue, the search and the row click are part of what is tested.",
-      "status": "coded",
-      "review": "QUESTION: this card says the admin sees the documents, but the site only shows the licence number and what the registry says. Should the site show the uploaded licence, or should the card say what is there now? No test checks it until this is decided."
+      "status": "coded"
     },
     {
       "id": "ar-approve",

@@ -72,7 +72,7 @@ That project's own tests are private and not part of this repo.
 | **CueSpec QA:** the instructions ([`templates/`](templates)) | Ready-to-adapt `AGENTS.md` files and QA contracts that give every agent conversation the full context, plus constraint, decision and progress templates. |
 | **CueSpec QA:** the tools ([`tools/`](tools), [`harness/`](harness)) | Web + phone **co-run engine** (one test, two devices), **change tracking** (change cards → sealed prediction → related tests → score), a **parallel runner** that proves a parent flow once and then runs everything below it together, a durable **run ledger**, a **triage** reporter, a **flow checker** that also names the flows without a test. |
 | **Both:** the skills ([`skills/`](skills), [`agents/`](agents)) | Instructions any AI coding agent can follow: start, set up, draft a flow, write tests, triage, track a change, resume. Two more are for a second agent with a fresh view: the test reviewer and the impact predictor. |
-| **Both:** the example ([`examples/food-delivery`](examples/food-delivery)) | *Forkful*, a made-up food-delivery app: 123 cards on a web canvas and a courier-app canvas, plus worked test samples. |
+| **Both:** the example ([`examples/food-delivery`](examples/food-delivery)) | *Forkful*, a made-up food-delivery app: 124 cards on a web canvas and a courier-app canvas. Every web flow has its tests: 51, ready to run. |
 
 ## Why
 
@@ -313,8 +313,8 @@ After `npm install` you also have `node_modules/`: downloaded packages, never co
 
 Used for local testing on a real project; shared here as a method plus working tools, not a polished product.
 
-- The canvas does not yet colour nodes green/red from test results (the data for it, `specRef` + the ledger,
-  is in place).
+- The canvas shows tests while they run on your computer; web + phone tests aren't shown yet
+  ([Watching tests run](docs/canvas.md#watching-tests-run)).
 - Cross-section lines on the canvas can clip a card ([why](docs/EDGE_ROUTING.md)).
 - The canvas runs on `localhost` only by default.
 

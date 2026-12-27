@@ -139,7 +139,8 @@
       },
       "kind": "golden",
       "status": "coded",
-      "specRef": "E2E-12-001"
+      "specRef": "E2E-12-001",
+      "review": "QUESTION: should \"Sold out\" switch itself off again the next morning, or stay until the restaurant changes it? The card doesn't say, so no test checks it."
     },
     {
       "id": "ms-end",

@@ -6,12 +6,14 @@
  */
 import { expect, type Page } from '@playwright/test';
 import { AdminPartnerPage, AdminPartnersPage } from '../../../pages/AdminPages';
+import { LICENCES } from './restaurant-apply.golden';
 
-/** Partners → Review queue → search → open it → see what the registry said → Approve. */
+/** Partners → Review queue → search → open it → see the licence number and what the registry said → Approve. */
 export async function approveRestaurant(adminPage: Page, restaurantName: string): Promise<void> {
   const partners = new AdminPartnersPage(adminPage);
   const partner = new AdminPartnerPage(adminPage);
   await partners.openFromQueue(restaurantName);
+  await expect(partner.licence).toHaveText(LICENCES.expired);
   await expect(partner.registrySays).toHaveText('Licence expired');
   await partner.approve();
   await expect(partners.row('All partners', restaurantName)).toContainText('Approved');

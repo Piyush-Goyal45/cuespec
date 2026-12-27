@@ -79,7 +79,7 @@ the site ran on the same laptop; 12 short tests):
 | 8 | 16 s | 3.3 GB | 7 |
 
 Four workers were about twice as fast as one. Eight cost 1.2 GB more and saved two seconds. The whole example
-suite (29 tests, in the canvas's order) took 75 s with one worker and about 35 s with four.
+suite (29 tests when we measured, in the canvas's order) took 75 s with one worker and about 35 s with four.
 
 ### One timing proves little
 

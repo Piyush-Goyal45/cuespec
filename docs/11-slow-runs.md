@@ -20,7 +20,7 @@ because all the orders go to the slow cooks.
 ## What we measured
 
 One laptop: Intel i5-12450H (4 fast and 4 slow cores, 12 threads), 16 GB, Windows 11, plugged in. The suite is the
-Forkful example with four workers, and the site ran on the same laptop. All 29 tests passed in every run on this page.
+Forkful example with four workers (it had 29 tests then; it has more now), and the site ran on the same laptop. All 29 passed in every run on this page.
 "Busy" is the share of the time those cores were working; 100% is their limit.
 
 **First, what makes it slow?** "Marked" means: Windows was told to keep that program at full speed.

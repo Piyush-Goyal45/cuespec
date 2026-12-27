@@ -80,7 +80,7 @@
     </header>
     <div class="page">
       <nav class="toc" aria-label="On this page">
-        <a href="#what">What it is</a><a href="#words">The words</a><a href="#ways">Sections and groups</a><a href="#screen">The screen</a><a href="#flow">Read a flow</a><a href="#who">Who sees what</a><a href="#all">The whole map</a><a href="#change">Change the map</a><a href="#yellow">Yellow cards</a><a href="#notes">Notes</a><a href="#compare">Compare</a><a href="#files">Download and upload</a><a href="#own">Use it on your app</a><a href="#team">Alone or in a team</a><a href="#tests">CueSpec QA</a>
+        <a href="#what">What it is</a><a href="#words">The words</a><a href="#ways">Sections and groups</a><a href="#screen">The screen</a><a href="#flow">Read a flow</a><a href="#who">Who sees what</a><a href="#all">The whole map</a><a href="#change">Change the map</a><a href="#yellow">Yellow cards</a><a href="#notes">Notes</a><a href="#compare">Compare</a><a href="#files">Download and upload</a><a href="#own">Use it on your app</a><a href="#team">Alone or in a team</a><a href="#tests">CueSpec QA</a><a href="#live">Watch tests run</a>
       </nav>
       <main>
         <h1 id="what">One map of what your app must do</h1>
@@ -222,7 +222,19 @@
 
         <h2 id="tests">CueSpec QA: from map to tests</h2>
         <p>The map says what <i>should</i> happen. A test tries it: it opens your app, clicks like a user, and checks what each person sees. Your agent can write these tests from the cards you approved, for websites (Playwright) and phone apps (Flutter).</p>
-        <p>Start with it whenever you want. The map works without it. <a target="_blank" rel="opener" href="https://github.com/Piyush-Goyal45/cuespec#cuespec-qa-the-proof">More on GitHub</a></p>
+        <p>One command runs them all, in the order of the lines on your map: what a feature needs is tested first, then everything that needs it, many at a time. If something breaks, what stands on it does not run, so you see one problem and not forty.</p>
+
+        <h2 id="live">Watch tests run</h2>
+        <p>While tests run on your computer, the map lights up by itself.</p>
+        <figure class="shot"><img src="docs/live.png" width="1813" height="1067" loading="lazy" alt="The map while tests run: two cards are being tested, the ones above them have passed" /><ol><li>How many are running, passed or waiting. <b>Follow</b> on the right lets the map glide along.</li><li>A green light goes round what is being tested now.</li><li>A tick: it passed. This card has one test for each row of its table.</li><li>Click a card to see its result, and the reason when it failed.</li></ol></figure>
+        <table>
+          <tr><td><span class="c" style="background: #16a34a"></span><b>Green</b></td><td>running or passed</td></tr>
+          <tr><td><span class="c" style="background: #dc2626"></span><b>Red</b></td><td>failed</td></tr>
+          <tr><td><span class="c" style="background: #4b5563"></span><b>Dashed grey</b></td><td>did not run, because something before it failed</td></tr>
+          <tr><td><span class="c" style="background: #cbd5e1"></span><b>No test yet</b></td><td>designed, but nobody has written a test</td></tr>
+        </table>
+        <p>Tests run on your computer, not on this website.</p>
+        <p>Start with CueSpec QA whenever you want. The map works without it. <a target="_blank" rel="opener" href="https://github.com/Piyush-Goyal45/cuespec#cuespec-qa-the-proof">More on GitHub</a></p>
 
         <div class="go"><a href="./#tutorial">Take the short tutorial</a><a href="./#full-tutorial">Take the full one</a><a target="_blank" rel="opener" href="https://github.com/Piyush-Goyal45/cuespec">GitHub</a></div>
         <footer>CueSpec is free and open source. Forkful is a made-up app.</footer>

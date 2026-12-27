@@ -5,12 +5,14 @@
  *   npm exec -w @cuespec/web -- vite preview --outDir dist-demo --port 7795     (or any static server for that folder)
  *   node tools/demo/docs-shots.mjs http://localhost:7795/
  *   npm run build:demo                                                            (so that the new pictures are in it)
+ * The picture of running tests (live.png) comes from repo-shots.mjs: tests don't run on the website.
  * Uses the Playwright of the example's tests: run `npm install` in examples/food-delivery/e2e once.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { drawMarks } from './marks.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { chromium } = createRequire(join(root, 'examples', 'food-delivery', 'e2e', 'package.json'))('playwright');
@@ -35,23 +37,7 @@ async function canvas(look) {
   const shot = async (name, marks, clip) => {
     await page.mouse.move(5, 790);
     await page.waitForTimeout(350);
-    await page.evaluate((list) => {
-      document.querySelectorAll('.docs-mark').forEach((m) => m.remove());
-      list.forEach(([selector, corner = 'tl'], i) => {
-        const found = typeof selector === 'string' ? document.querySelector(selector) : null;
-        if (!found) throw new Error(`nothing to mark: ${selector}`);
-        const r = found.getBoundingClientRect();
-        const pad = 4;
-        const box = Object.assign(document.createElement('div'), { className: 'docs-mark' });
-        const [left, top, right, bottom] = [Math.max(2, r.left - pad), Math.max(2, r.top - pad), Math.min(innerWidth - 2, r.right + pad), Math.min(innerHeight - 2, r.bottom + pad)];
-        box.style.cssText = `position:fixed;z-index:9999;pointer-events:none;left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px;border:3px solid #e8590c;border-radius:6px!important`;
-        const dot = Object.assign(document.createElement('div'), { textContent: String(i + 1) });
-        const x = corner.includes('r') ? 'right:-22px' : 'left:-22px';
-        dot.style.cssText = `position:absolute;${corner.includes('b') ? 'bottom' : 'top'}:-20px;${left < 14 ? 'left:4px' : right > innerWidth - 14 ? 'right:4px' : x};${top < 14 ? 'top:4px' : ''};width:27px;height:27px;border-radius:50%!important;background:#e8590c;color:#fff;font:700 15px Inter,system-ui;display:flex;align-items:center;justify-content:center`;
-        box.append(dot);
-        document.body.append(box);
-      });
-    }, marks);
+    await page.evaluate(drawMarks, marks);
     let area;
     if (clip) {
       const boxes = await Promise.all(clip.map((s) => page.locator(s).first().boundingBox()));
