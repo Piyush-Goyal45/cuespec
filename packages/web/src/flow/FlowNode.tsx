@@ -48,10 +48,11 @@ export function FlowNode({ data, selected }: NodeProps<PmNode>) {
       style={{
         borderColor: accent,
         borderLeftWidth: 4,
+        // every outline is 3px, whatever its colour says; the card someone clicked gets 4.5px
         boxShadow: mark
-          ? `0 0 0 ${selected ? 6 : 3}px ${mark.colour}`
+          ? `0 0 0 ${selected ? 4.5 : 3}px ${mark.colour}`
           : selected
-          ? `0 0 0 2px ${accent}, 0 4px 12px rgba(15, 23, 42, 0.10)`
+          ? `0 0 0 4.5px ${accent}, 0 4px 12px rgba(15, 23, 42, 0.10)`
           : review
             ? '0 0 0 3px #f59e0b, 0 3px 8px rgba(15, 23, 42, 0.05)'
             : '0 1px 2px rgba(15, 23, 42, 0.06), 0 3px 8px rgba(15, 23, 42, 0.05)',
