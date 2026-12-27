@@ -1,0 +1,377 @@
+[
+ {
+  "id": "E2E-03-001",
+  "title": "golden — submitted: the restaurant has its own page, with \"Application submitted\" in th",
+  "start": 2,
+  "end": 4,
+  "gates": []
+ },
+ {
+  "id": "E2E-01-001",
+  "title": "golden — accepted: \"Check your email\" shown, account waiting for verification",
+  "start": 1.9,
+  "end": 4,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-009",
+  "title": "opening-hours-reversed — refused on its own step: \"Closing time must be after opening t",
+  "start": 1.5,
+  "end": 4,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-005",
+  "title": "empty-licence — refused on its own step: \"Enter your food licence number\", nothing type",
+  "start": 1.4,
+  "end": 4,
+  "gates": []
+ },
+ {
+  "id": "E2E-01-002",
+  "title": "empty-name — refused in place: \"Enter your name\", everything typed kept, no account",
+  "start": 3.7,
+  "end": 5,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-002",
+  "title": "empty-business-name — refused on its own step: \"Enter the business name\", nothing typed",
+  "start": 4.3,
+  "end": 6,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-006",
+  "title": "licence-file-missing — refused on its own step: \"Upload your food licence\", nothing typ",
+  "start": 4.3,
+  "end": 6,
+  "gates": []
+ },
+ {
+  "id": "E2E-01-003",
+  "title": "spaces-only-name — refused in place: \"Enter your name\", everything typed kept, no accou",
+  "start": 5.8,
+  "end": 7,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-003",
+  "title": "bad-postcode — refused on its own step: \"Enter a 5-digit ZIP code\", nothing typed lost,",
+  "start": 5.3,
+  "end": 7,
+  "gates": []
+ },
+ {
+  "id": "E2E-01-004",
+  "title": "bad-email — refused in place: \"Enter a valid email address\", everything typed kept, no",
+  "start": 6.8,
+  "end": 8,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-007",
+  "title": "short-routing — refused on its own step: \"Enter the 9-digit routing number\", nothing ty",
+  "start": 6.3,
+  "end": 8,
+  "gates": []
+ },
+ {
+  "id": "E2E-01-005",
+  "title": "short-phone — refused in place: \"Enter a 10-digit phone number\", everything typed kept,",
+  "start": 6.6,
+  "end": 8,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-004",
+  "title": "zip-state-mismatch — refused on its own step: \"That ZIP code isn't in Illinois\", nothin",
+  "start": 7.4,
+  "end": 9,
+  "gates": []
+ },
+ {
+  "id": "E2E-01-006",
+  "title": "short-password — refused in place: \"Use at least 8 characters\", everything typed kept,",
+  "start": 7.9,
+  "end": 9,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-008",
+  "title": "billing-address-empty — refused on its own step: \"Enter the billing address\", nothing t",
+  "start": 8.6,
+  "end": 10,
+  "gates": []
+ },
+ {
+  "id": "E2E-01-007",
+  "title": "password-no-number — refused in place: \"Include at least one number\", everything typed",
+  "start": 9,
+  "end": 10,
+  "gates": []
+ },
+ {
+  "id": "E2E-01-008",
+  "title": "terms-not-ticked — refused in place: \"Accept the Terms to continue\", everything typed k",
+  "start": 10.9,
+  "end": 12,
+  "gates": []
+ },
+ {
+  "id": "E2E-03-010",
+  "title": "licence checks out: live straight away, menu unlocked, admin sees Approved (auto) and n",
+  "start": 10.9,
+  "end": 13,
+  "gates": [
+   "E2E-03-001"
+  ]
+ },
+ {
+  "id": "E2E-03-012",
+  "title": "licence registry down: refused in place, nothing typed lost, nothing in the admin's que",
+  "start": 11,
+  "end": 14,
+  "gates": [
+   "E2E-03-001"
+  ]
+ },
+ {
+  "id": "E2E-03-011",
+  "title": "licence flagged: \"Under review\", menu locked, in the admin's queue with the registry's",
+  "start": 11,
+  "end": 14,
+  "gates": [
+   "E2E-03-001"
+  ]
+ },
+ {
+  "id": "E2E-01-009",
+  "title": "verified: lands signed in with the first name, \"Welcome\" email sent, admin sees Verifie",
+  "start": 13.3,
+  "end": 15,
+  "gates": [
+   "E2E-01-001"
+  ]
+ },
+ {
+  "id": "E2E-04-003",
+  "title": "reject without a reason: refused in place \"Tell the restaurant why.\", still in the queu",
+  "start": 16,
+  "end": 19,
+  "gates": [
+   "E2E-03-011"
+  ]
+ },
+ {
+  "id": "E2E-02-001",
+  "title": "email already used: refused with \"Sign in instead?\", everything typed kept, no second a",
+  "start": 17.5,
+  "end": 19,
+  "gates": [
+   "E2E-01-009"
+  ]
+ },
+ {
+  "id": "E2E-04-002",
+  "title": "rejected with a reason: listed as Rejected, the reason reaches the restaurant word for",
+  "start": 16.1,
+  "end": 20,
+  "gates": [
+   "E2E-03-011"
+  ]
+ },
+ {
+  "id": "E2E-04-001",
+  "title": "approved: leaves the queue, restaurant told and its menu unlocked, restaurant-other see",
+  "start": 16.3,
+  "end": 21,
+  "gates": [
+   "E2E-03-011"
+  ]
+ },
+ {
+  "id": "E2E-10-002",
+  "title": "empty-name — refused in place: \"Name the dish\", nothing typed lost, no dish saved",
+  "start": 21.9,
+  "end": 23,
+  "gates": [
+   "E2E-04-001"
+  ]
+ },
+ {
+  "id": "E2E-10-005",
+  "title": "no-category — refused in place: \"Choose a category\", nothing typed lost, no dish saved",
+  "start": 21.8,
+  "end": 23,
+  "gates": [
+   "E2E-04-001"
+  ]
+ },
+ {
+  "id": "E2E-11-002",
+  "title": "no dishes: refused in place \"Add at least one dish before publishing.\", still Not live,",
+  "start": 22.6,
+  "end": 24,
+  "gates": [
+   "E2E-04-001"
+  ]
+ },
+ {
+  "id": "E2E-10-001",
+  "title": "golden — saved under Draft dishes with its exact name, price and category",
+  "start": 22.5,
+  "end": 24,
+  "gates": [
+   "E2E-04-001"
+  ]
+ },
+ {
+  "id": "E2E-10-003",
+  "title": "zero-price — refused in place: \"Price must be more than $0\", nothing typed lost, no dis",
+  "start": 23.2,
+  "end": 24,
+  "gates": [
+   "E2E-04-001"
+  ]
+ },
+ {
+  "id": "E2E-10-004",
+  "title": "three-decimals — refused in place: \"Use dollars and cents (for example 12.50)\", nothing",
+  "start": 24.3,
+  "end": 25,
+  "gates": [
+   "E2E-04-001"
+  ]
+ },
+ {
+  "id": "E2E-10-006",
+  "title": "photo-too-big — refused in place: \"Photos must be under 5 MB\", nothing typed lost, no d",
+  "start": 23.2,
+  "end": 25,
+  "gates": [
+   "E2E-04-001"
+  ]
+ },
+ {
+  "id": "E2E-11-001",
+  "title": "published: both dishes move from Draft to Live, a customer finds the restaurant with ex",
+  "start": 26.1,
+  "end": 29,
+  "gates": [
+   "E2E-10-001"
+  ]
+ },
+ {
+  "id": "E2E-20-001",
+  "title": "2 × Pad Thai + 1 × Spring rolls: 3 items, Subtotal $31.00, Checkout enabled",
+  "start": 30.4,
+  "end": 32,
+  "gates": [
+   "E2E-11-001",
+   "E2E-01-009"
+  ]
+ },
+ {
+  "id": "E2E-20-002",
+  "title": "below the $15.00 minimum: \"Add $9.00 more to order\", Checkout disabled",
+  "start": 30.9,
+  "end": 33,
+  "gates": [
+   "E2E-11-001",
+   "E2E-01-009"
+  ]
+ },
+ {
+  "id": "E2E-21-001",
+  "title": "golden — address accepted: fees shown exactly, Pay $36.49 enabled",
+  "start": 33.6,
+  "end": 35,
+  "gates": [
+   "E2E-20-001"
+  ]
+ },
+ {
+  "id": "E2E-21-002",
+  "title": "empty-street — refused in place: \"Enter the street address\", address kept, Pay disabled",
+  "start": 33.7,
+  "end": 36,
+  "gates": [
+   "E2E-20-001"
+  ]
+ },
+ {
+  "id": "E2E-21-005",
+  "title": "apartment-too-long — refused in place: \"Use 40 characters or fewer\", address kept, Pay",
+  "start": 33.7,
+  "end": 36,
+  "gates": [
+   "E2E-20-001"
+  ]
+ },
+ {
+  "id": "E2E-21-003",
+  "title": "bad-zip — refused in place: \"Enter a 5-digit ZIP code\", address kept, Pay disabled",
+  "start": 35.1,
+  "end": 37,
+  "gates": [
+   "E2E-20-001"
+  ]
+ },
+ {
+  "id": "E2E-21-004",
+  "title": "outside-area — refused in place: \"Sorry, we don't deliver to this address yet\", address",
+  "start": 35.8,
+  "end": 38,
+  "gates": [
+   "E2E-20-001"
+  ]
+ },
+ {
+  "id": "E2E-21-007",
+  "title": "card declined: refused in place, cart and address kept, no order reaches the restaurant",
+  "start": 40,
+  "end": 43,
+  "gates": [
+   "E2E-20-001",
+   "E2E-21-001"
+  ]
+ },
+ {
+  "id": "E2E-21-006",
+  "title": "paid: confirmation with Total $36.49, order under My orders, the restaurant has it, res",
+  "start": 39.9,
+  "end": 44,
+  "gates": [
+   "E2E-20-001",
+   "E2E-21-001"
+  ]
+ },
+ {
+  "id": "E2E-30-001",
+  "title": "accepted with 20 min: moves Incoming → Preparing, the customer sees \"ready in about 20",
+  "start": 45.2,
+  "end": 49,
+  "gates": [
+   "E2E-21-006"
+  ]
+ },
+ {
+  "id": "E2E-30-002",
+  "title": "rejected \"Out of rice noodles\": in History as Rejected, the customer sees the reason an",
+  "start": 44.8,
+  "end": 49,
+  "gates": [
+   "E2E-21-006"
+  ]
+ },
+ {
+  "id": "E2E-30-003",
+  "title": "reject without a reason: refused in place \"Tell the customer why.\", the order stays in",
+  "start": 45.3,
+  "end": 50,
+  "gates": [
+   "E2E-21-006"
+  ]
+ }
+]

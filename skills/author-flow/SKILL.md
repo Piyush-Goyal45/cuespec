@@ -37,7 +37,7 @@ usage: if you are suggesting it yourself, name it and wait for a yes.
    - `kind: golden|variant` on every case step; `negative: true` on business negatives; loopers + CSV sheets for
      every validated input; both branches of any outside check.
    - State handles: ends `produce`, starts `require`; returned states get their own handle names; a Store only
-     when durable and reused.
+     when durable and reused, one per account, `requires` the state whose test saves it.
    - **Draw it to run together** (`FLOW_AUTHORING.md` rules 29–31): one clear step before each producing end (its
      test is the gate for everything below); `requires` lists everything the workflow uses and nothing more; branches
      from one state instead of a long chain; a note on any workflow that changes something everyone shares.

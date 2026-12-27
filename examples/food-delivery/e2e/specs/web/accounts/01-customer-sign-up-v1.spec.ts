@@ -5,6 +5,7 @@
  * Requires:  nothing (a visitor)            Produces: verified-customer
  * Roles:     visitor (actor) · admin (sees the new customer, or no customer at all)
  * Tests:     su-fill (looper, sheets/customer-signup.csv) → E2E-01-001…008 · su-verify → E2E-01-009
+ * Goes on:   E2E-01-009 verifies the customer E2E-01-001 signed up, and saves them (specs/_store/saved-accounts.store.ts).
  * Reach:     su-open (home → header "Sign up") is driven inside every test, never tested on its own.
  * Known bugs held red: none.
  *
@@ -12,14 +13,18 @@
  * with ONE field changed, and each row is its own test: one red row never hides the others.
  */
 import { expect, test } from '../../../fixtures';
+import { passOn } from '../../../helpers/relay';
 import { textOf, valuesFor } from '../../../helpers/sheet';
+import { startFrom } from '../../../helpers/start';
 import type { Login } from '../../../helpers/types';
 import { AdminCustomersPage } from '../../../pages/AdminPages';
 import { HomePage } from '../../../pages/HomePage';
 import { InboxPage } from '../../../pages/InboxPage';
 import { SignUpPage } from '../../../pages/SignUpPage';
 import { getPlatformAdmin } from '../../_store/platform-admin.provided';
-import { SIGN_UP_SHEET, submitSignUp, verifyEmail } from './customer-sign-up.golden';
+import { saveCustomer } from '../../_store/saved-accounts.store';
+import { buildUnverifiedCustomer } from './accounts.reach';
+import { SIGN_UP_SHEET, customerOf, submitSignUp, verifyEmail } from './customer-sign-up.golden';
 
 // ---- su-fill: one test per sheet row --------------------------------------------------------------------------
 SIGN_UP_SHEET.cases.forEach((c, i) => {
@@ -66,18 +71,14 @@ SIGN_UP_SHEET.cases.forEach((c, i) => {
         await expect(customers.row(email)).toHaveCount(0);
       }
     });
+
+    if (c.expected === 'accepted') passOn('su-fill', customerOf(values));
   });
 });
 
 // ---- su-verify ------------------------------------------------------------------------------------------------
 test('E2E-01-009 · verified: lands signed in with the first name, "Welcome" email sent, admin sees Verified', { tag: '@env:all' }, async ({ page, actor }) => {
-  const values = valuesFor(SIGN_UP_SHEET, SIGN_UP_SHEET.cases[0], '01');
-  const login: Login = { email: textOf(values, 'email'), password: textOf(values, 'password'), firstName: 'Sam' };
-
-  await test.step('SETUP — sign up with the baseline values (CUSTOMER SIGN UP golden)', async () => {
-    await submitSignUp(page, values);
-    await expect(new SignUpPage(page).checkEmailHeading).toBeVisible();
-  });
+  const login = await startFrom<Login>('su-fill', 'a customer who just signed up', async () => buildUnverifiedCustomer(page));
 
   await test.step('SUBJECT — open the verification email and click "Verify my email"', async () => {
     await verifyEmail(page, login);
@@ -99,4 +100,6 @@ test('E2E-01-009 · verified: lands signed in with the first name, "Welcome" ema
     await expect(customers.row(login.email)).toContainText('Verified');
     await expect(customers.row(login.email)).not.toContainText('Not verified');
   });
+
+  saveCustomer(login);
 });

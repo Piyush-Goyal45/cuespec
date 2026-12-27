@@ -49,7 +49,7 @@ the natural viewport, device setup, screenshots. When you add phone-only materia
 | Coverage = union (HR 21) | sheet ∪ code validators | A phone looper drives **every** sheet row, reconciled against the code's validators. Rows can arrive over the baton from the web half. |
 | Computed values exact (HR 17) | exact rendered value | Same, against known inputs. |
 | Ticket references (HR 31) | exact title + surface + dated state, or fetched live | Same, in `.mobile.dart` comments and looper notes. |
-| Built to run together (§5, HR 34) | many tests at once, gated by the canvas; `@serial` runs alone | **One phone runs one test at a time**, so phone tests queue. The rest holds: each test builds its own job, checks only its own records, and needs its parent state proven first. |
+| Built to run together (§5, HR 34) | many tests at once, gated by the canvas; `@serial` runs alone | **One phone runs one test at a time**, so phone tests queue. The rest holds: each test checks only its own records and needs its parent state proven first. **Passing results on (`relay.ts`) is web only:** a phone test's web half always makes its own job. |
 | User's eyes × code truth (§3) | reason from the screen, cross with a code trace | Same: what the phone user sees and does, crossed with the code, surfaces cases nobody listed. |
 
 ---

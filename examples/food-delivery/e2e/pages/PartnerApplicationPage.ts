@@ -25,6 +25,12 @@ const FIELDS: Readonly<Record<string, readonly [number, string]>> = {
   accountNumber: [3, 'Account number'],
   billingAddress: [3, 'Billing address'],
 };
+/** The step a field is on (0 = Business). */
+export function stepOf(field: string): number {
+  const f = FIELDS[field];
+  if (!f) throw new Error(`The application has no field "${field}"`);
+  return f[0];
+}
 export const STEP_NAMES = ['Business', 'Address', 'Food licence', 'Bank details', 'Review'] as const;
 
 export class PartnerApplicationPage {

@@ -2,8 +2,9 @@
  * E2E-21 · CHECKOUT v1
  *
  * Flow:      web/checkout, workflow "CHECKOUT", version 1 (co-start → ends 1.1 paid · 1.2 card declined)
- * Requires:  filled-cart: a fresh live menu (reacher buildLiveMenu: API or UI, per E2E_SETUP), then the Store
- *            customer fills the cart through the UI (FILL CART v1.1 golden)
+ * Requires:  filled-cart. E2E-21-001 goes on with the cart of E2E-20-001 and passes it to E2E-21-006, which passes the
+ *            paid order to E2E-30-001. Every other test makes its own: a fresh live menu (reacher buildLiveMenu), then
+ *            the saved customer fills the cart through the UI (FILL CART v1.1 golden)
  * Produces:  placed-order (1.1) · returned-to-cart (1.2)
  * Roles:     customer (actor) · restaurant (receives the order) · restaurant-other (must see nothing)
  *            · courier (nothing yet: proven on the Courier App canvas, Dispatch)
@@ -15,28 +16,45 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../../fixtures';
 import { expectAbsentAfterLoad, expectCleanMessage } from '../../../helpers/checks';
+import { passOn } from '../../../helpers/relay';
+import { openAs, openTab, tabState } from '../../../helpers/session';
 import { textOf, valuesFor } from '../../../helpers/sheet';
 import { setupLabel } from '../../../helpers/setup-mode';
-import type { Login, RestaurantLogin } from '../../../helpers/types';
+import { startFrom } from '../../../helpers/start';
+import type { Login } from '../../../helpers/types';
 import { CheckoutPage, TEST_CARDS } from '../../../pages/CheckoutPage';
+import { HomePage } from '../../../pages/HomePage';
 import { KitchenOrdersPage } from '../../../pages/KitchenOrdersPage';
 import { MyOrdersPage } from '../../../pages/MyOrdersPage';
 import { RestaurantPage } from '../../../pages/RestaurantPage';
 import { SiteHeader } from '../../../pages/SiteHeader';
-import { SignInPage } from '../../../pages/SignInPage';
+import { buildApprovedRestaurant } from '../accounts/accounts.reach';
 import { buildLiveMenu } from '../menu/menu.reach';
-import { ADDRESS_SHEET, fillCart, payForCart } from './checkout.golden';
+import { ADDRESS_SHEET, KITCHEN_NOTE, fillCart, payForCart, type FilledCart } from './checkout.golden';
+import type { BuiltOrder } from './checkout.reach';
 
 const COURIER = { type: 'covered-elsewhere', description: 'courier: not offered anything yet — proven on the phone (Courier App canvas, Dispatch)' };
 
-/** SETUP shared by every test here: a fresh live menu (kitchen page) and the Store customer's filled cart. */
-async function filledCart(page: Page, kitchen: Page, customer: Login, note = ''): Promise<RestaurantLogin> {
-  return test.step(`${setupLabel()} — a fresh live menu, then the customer fills the cart (FILL CART v1.1 golden)`, async () => {
-    const restaurant = await buildLiveMenu(kitchen);
-    await new SignInPage(page).signIn(customer);
-    await fillCart(page, restaurant.restaurantName, note);
-    return restaurant;
-  });
+/** SETUP: the customer (`page`) with a filled cart, and the restaurant (`kitchen`) signed in. Always a fresh one. */
+async function freshCart(page: Page, kitchen: Page, customer: Login): Promise<FilledCart> {
+  const restaurant = await buildLiveMenu(kitchen);
+  await openAs(page, customer);
+  await fillCart(page, restaurant.restaurantName);
+  return { restaurant, customer, tab: await tabState(page) };
+}
+
+/** The same, but go on with the cart of the test above when this run has it. `line` = the name it was passed on under. */
+async function cartFrom(line: string, page: Page, kitchen: Page, customer: Login): Promise<FilledCart> {
+  return startFrom<FilledCart>(
+    line,
+    'a filled cart',
+    async () => freshCart(page, kitchen, customer),
+    async (given) => {
+      await openAs(kitchen, given.restaurant);
+      await openTab(page, given.tab, given.customer.firstName);
+      await new HomePage(page).openRestaurant(given.restaurant.restaurantName);
+    },
+  );
 }
 
 // ---- co-address: one test per sheet row -------------------------------------------------------------------------
@@ -47,10 +65,14 @@ ADDRESS_SHEET.cases.forEach((c, i) => {
       ? `${id} · ${c.id} — address accepted: fees shown exactly, Pay $36.49 enabled`
       : `${id} · ${c.id} — refused in place: "${c.expectedMessage}", address kept, Pay disabled`;
 
-  test(title, { tag: '@env:all' }, async ({ page, actor, cast }) => {
+  test(title, { tag: '@env:all' }, async ({ page, actor, saved }) => {
     const values = valuesFor(ADDRESS_SHEET, c, '21');
     const checkout = new CheckoutPage(page);
-    await filledCart(page, await actor('restaurant (new)'), cast.customer);
+    const kitchen = await actor('restaurant');
+    const customer = await saved.customer();
+    const cart = await (c.expected === 'accepted'
+      ? cartFrom('filled-cart', page, kitchen, customer)
+      : test.step(`${setupLabel()} — a fresh filled cart`, async () => freshCart(page, kitchen, customer)));
 
     await test.step(`SUBJECT — checkout with ${c.field === '-' ? 'the baseline address' : `${c.field} = "${c.value}"`}`, async () => {
       await new RestaurantPage(page).checkout();
@@ -63,6 +85,7 @@ ADDRESS_SHEET.cases.forEach((c, i) => {
         await expect(checkout.payButton).toHaveText('Pay $36.49');
         await expect(checkout.payButton).toBeEnabled();
       });
+      passOn('co-address', cart); // an accepted address uses nothing up: the cart is still full
     } else {
       await test.step('SUBJECT — refused next to the field, the rest of the address kept, Pay disabled', async () => {
         await expect(checkout.input(c.field)).toHaveAccessibleDescription(c.expectedMessage);
@@ -76,10 +99,11 @@ ADDRESS_SHEET.cases.forEach((c, i) => {
 });
 
 // ---- co-pay ---------------------------------------------------------------------------------------------------
-test('E2E-21-006 · paid: confirmation with Total $36.49, order under My orders, the restaurant has it, restaurant-other does not', { tag: '@env:all', annotation: COURIER }, async ({ page, actor, cast }) => {
-  const note = 'Ring the bell twice, please';
-  const kitchenPage = await actor('restaurant (new)');
-  await filledCart(page, kitchenPage, cast.customer, note);
+test('E2E-21-006 · paid: confirmation with Total $36.49, order under My orders, the restaurant has it, restaurant-other does not', { tag: '@env:all', annotation: COURIER }, async ({ page, actor, saved }) => {
+  const kitchenPage = await actor('restaurant');
+  const otherPage = await actor('restaurant-other');
+  const { restaurant, customer } = await cartFrom('co-address', page, kitchenPage, await saved.customer());
+  await test.step(`${setupLabel()} — another approved restaurant`, async () => buildApprovedRestaurant(otherPage));
 
   const order = await test.step('SUBJECT — pay with the accepted test card', async () => payForCart(page));
 
@@ -97,20 +121,23 @@ test('E2E-21-006 · paid: confirmation with Total $36.49, order under My orders,
     await kitchen.openTab('Incoming');
     const row = kitchen.row('Incoming', order.number);
     await expect(row).toContainText('2 × Pad Thai, 1 × Spring rolls');
-    await expect(row).toContainText(`Note: ${note}`);
+    await expect(row).toContainText(`Note: ${KITCHEN_NOTE}`);
   });
 
   await test.step('AFFECTED — restaurant-other: no such order (checked on a loaded list)', async () => {
-    const other = new KitchenOrdersPage(await actor('restaurant-other', cast.restaurantOther));
+    const other = new KitchenOrdersPage(otherPage);
     await other.openTab('Incoming');
     await expectAbsentAfterLoad(other.list('Incoming'), other.row('Incoming', order.number));
   });
+
+  passOn('placed-order', { ...order, note: KITCHEN_NOTE, restaurant, customer } satisfies BuiltOrder);
 });
 
 // ---- co-declined ------------------------------------------------------------------------------------------------
-test('E2E-21-007 · card declined: refused in place, cart and address kept, no order reaches the restaurant', { tag: '@env:all' }, async ({ page, actor, cast }) => {
-  const kitchenPage = await actor('restaurant (new)');
-  await filledCart(page, kitchenPage, cast.customer);
+test('E2E-21-007 · card declined: refused in place, cart and address kept, no order reaches the restaurant', { tag: '@env:all' }, async ({ page, actor, saved }) => {
+  const kitchenPage = await actor('restaurant');
+  const customer = await saved.customer();
+  await test.step(`${setupLabel()} — a fresh filled cart`, async () => freshCart(page, kitchenPage, customer));
   const checkout = new CheckoutPage(page);
 
   await test.step('SUBJECT — the baseline address, then the card the bank always declines', async () => {

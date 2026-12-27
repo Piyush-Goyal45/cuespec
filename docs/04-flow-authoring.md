@@ -125,7 +125,8 @@ below wait for it (rule 25), so a known-bug id goes after it.
 
     "An error is shown" is not enough: it greenlights a raw leak.
 25. **Draw it to run together.** `requires` and `produces` are also the run plan: when the step before a producing end
-    passes, every workflow that requires that state may start at the same time; when it fails, none of them run.
+    passes, every workflow that requires that state may start at the same time; when it fails, none of them run. Inside a
+    workflow each step waits for the one above it, and goes on with its result.
     - Require **everything** the workflow uses, bystanders from a Store included, and **nothing** it doesn't.
     - Prefer **branches** (B, C and D each start from what A leaves) over a chain A → B → C → D. Branches run at the
       same time and fail separately.
@@ -136,12 +137,12 @@ below wait for it (rule 25), so a known-bug id goes after it.
 ## State: Stores, handles and the spine
 
 - **The flow states what the product does; the scripts decide who builds it.** If four routes reach "approved
-  account", all four ends `produce` that handle: that is product truth. Exactly one script fills the Store. A
-  handle is a stop marker for the walk that rebuilds preconditions, not a write instruction.
+  account", all four ends say so: that is product truth. Exactly one of them fills the Store, the one whose test saves the
+  account, so it has its own handle name. A handle is a stop marker for the walk that rebuilds preconditions, not a write instruction.
 - **Durable vs consumable.**
   - **Durable:** reusing it does not change it, such as a login or an approved account. It may live in a Store.
   - **Consumable:** the test destroys it, such as an order that gets placed, accepted and delivered. It is never
-    a Store; each test mints a fresh one.
+    a Store: one test goes on with it, every other test mints a fresh one.
 - **Dirties it → mint fresh.** If a workflow changes an identity so that a sibling test would start in the wrong
   state, it builds its own instead of reading the Store.
 - **A Store must have a consumer.** Two Stores must not produce the same handle unless the states really differ.

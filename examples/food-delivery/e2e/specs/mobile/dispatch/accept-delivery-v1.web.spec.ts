@@ -23,14 +23,14 @@ import { markReady } from '../../web/order-handling/mark-ready.golden';
 
 test.afterEach(async ({}, info) => reportFailure(info)); // a web red frees the waiting phone immediately
 
-test('E2E-DP-001 · a ready order is offered to an online courier, who accepts it', async ({ page, actor, cast }) => {
+test('E2E-DP-001 · a ready order is offered to an online courier, who accepts it', async ({ page, actor, saved }) => {
   test.setTimeout(30 * 60_000);
   const kitchenPage = await actor('restaurant (new)');
 
   await waitForTurn('web');
   await openCase('restaurant: a fresh order marked Ready');
   const order = await test.step(`${setupLabel()} — placed (reacher), then accepted → ready through the UI`, async () => {
-    const placed = await buildPlacedOrder(page, kitchenPage, cast.customer); // consumable: minted fresh, never stored
+    const placed = await buildPlacedOrder(page, kitchenPage, await saved.customer()); // consumable: minted fresh, never stored
     await acceptOrder(kitchenPage, placed.number, 20);
     await markReady(kitchenPage, placed.number);
     return placed;

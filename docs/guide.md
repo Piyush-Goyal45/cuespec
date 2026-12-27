@@ -157,11 +157,11 @@ To keep it bearable either way, state comes in four kinds:
 | --- | --- | --- |
 | **Golden** | the one copy of a happy path. Everyone reuses it, nobody copies it | `payForCart()` |
 | **Reacher** | rebuilds a state fresh, every time, through the screens or the API (the setup mode) | `buildPlacedOrder()` |
-| **Store** | built once, saved, reused | the saved customer and restaurants |
-| **Filler** | the one script that builds a Store | `fill-forkful-cast.ts` |
+| **Store** | an account saved by the test that proved it, reused below | the customer who verified their email, the restaurant the admin approved |
+| **Relay** | a passed test hands its result to the next one | the filled cart goes from "fill the cart" to "checkout" |
 
 The rule for choosing: if using something doesn't change it (a login), it can be a Store. If using it uses it up
-(an order gets accepted, then delivered), it must be built fresh each time.
+(an order gets accepted, then delivered), one test goes on with it and the others build a fresh one.
 
 ### What a test checks
 
@@ -196,12 +196,14 @@ Running hundreds of tests one after another takes hours. Running everything at o
 "place an order" is broken, forty tests that need an order all turn red, and someone has to find out it was one bug.
 
 So CueSpec does what a careful person would: **prove the parent once, then run its children together.** When "place an
-order" passes, everything that starts from a placed order may start at the same moment, each test with its own order.
-If it fails, those tests don't run at all, and the report says "blocked by E2E-21-006". The canvas already knows who
+order" passes, everything that starts from a placed order may start at the same moment. One test goes on with that very
+order; the others make their own. If it fails, those tests don't run at all, and the report says "blocked by E2E-21-006". The canvas already knows who
 needs what, so that is where the order comes from. You see the plan before anything runs.
 
-It only works if tests don't lean on each other, so that is a rule from the first flow on: every test makes its own
-data and looks only at its own data. How many can run at once depends on the computer; a small command measures it.
+Inside a flow it is the same: "verify the email" waits for "sign up", and goes on with that very person.
+
+It only works if tests don't get in each other's way, so that is a rule from the first flow on: every test looks only at
+its own data, and can make its own start when you run it alone. How many can run at once depends on the computer; a small command measures it.
 
 ### A second pair of eyes
 

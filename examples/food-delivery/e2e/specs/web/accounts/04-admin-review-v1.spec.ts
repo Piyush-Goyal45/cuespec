@@ -3,35 +3,45 @@
  *
  * Flow:      web/accounts, workflow "ADMIN REVIEW", version 1 (ar-start → ends 1.1 approved · 1.2 rejected ·
  *            1.3 no reason)
- * Requires:  restaurant-in-review (RESTAURANT APPLY v1.2, rebuilt through the UI for every test — never seeded)
+ * Requires:  restaurant-in-review (RESTAURANT APPLY v1.2). The approval goes on with the restaurant of E2E-03-011; the
+ *            other two make a fresh one with the reacher buildRestaurantInReview — never seeded
  *            · admin-login (PROVIDED by the environment: specs/_store/platform-admin.provided.ts)
  * Produces:  approved-restaurant (1.1) · rejected-restaurant (1.2) · nothing (1.3)
- * Roles:     admin (actor) · restaurant (the applicant) · restaurant-other (must see nothing)
+ * Saves:     E2E-04-001 saves the approved restaurant (specs/_store/saved-accounts.store.ts)
+ * Roles:     admin (actor) · restaurant (the applicant) · restaurant-other (another applicant: must see nothing)
  * Tests:     ar-approve → E2E-04-001 · ar-reject → E2E-04-002 · ar-noreason → E2E-04-003
  * Reach:     ar-open (Partners → Review queue → search → click) is driven inside every test.
  * Known bugs held red: none.
  */
 import { expect, test } from '../../../fixtures';
 import { expectAbsentAfterLoad } from '../../../helpers/checks';
+import { openAs } from '../../../helpers/session';
+import { setupLabel } from '../../../helpers/setup-mode';
+import { startFrom } from '../../../helpers/start';
+import type { RestaurantLogin } from '../../../helpers/types';
 import { AdminPartnerPage, AdminPartnersPage } from '../../../pages/AdminPages';
 import { InboxPage } from '../../../pages/InboxPage';
 import { NotificationsPage } from '../../../pages/NotificationsPage';
 import { RestaurantHomePage } from '../../../pages/RestaurantHomePage';
 import { getPlatformAdmin } from '../../_store/platform-admin.provided';
-import { applyRestaurantHeldForReview } from './restaurant-apply.golden';
+import { saveRestaurant } from '../../_store/saved-accounts.store';
+import { buildRestaurantInReview } from './accounts.reach';
+import { approveRestaurant } from './admin-review.golden';
 
-test('E2E-04-001 · approved: leaves the queue, restaurant told and its menu unlocked, restaurant-other sees nothing', { tag: '@env:all' }, async ({ page, actor, cast }) => {
-  const applicant = await test.step('SETUP — a restaurant held for review (RESTAURANT APPLY v1.2 golden)', async () =>
-    applyRestaurantHeldForReview(page),
+test('E2E-04-001 · approved: leaves the queue, restaurant told and its menu unlocked, restaurant-other sees nothing', { tag: '@env:all' }, async ({ page, actor }) => {
+  const applicant = await startFrom<RestaurantLogin>(
+    'restaurant-in-review',
+    'a restaurant held for review',
+    async () => buildRestaurantInReview(page),
+    async (given) => openAs(page, given),
   );
+  const otherPage = await actor('restaurant-other');
+  await test.step(`${setupLabel()} — another restaurant that waits for review`, async () => buildRestaurantInReview(otherPage));
   const admin = await actor('admin', getPlatformAdmin());
   const partners = new AdminPartnersPage(admin);
-  const partner = new AdminPartnerPage(admin);
 
   await test.step("SUBJECT — the admin opens it from the queue, sees the registry's reason, approves", async () => {
-    await partners.openFromQueue(applicant.restaurantName);
-    await expect(partner.registrySays).toHaveText('Licence expired');
-    await partner.approve();
+    await approveRestaurant(admin, applicant.restaurantName);
   });
 
   await test.step('SUBJECT — admin: gone from the queue, Approved under All partners', async () => {
@@ -53,19 +63,21 @@ test('E2E-04-001 · approved: leaves the queue, restaurant told and its menu unl
     await expect(inbox.email('Your restaurant is approved')).toHaveCount(1);
   });
 
-  await test.step('AFFECTED — restaurant-other: no notice', async () => {
-    const other = await actor('restaurant-other', cast.restaurantOther);
-    const notices = new NotificationsPage(other);
+  await test.step('AFFECTED — restaurant-other: no notice, still under review', async () => {
+    const notices = new NotificationsPage(otherPage);
     await notices.open();
     await expectAbsentAfterLoad(notices.list, notices.notice('Your restaurant is approved'));
+    const home = new RestaurantHomePage(otherPage);
+    await home.open();
+    await expect(home.status).toHaveText("Under review — we'll email you within 2 working days");
   });
+
+  saveRestaurant(applicant);
 });
 
 test('E2E-04-002 · rejected with a reason: listed as Rejected, the reason reaches the restaurant word for word, it can resubmit', { tag: '@env:all' }, async ({ page, actor }) => {
   const reason = 'The licence photo is unreadable';
-  const applicant = await test.step('SETUP — a restaurant held for review (RESTAURANT APPLY v1.2 golden)', async () =>
-    applyRestaurantHeldForReview(page),
-  );
+  const applicant = await test.step(`${setupLabel()} — a fresh restaurant held for review`, async () => buildRestaurantInReview(page));
   const admin = await actor('admin', getPlatformAdmin());
   const partners = new AdminPartnersPage(admin);
 
@@ -97,9 +109,7 @@ test('E2E-04-002 · rejected with a reason: listed as Rejected, the reason reach
 });
 
 test('E2E-04-003 · reject without a reason: refused in place "Tell the restaurant why.", still in the queue', { tag: '@env:all' }, async ({ page, actor }) => {
-  const applicant = await test.step('SETUP — a restaurant held for review (RESTAURANT APPLY v1.2 golden)', async () =>
-    applyRestaurantHeldForReview(page),
-  );
+  const applicant = await test.step(`${setupLabel()} — a fresh restaurant held for review`, async () => buildRestaurantInReview(page));
   const admin = await actor('admin', getPlatformAdmin());
   const partners = new AdminPartnersPage(admin);
   const partner = new AdminPartnerPage(admin);

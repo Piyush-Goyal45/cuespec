@@ -35,16 +35,17 @@ Check every test against these questions, and cite file:line for every problem:
   component's own message), with no raw markers?
 - **Loopers:** does every sheet row become a test? Does the sheet cover every rule the code enforces (read the
   validation schema)?
-- **State:** any seeding or direct database writes? Any re-implemented path instead of a golden? A Store filled
-  by a spec? A consumable stored?
+- **State:** any seeding or direct database writes? Any re-implemented path instead of a golden? A Store saved
+  by a test that doesn't prove the account, or before its last assertion? A consumable stored?
 - **Setup modes** (when the suite has `e2e/api/` or `*.reach.ts`): does every API object call only endpoints the
   app's own screens call (find the call in the UI's data layer)? Does every API reacher name a parity UI test
   that exists? Does any spec branch on the mode, or use the API in its subject or assertions? Is any device
   state (permissions, consent, GPS) set through the API? Does the setup step say which mode ran?
 - **Runs next to other tests** (`e2e/docs/TEST_CODE.md` §5): would each test pass alone, last, and beside any other? Look for
   a check on "all", "first" or "newest" in a shared list, a fixed value behind a uniqueness rule, and a changed
-  shared account or setting without `@serial`. Is `describe.serial` or `beforeAll` used although no test needs the
-  previous one's result? Is every Store account the test uses in its workflow's `requires` (bystanders too)? On the
+  shared account or setting without `@serial`. Is `describe.serial` or `beforeAll` used although the order isn't the subject? Does
+  `takeOver` always have a fallback, is each result taken by one test only, and does a test that uses something up make a
+  fresh one? Is every Store account the test uses in its workflow's `requires` (bystanders too)? On the
   step before a producing end, is the first `specRef` id the test that proves that state?
 - **Locators:** does each match the real component (role, name, position)? Any guessed nesting?
 - **Fails fast:** do soft checks on a settled screen use the short limit (`TEST_CODE.md` rule 29), so a red doesn't wait the full

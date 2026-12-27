@@ -83,7 +83,7 @@
       "variantOf": "su-fill",
       "negative": true,
       "notes": "A server refusal after submit (a banner, needs an existing account) is its own workflow, not a looper row.",
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-02-001"
     },
     {
@@ -120,7 +120,7 @@
         "restaurant": "Golden row: the application is submitted. Every other row: refused in place on the step that carries the problem, with the row's message, nothing lost."
       },
       "sheetRef": "sheets/restaurant-apply.csv",
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-03-001,E2E-03-002,E2E-03-003,E2E-03-004,E2E-03-005,E2E-03-006,E2E-03-007,E2E-03-008,E2E-03-009",
       "review": "CHANGED sheet rows to single-fault: \"zip-state-mismatch\" now swaps only the ZIP (90210 with the baseline state IL → \"That ZIP code isn't in Illinois\"), and \"opening-hours-reversed\" swaps only the closing time (09:00). Each row used to change two fields at once."
     },
@@ -134,7 +134,7 @@
         "admin": "The restaurant appears as Approved (auto), with no item in the review queue."
       },
       "kind": "golden",
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-03-010"
     },
     {
@@ -148,7 +148,7 @@
       },
       "kind": "variant",
       "variantOf": "ra-auto",
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-03-011"
     },
     {
@@ -164,7 +164,7 @@
       "variantOf": "ra-auto",
       "negative": true,
       "notes": "An outside service failing is a business negative: the owner really meets it.",
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-03-012"
     },
     {
@@ -174,11 +174,9 @@
       "version": "1.1",
       "feature": "restaurant-apply",
       "produces": [
-        "approved-restaurant"
+        "auto-approved-restaurant"
       ],
-      "producesDefault": [
-        "approved-restaurant"
-      ]
+      "review": "CHANGED: this end now has its own state name (auto-approved-restaurant). Only the admin's approval fills the saved restaurant."
     },
     {
       "id": "ra-end-manual",
@@ -223,9 +221,9 @@
       "feature": "admin-review",
       "requires": [
         "restaurant-in-review",
-        "admin-login",
-        "store-restaurant"
-      ]
+        "admin-login"
+      ],
+      "review": "CHANGED: no longer needs a saved restaurant (it would come from this very flow: a circle). The other restaurant that must see nothing is now one that also waits for review."
     },
     {
       "id": "ar-open",
@@ -246,7 +244,7 @@
       "expectedByRole": {
         "admin": "The restaurant leaves the review queue and shows as Approved under All partners.",
         "restaurant": "An email and an in-app notice say 'Your restaurant is approved'. The Menu area unlocks.",
-        "restaurant-other": "Sees nothing — no notice, no change."
+        "restaurant-other": "Also waits for review: sees nothing — no notice, still under review."
       },
       "kind": "golden",
       "status": "coded",
@@ -288,7 +286,11 @@
       "feature": "admin-review",
       "produces": [
         "approved-restaurant"
-      ]
+      ],
+      "producesDefault": [
+        "approved-restaurant"
+      ],
+      "review": "CHANGED: the restaurant approved here is the one that gets saved. Everything below the saved restaurant waits for this approval."
     },
     {
       "id": "ar-end-no",

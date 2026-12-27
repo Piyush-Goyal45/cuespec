@@ -31,9 +31,8 @@ A window opens:
 
 You don't start the site yourself: the config starts it.
 
-**Before your first test, once:** many tests sign in with accounts that already exist, and a small helper creates those.
-Open **Projects** under the search box, tick **fill**, press ▶ next to it, and untick it when it's done. (The
-window opens with only **web** ticked: those are the real tests. Without the window, `npx playwright test` does all of this by itself.)
+Pick any test: each one makes what it needs. The first one that needs a saved account takes a few seconds longer, because
+it makes that account.
 
 ## 3. Five words you need
 
@@ -67,12 +66,13 @@ Six kinds of file, each with one job:
 | **Golden** `….golden.ts` | the one copy of a happy path, reused by everyone | `acceptOrder()`, `payForCart()` |
 | **Reacher** `….reach.ts` | builds a starting point fresh, through the API or the screens | `buildPlacedOrder()` |
 | **Page object** `pages/…` | how to use one screen; no checks | `KitchenOrdersPage.accept(20)` |
-| **Store** `_store/…` | test accounts built once and saved | `cast.customer` |
-| **Fixtures** `fixtures/index.ts` | what every test gets for free | `page`, `cast`, `actor` |
+| **Store** `_store/…` | accounts saved by the test that proved them | `saved.customer()` |
+| **Fixtures** `fixtures/index.ts` | what every test gets for free | `page`, `saved`, `actor` |
 
 Each test is split into named **steps**, so a red tells you at a glance where it broke:
 
-- `SETUP —` getting to the starting point (folds into one line in UI mode; `SETUP (api)` or `SETUP (ui)` says how)
+- `SETUP —` getting to the starting point (folds into one line in UI mode; `SETUP (api)` or `SETUP (ui)` says how,
+  `SETUP (goes on)` means it took over what the test above it made)
 - `SUBJECT —` the thing being tested
 - `AFFECTED —` what **other people** should now see
 
@@ -81,31 +81,32 @@ Each test is split into named **steps**, so a red tells you at a glance where it
 From [`30-accept-order-v1.spec.ts`](../examples/food-delivery/e2e/specs/web/order-handling/30-accept-order-v1.spec.ts), shortened:
 
 ```ts
-test('E2E-30-001 · accepted with 20 min: …', async ({ page, actor, cast }) => {
+test('E2E-30-001 · accepted with 20 min: …', async ({ page, actor, saved }) => {
 ```
 
 The name starts with the id that also sits on the canvas step, and it says the **result**, not the action.
-`page` is the customer's browser. `actor` opens a browser for someone else. `cast` holds the saved accounts.
+`page` is the customer's browser. `actor` opens a browser for someone else. `saved` holds the saved accounts.
 
 ```ts
-  const kitchenPage = await actor('restaurant (new)');
+  const kitchenPage = await actor('restaurant');
 ```
 
 A **second browser** for the restaurant: a different person on a different computer.
 
 ```ts
-  const order = await test.step(`${setupLabel()} — a fresh placed order`, async () =>
-    buildPlacedOrder(page, kitchenPage, cast.customer),
+  const order = await startFrom('placed-order', 'a placed order',
+    async () => buildPlacedOrder(page, kitchenPage, customer),   // a fresh one
+    async (given) => { … },                                      // or: sign in as the people of the one passed on
   );
 ```
 
-The starting point: a new restaurant with a menu, then the customer orders from it. Each test gets its own fresh
-order, because accepting it uses it up. Nothing is typed into the database.
+The starting point. In a full run this test goes on with the order that the checkout test just paid for. On its own, like
+now, nobody passed one on, so it makes one: a new restaurant with a menu, then the customer orders from it. The other two
+tests in this file always make their own, because accepting an order uses it up. Nothing is typed into the database.
 
 `buildPlacedOrder` can build it two ways ([`checkout.reach.ts`](../examples/food-delivery/e2e/specs/web/checkout/checkout.reach.ts)):
-the order through the site's own API (the default), or by clicking through cart and checkout. (The new
-restaurant and its menu are clicked through in both modes for now: their own UI tests aren't written yet, and an
-API shortcut is only allowed once they are. That's the "parity" rule.) Try both and compare in UI mode:
+everything through the site's own API (the default), or by clicking through every screen. An API shortcut is only allowed
+for a step that has its own UI test. That's the "parity" rule. Try both and compare in UI mode:
 
 ```bash
 npx playwright test -g "E2E-30-001"                  # API-setup mode: the step reads "SETUP (api)"

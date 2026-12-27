@@ -19,6 +19,9 @@ interface Refused {
 }
 type Reply<T> = { ok: true; value: T } | Refused;
 
+/** The app said no, in its own words (not: the server broke, or nobody answered). */
+export class SetupRefused extends Error {}
+
 export class ForkfulApi {
   constructor(
     private readonly request: APIRequestContext,
@@ -36,7 +39,7 @@ export class ForkfulApi {
     const reply = (await res.json()) as Reply<T>;
     if (!reply.ok) {
       const why = reply.banner ?? JSON.stringify(reply.fields ?? {});
-      throw new Error(`API setup: the app refused ${name}: ${why}`);
+      throw new SetupRefused(`API setup: the app refused ${name}: ${why}`);
     }
     return reply.value;
   }

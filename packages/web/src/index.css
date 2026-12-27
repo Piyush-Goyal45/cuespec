@@ -334,3 +334,35 @@ body {
 .tour-flying .driver-popover {
   visibility: hidden;
 }
+
+/* ---- PROTOTYPE: live tests ---- */
+.live-run {
+  stroke-dasharray: 22 78;
+  animation: live-run 2.2s linear infinite;
+}
+@keyframes live-run {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.live-flow {
+  stroke: var(--surface);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 10 22;
+  animation: live-flow 0.7s linear infinite;
+}
+@keyframes live-flow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+.live-tint {
+  border-radius: 12px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-run,
+  .live-flow {
+    animation: none;
+  }
+}

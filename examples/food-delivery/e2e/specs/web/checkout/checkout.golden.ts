@@ -11,9 +11,21 @@ import { goldenCase, readSheet, valuesFor } from '../../../helpers/sheet';
 import { CheckoutPage, TEST_CARDS } from '../../../pages/CheckoutPage';
 import { HomePage } from '../../../pages/HomePage';
 import { RestaurantPage } from '../../../pages/RestaurantPage';
+import type { TabState } from '../../../helpers/session';
+import type { Login, RestaurantLogin } from '../../../helpers/types';
 import { PAD_THAI, SPRING_ROLLS } from '../menu/menu.golden';
 
 export const ADDRESS_SHEET = readSheet('checkout', 'sheets/delivery-address.csv');
+
+/** The note every filled cart carries, so the kitchen can be shown to get it word for word. */
+export const KITCHEN_NOTE = 'Ring the bell twice, please';
+
+/** A cart that is ready for checkout. It lives in the customer's browser tab, so the tab is a part of it. */
+export interface FilledCart {
+  readonly restaurant: RestaurantLogin;
+  readonly customer: Login;
+  readonly tab: TabState;
+}
 
 export interface PlacedOrder {
   readonly number: string; // "FK-1001"
@@ -22,7 +34,7 @@ export interface PlacedOrder {
 }
 
 /** The customer (already signed in) searches the restaurant, opens it and fills the cart. */
-export async function fillCart(page: Page, restaurantName: string, note = ''): Promise<void> {
+export async function fillCart(page: Page, restaurantName: string, note = KITCHEN_NOTE): Promise<void> {
   await page.goto('/');
   await new HomePage(page).openRestaurant(restaurantName);
   const shop = new RestaurantPage(page);

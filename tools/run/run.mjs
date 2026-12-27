@@ -173,8 +173,9 @@ function runTask(task, slots, onResult) {
   const file = createWriteStream(log);
   const child = launch(process.execPath, args, {
     cwd,
+    // CUESPEC_RUN_DIR: where a test that passed leaves its result for the next card (templates/e2e/helpers/relay.ts).
     // This runner writes one ledger line per spec file itself: several processes may share a file.
-    env: { ...process.env, E2E_LEDGER: 'off', FORCE_COLOR: '0', PLAYWRIGHT_BLOB_OUTPUT_FILE: path.join(blobs, `${task.n}.zip`) },
+    env: { ...process.env, CUESPEC_RUN_DIR: runDir, E2E_LEDGER: 'off', FORCE_COLOR: '0', PLAYWRIGHT_BLOB_OUTPUT_FILE: path.join(blobs, `${task.n}.zip`) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stderr.pipe(file, { end: false });
@@ -238,6 +239,7 @@ await schedule({
   },
 });
 const wall = Date.now() - startedAt;
+rmSync(path.join(runDir, 'relay'), { recursive: true, force: true }); // it holds logins of test accounts, and is of no use now
 
 if (speed && !speed.on) say('\nWindows full speed could not be switched on (PowerShell may be blocked here), so keep the window you started this from in front.');
 

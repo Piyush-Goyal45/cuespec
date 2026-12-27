@@ -17,6 +17,8 @@ import { FORKFUL, HOSTED } from './lib/api';
 import { useSpaces } from './store/spaces';
 import { Dialogs } from './components/Dialogs';
 import { HelpMenu, MoreMenu } from './components/Menu';
+import { LIVE } from './live/live';
+import { LiveBar } from './live/LiveLayer';
 
 const APP_NAME = 'CueSpec Canvas';
 
@@ -192,6 +194,8 @@ export function App() {
             </button>
           </div>
         )}
+
+        {LIVE && !comparing && <LiveBar />}
 
         {comparing && <CompareView />}
 

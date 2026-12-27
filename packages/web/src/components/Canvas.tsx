@@ -9,6 +9,8 @@ import { FlowEdge } from '../flow/OrthogonalEdge';
 import { NODE_TYPE_META } from '../lib/nodeMeta';
 import type { PmNode } from '../flow/types';
 import { NotesOnMap } from './NotesPanel';
+import { LIVE } from '../live/live';
+import { LiveOnMap } from '../live/LiveLayer';
 
 const nodeTypes = { pm: FlowNode, pmGroup: GroupNode };
 const edgeTypes = { pm: FlowEdge };
@@ -88,6 +90,7 @@ export function Canvas() {
     >
       <Background color="var(--map-dots)" gap={20} />
       <Controls />
+      {LIVE && <LiveOnMap />}
       <MiniMap
         pannable
         zoomable

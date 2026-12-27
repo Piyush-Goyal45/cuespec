@@ -22,9 +22,14 @@ may be coded. If a node is still flagged, stop and say so.
 
 1. **Read the screens** the workflow touches. Derive every locator from the component source (role, label, text,
    position in the tree). Note the source file next to the locator in the page object.
-2. **State supply.** Reuse goldens (`*.golden.ts`) for every precondition: `build*` reachers for consumables,
-   `get*` from a Store for durable identities. Never seed, never re-implement a path. A Store is filled by its
-   filler script, never by a spec.
+2. **State supply: follow the line on the canvas** (`e2e/docs/TEST_CODE.md` §5, principle 6). Never seed, never
+   re-implement a path.
+   - **A straight line:** the test goes on with what the test above made (`takeOver`), and makes a fresh one when there is
+     none. Where the line splits, the golden test takes it over and the others always make a fresh one. You decide which,
+     and say it in the spec's header ("Goes on: …").
+   - The test whose result is needed below ends with `passOn(…)`, after its last assertion.
+   - **Durable accounts** come from a Store (`get*`). The test that proves the account saves it as its last line.
+   - **Fresh states** come from a `build*` reacher.
    - **Reachers live in `<workflow>.reach.ts`, both setup modes behind one name.** The `ui` version calls the
      goldens. In API-setup mode (`setupMode` in `cuespec.config.mjs`), also write the `api` version on
      **API objects** in `e2e/api/`: one class per area, each method naming the screen action it replaces, and
@@ -36,8 +41,8 @@ may be coded. If a node is still flagged, stop and say so.
 3. **One spec file per flow version** (`NN-<workflow>-v<version>.spec.ts`), with a header naming the flow,
    version, roles and source of truth. Wrap preconditions in `test.step('SETUP — …')` and the behaviour in
    `test.step('SUBJECT — …')`. Test ids `E2E-<NN>-<case>` in title order.
-   **Written to run next to other tests** (`e2e/docs/TEST_CODE.md` §5): each test builds its own start and checks only its
-   own records. `describe.serial` only when a test uses the previous test's result. `@serial` only when it changes or
+   **Written to run next to other tests** (`e2e/docs/TEST_CODE.md` §5): each test can make its own start and checks only its
+   own records. `describe.serial` only when the order itself is the subject. `@serial` only when it changes or
    counts something everyone shares and can't have its own account.
 4. **Assert the flow's `expectedByRole`, all of it**: every party (separate browser contexts), tab moves on every
    side, exact computed values, absence only after a load anchor, errors refused + in place + clean. If the app
@@ -58,7 +63,8 @@ may be coded. If a node is still flagged, stop and say so.
    The plan says "not measured yet"? After this first run, **green or red**, offer `node e2e/cuespec.cjs size-workers` (about three
    minutes; it leaves out tests that are red anyway).
 8. **Link.** Set each node's `specRef` (comma-separated ids) and `status: "coded"`. On the step before a producing
-   end, **the first id is the gate** (everything below waits for it), so a known-bug id goes after it. Everything the
+   end, **the first id is the gate** (everything below waits for it), so a known-bug id goes after it. On a data-sheet step the first
+   id is the normal row: only that one can block what is below. Everything the
    tests take from a Store must be in the workflow's `requires`; if it isn't, that is a flow change: flag it for
    review. Update every doc the change made untrue in the same pass.
 9. **Run once more, linked.** The runner reads the gates from `specRef`, so run the folder again after step 8: `node e2e/cuespec.cjs run

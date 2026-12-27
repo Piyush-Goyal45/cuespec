@@ -72,6 +72,22 @@ const flow = (name, needs, golden, makes, variants = []) => ({
     { source: `${name}-go`, target: `${name}-end` },
   ],
 });
+/** One workflow whose steps come one after another: start -> 0 -> 1 -> 2 -> end. */
+const chain = (name, needs, ids, makes) => {
+  const steps = ids.map((id, i) => ({ id: `${name}-${i}`, type: 'action', kind: 'golden', action: id, specRef: id }));
+  const nodes = [{ id: `${name}-start`, type: 'workflow-start', workflowTitle: name, version: '1', requires: needs }, ...steps, { id: `${name}-end`, type: 'workflow-end', workflowTitle: name, version: '1', produces: makes }];
+  return { nodes, edges: nodes.slice(1).map((n, i) => ({ source: nodes[i].id, target: n.id })) };
+};
+/** A step with a data sheet, and the steps it splits into. */
+const sheetThen = (rows, below, makes = []) => ({
+  nodes: [
+    { id: 'st', type: 'workflow-start', workflowTitle: 'SHEET', version: '1' },
+    { id: 'sheet', type: 'looper', action: 'fill', sheetRef: 'x.csv', specRef: rows },
+    ...below.map((id, i) => ({ id: `c${i}`, type: 'action', kind: i ? 'variant' : 'golden', action: id, specRef: id })),
+    { id: 'en', type: 'workflow-end', workflowTitle: 'SHEET', version: '1', produces: makes },
+  ],
+  edges: [{ source: 'st', target: 'sheet' }, ...below.map((_, i) => ({ source: 'sheet', target: `c${i}` })), { source: below.length ? 'c0' : 'sheet', target: 'en' }],
+});
 const graph = (...flows) => ({ nodes: flows.flatMap((f) => f.nodes), edges: flows.flatMap((f) => f.edges) });
 const on = (canvas, g) => ({ canvas, section: 's', graph: g });
 const T = (id, file = `${id}.spec.ts`, extra = {}) => ({ key: id, id, title: `${id} · test`, file, project: 'web', tags: [], fill: false, ...extra });
@@ -321,7 +337,7 @@ const cases = {
     assert.equal((await play(plan, { fail: [fill.key] })).state.get('E2E-B-1'), 'blocked');
   },
 
-  async 'a Store no filler names is looked through, and reported (another app\'s Store never borrows a filler)'() {
+  async 'a Store no filler names waits for the test that proves what it saves (and never borrows another app\'s filler)'() {
     const web = graph(flow('signup', [], 'E2E-A-1', ['customer']), flow('b', ['saved-customer'], 'E2E-B-1', []));
     web.nodes.push({ id: 'cast', type: 'credential', key: 'forkfulCast', requires: ['customer'], produces: ['saved-customer'] });
     const phone = graph(flow('courier', [], 'E2E-C-1', ['courier']), flow('d', ['saved-courier'], 'E2E-D-1', []));
@@ -330,7 +346,82 @@ const cases = {
     const plan = buildPlan({ graphs: [on('web', web), on('phone', phone)], tests: [...['E2E-A-1', 'E2E-B-1', 'E2E-C-1', 'E2E-D-1'].map((k) => T(k)), fill] });
     assert.deepEqual(plan.gatesOf(fill.key), ['E2E-A-1']);
     assert.deepEqual(plan.gatesOf('E2E-D-1'), ['E2E-C-1']);
-    assert.match(renderPlan(plan, { workers: 1 }), /"saved-courier" from Store courierCast: no filler test/);
+    assert.doesNotMatch(renderPlan(plan, { workers: 1 }), /without a test/); // that is a normal way to fill one
+    const r = await play(plan, { fail: ['E2E-C-1'] });
+    assert.equal(r.state.get('E2E-D-1'), 'blocked');
+  },
+
+  'the example and the template hand results on with the same file'() {
+    const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r/g, '');
+    assert.equal(read('../../examples/food-delivery/e2e/helpers/relay.ts'), read('../../templates/e2e/helpers/relay.ts'));
+  },
+
+  // ---- the order inside one workflow ----
+  async 'a step waits for the step above it, and is blocked when that fails'() {
+    const plan = buildPlan({ graphs: [on('web', graph(chain('a', [], ['E2E-A-1', 'E2E-A-2', 'E2E-A-3'], ['x']), flow('b', ['x'], 'E2E-B-1', [])))], tests: ['E2E-A-1', 'E2E-A-2', 'E2E-A-3', 'E2E-B-1'].map((k) => T(k, 'a.spec.ts')) });
+    const ok = await play(plan);
+    assert.deepEqual(['E2E-A-1', 'E2E-A-2', 'E2E-A-3', 'E2E-B-1'].map((k) => ok.startedAt.get(k)), [0, 10, 20, 30]);
+    const r = await play(plan, { fail: ['E2E-A-2'] });
+    assert.deepEqual(['E2E-A-1', 'E2E-A-2', 'E2E-A-3', 'E2E-B-1'].map((k) => r.state.get(k)), ['passed', 'failed', 'blocked', 'blocked']);
+  },
+
+  async 'a data sheet finishes all its rows first; then everything below it starts together'() {
+    const plan = buildPlan({ graphs: [on('web', sheetThen('E2E-S-1,E2E-S-2,E2E-S-3', ['E2E-C-1', 'E2E-C-2', 'E2E-C-3']))], tests: ['E2E-S-1', 'E2E-S-2', 'E2E-S-3', 'E2E-C-1', 'E2E-C-2', 'E2E-C-3'].map((k) => T(k, 's.spec.ts')) });
+    const r = await play(plan, { workers: 6, ms: { 'E2E-S-3': 50 } });
+    assert.deepEqual(['E2E-C-1', 'E2E-C-2', 'E2E-C-3'].map((k) => r.startedAt.get(k)), [50, 50, 50]);
+    assert.match(renderPlan(plan, { workers: 6 }), /When E2E-S-1 passes \(and the other 2 rows of its data sheet are done\), together/);
+  },
+
+  async 'a small red row stops nobody; the first row stops everything below'() {
+    const plan = buildPlan({ graphs: [on('web', sheetThen('E2E-S-1,E2E-S-2', ['E2E-C-1']))], tests: ['E2E-S-1', 'E2E-S-2', 'E2E-C-1'].map((k) => T(k, 's.spec.ts')) });
+    const small = await play(plan, { fail: ['E2E-S-2'] });
+    assert.deepEqual([small.state.get('E2E-S-2'), small.state.get('E2E-C-1')], ['failed', 'passed']);
+    const normal = await play(plan, { fail: ['E2E-S-1'] });
+    assert.deepEqual([normal.state.get('E2E-S-2'), normal.state.get('E2E-C-1')], ['passed', 'blocked']);
+  },
+
+  async 'the rows of a data sheet at the END of a workflow hold up the next workflow too'() {
+    const g = graph(sheetThen('E2E-S-1,E2E-S-2', [], ['dish']), flow('b', ['dish'], 'E2E-B-1', []));
+    const plan = buildPlan({ graphs: [on('web', g)], tests: ['E2E-S-1', 'E2E-S-2', 'E2E-B-1'].map((k) => T(k)) });
+    assert.equal((await play(plan, { ms: { 'E2E-S-2': 70 } })).startedAt.get('E2E-B-1'), 70);
+  },
+
+  async 'asking for a step below a data sheet brings its first row, and does not wait for rows that are not in the run'() {
+    const plan = buildPlan({ graphs: [on('web', sheetThen('E2E-S-1,E2E-S-2', ['E2E-C-1']))], tests: ['E2E-S-1', 'E2E-S-2', 'E2E-C-1'].map((k) => T(k, 's.spec.ts')), select: ['E2E-C-1'] });
+    assert.deepEqual(plan.tests.map((t) => t.key).sort(), ['E2E-C-1', 'E2E-S-1']);
+    const r = await play(plan);
+    assert.equal(r.startedAt.get('E2E-C-1'), 10);
+    assert.equal(r.circular, 0);
+  },
+
+  async 'a step above without a test yet is looked through, and said'() {
+    const plan = buildPlan({ graphs: [on('web', chain('a', [], ['E2E-A-1', 'E2E-A-2', 'E2E-A-3'], []))], tests: ['E2E-A-1', 'E2E-A-3'].map((k) => T(k)) });
+    assert.deepEqual(plan.gatesOf('E2E-A-3'), ['E2E-A-1']);
+    assert.match(renderPlan(plan, { workers: 1 }), /the card "a-1": E2E-A-2 not written/);
+  },
+
+  async 'two ways that meet again: one that passes is enough'() {
+    const g = { nodes: [{ id: 's', type: 'workflow-start', workflowTitle: 'M', version: '1' }, ...['1', '2', '3'].map((i) => ({ id: `n${i}`, type: 'action', kind: 'golden', action: i, specRef: `E2E-M-${i}` }))], edges: [['s', 'n1'], ['s', 'n2'], ['n1', 'n3'], ['n2', 'n3']].map(([source, target]) => ({ source, target })) };
+    const plan = buildPlan({ graphs: [on('web', g)], tests: ['E2E-M-1', 'E2E-M-2', 'E2E-M-3'].map((k) => T(k)) });
+    assert.equal((await play(plan, { fail: ['E2E-M-1'] })).state.get('E2E-M-3'), 'passed');
+    assert.equal((await play(plan, { fail: ['E2E-M-1', 'E2E-M-2'] })).state.get('E2E-M-3'), 'blocked');
+  },
+
+  async 'a "try again" line back up inside a workflow does not hang the run'() {
+    const g = chain('a', [], ['E2E-A-1', 'E2E-A-2'], []);
+    g.edges.push({ source: 'a-1', target: 'a-0' }); // declined -> back to the address
+    const plan = buildPlan({ graphs: [on('web', g)], tests: ['E2E-A-1', 'E2E-A-2'].map((k) => T(k)) });
+    const r = await play(plan);
+    assert.equal(r.circular, 0);
+    assert.deepEqual([r.startedAt.get('E2E-A-1'), r.startedAt.get('E2E-A-2')], [0, 10]);
+  },
+
+  async 'a restaurant is saved by the admin test only: another way to get approved does not open it'() {
+    const g = graph(flow('apply', [], 'E2E-A-1', ['auto-approved']), flow('held', [], 'E2E-H-1', ['in-review']), flow('review', ['in-review'], 'E2E-R-1', ['approved']), flow('dish', ['saved'], 'E2E-D-1', []));
+    g.nodes.push({ id: 'sr', type: 'credential', key: 'savedRestaurant', requires: ['approved'], produces: ['saved'] });
+    const plan = buildPlan({ graphs: [on('web', g)], tests: ['E2E-A-1', 'E2E-H-1', 'E2E-R-1', 'E2E-D-1'].map((k) => T(k)) });
+    assert.deepEqual(plan.gatesOf('E2E-D-1'), ['E2E-R-1']);
+    assert.equal((await play(plan, { fail: ['E2E-R-1'] })).state.get('E2E-D-1'), 'blocked');
   },
 
   async 'a Store used by the workflow that also feeds it: the other way in fills it'() {

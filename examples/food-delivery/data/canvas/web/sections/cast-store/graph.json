@@ -4,20 +4,34 @@
   "version": 1,
   "nodes": [
     {
-      "id": "cast",
+      "id": "saved-customer",
       "type": "credential",
-      "key": "forkfulCast",
+      "key": "savedCustomer",
       "produces": [
-        "store-customer",
+        "store-customer"
+      ],
+      "requires": [
+        "verified-customer"
+      ],
+      "describes": "SAVED ACCOUNT: the customer who verified their email in CUSTOMER SIGN UP v1. Saved by that test when it passes, and reused by every flow that needs a customer. Orders are used up, so they are never saved.",
+      "label": "Saved customer",
+      "feature": "cast",
+      "review": "NEW: split from \"Forkful cast\". Ready as soon as sign up v1 has passed."
+    },
+    {
+      "id": "saved-restaurant",
+      "type": "credential",
+      "key": "savedRestaurant",
+      "produces": [
         "store-restaurant"
       ],
       "requires": [
-        "verified-customer",
         "approved-restaurant"
       ],
-      "describes": "THE STORE: 1 verified customer + 2 approved restaurants (restaurant, restaurant-other). Built ONCE by a filler script that runs the onboarding goldens through the real UI, saved to disk, reused by every section below — so nothing below re-runs onboarding. Durable identities only: orders are consumable and are never stored.",
-      "label": "Forkful cast (built once)",
-      "feature": "cast"
+      "describes": "SAVED ACCOUNT: the restaurant the admin approved in ADMIN REVIEW v1.1. Saved by that test when it passes. Its menu always stays empty: a flow that adds a dish makes its own restaurant.",
+      "label": "Saved restaurant",
+      "feature": "cast",
+      "review": "NEW: split from \"Forkful cast\". Ready only after the admin has approved it."
     }
   ],
   "edges": []

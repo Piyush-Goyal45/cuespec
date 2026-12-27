@@ -1,26 +1,44 @@
 /**
- * REACHER — "a live menu": a FRESH approved restaurant with Pad Thai ($12.50) and Spring rolls ($6.00) live.
- * The page is left signed in as that restaurant.
+ * REACHERS for menus: a FRESH approved restaurant every call, through the app's API or the screens (E2E_SETUP). The page
+ * is left signed in as that restaurant.
  *
- * UI in BOTH setup modes, on purpose: the parity rule (e2e/docs/TEST_CODE.md §4, API rule 2). An API version may only
- * replace steps whose own UI tests exist and pass, and two of the three are designed on the canvas but not written
- * in this 5-spec example:
- *   RESTAURANT APPLY v1.1 → E2E-03-010 (not written) · ADD DISH → E2E-10-001 (written) · PUBLISH MENU v1 →
- *   E2E-11-001 (not written)
- * Once those tests exist, add `viaApi` here the way checkout.reach.ts does, and the menu is built in seconds.
+ *   buildDraftMenu()   Pad Thai ($12.50) saved as a draft, not live
+ *   buildLiveMenu()    Pad Thai ($12.50) and Spring rolls ($6.00), live
  *
- * Why a new restaurant every call instead of the Store's: adding dishes changes a restaurant for good, and the
- * next test would find yesterday's "Pad Thai" twice (rule: "dirties it → mint on the spot").
+ * Parity (API mode): approve → E2E-04-001 · add a dish → E2E-10-001 · publish → E2E-11-001.
+ *
+ * Why a new restaurant and not the saved one: adding dishes changes a restaurant for good, and the next test would find
+ * yesterday's "Pad Thai" twice (rule: "dirties it → mint on the spot").
  */
 import type { Page } from '@playwright/test';
+import { AccountsApi } from '../../../api/AccountsApi';
+import { ForkfulApi } from '../../../api/ForkfulApi';
+import { RestaurantsApi } from '../../../api/RestaurantsApi';
+import { setupMode } from '../../../helpers/setup-mode';
 import type { RestaurantLogin } from '../../../helpers/types';
-import { applyRestaurantAutoApproved } from '../accounts/restaurant-apply.golden';
-import { PAD_THAI, SPRING_ROLLS, addDish, publishMenu } from './menu.golden';
+import { buildApprovedRestaurant } from '../accounts/accounts.reach';
+import { PAD_THAI, SPRING_ROLLS, addDish, publishMenu, type Dish } from './menu.golden';
+
+async function addDishes(page: Page, restaurant: RestaurantLogin, dishes: Dish[], publish: boolean): Promise<void> {
+  if (setupMode() === 'ui') {
+    for (const dish of dishes) await addDish(page, dish);
+    if (publish) await publishMenu(page);
+    return;
+  }
+  const api = new ForkfulApi(page.request);
+  const own = new RestaurantsApi(api.as(await new AccountsApi(api).signIn(restaurant)));
+  for (const { name, price, category } of dishes) await own.addDish({ name, price, category });
+  if (publish) await own.publishMenu();
+}
+
+export async function buildDraftMenu(page: Page): Promise<RestaurantLogin> {
+  const restaurant = await buildApprovedRestaurant(page);
+  await addDishes(page, restaurant, [PAD_THAI], false);
+  return restaurant;
+}
 
 export async function buildLiveMenu(page: Page): Promise<RestaurantLogin> {
-  const restaurant = await applyRestaurantAutoApproved(page);
-  await addDish(page, PAD_THAI);
-  await addDish(page, SPRING_ROLLS);
-  await publishMenu(page);
+  const restaurant = await buildApprovedRestaurant(page);
+  await addDishes(page, restaurant, [PAD_THAI, SPRING_ROLLS], true);
   return restaurant;
 }

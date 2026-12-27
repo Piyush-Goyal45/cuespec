@@ -5,7 +5,7 @@
  * Two ways to build it, one name (e2e/AGENTS.md, "Setup modes"); specs never know which one ran:
  *   ui   buildLiveMenu → sign in → FILL CART → CHECKOUT, all through the screens (the goldens)
  *   api  buildLiveMenu → the customer signs in and orders through the app's own API, then the customer's browser
- *        opens already signed in. (The menu itself is still built through the screens: see menu.reach.ts.)
+ *        opens already signed in
  *
  * Parity (API mode), the UI tests that prove each replaced step through the screens:
  *   placing the order → E2E-21-006 (CHECKOUT v1.1: fill the cart, the address, the card, Pay)
@@ -25,14 +25,14 @@ import { TEST_CARDS } from '../../../pages/CheckoutPage';
 import { SignInPage } from '../../../pages/SignInPage';
 import { PAD_THAI, SPRING_ROLLS } from '../menu/menu.golden';
 import { buildLiveMenu } from '../menu/menu.reach';
-import { ADDRESS_SHEET, fillCart, payForCart, type PlacedOrder } from './checkout.golden';
+import { ADDRESS_SHEET, KITCHEN_NOTE, fillCart, payForCart, type PlacedOrder } from './checkout.golden';
 
-export type BuiltOrder = PlacedOrder & { readonly restaurant: RestaurantLogin };
+export type BuiltOrder = PlacedOrder & { readonly restaurant: RestaurantLogin; readonly customer: Login };
 
-export async function buildPlacedOrder(customerPage: Page, kitchenPage: Page, customer: Login, note = ''): Promise<BuiltOrder> {
+export async function buildPlacedOrder(customerPage: Page, kitchenPage: Page, customer: Login, note = KITCHEN_NOTE): Promise<BuiltOrder> {
   const restaurant = await buildLiveMenu(kitchenPage);
   const placed = setupMode() === 'api' ? await viaApi(customerPage, customer, restaurant, note) : await viaUi(customerPage, customer, restaurant, note);
-  return { ...placed, note, restaurant };
+  return { ...placed, note, restaurant, customer };
 }
 
 async function viaUi(page: Page, customer: Login, restaurant: RestaurantLogin, note: string): Promise<Omit<PlacedOrder, 'note'>> {

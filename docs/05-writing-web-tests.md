@@ -54,51 +54,60 @@ seed.
 | **Golden** | The one copy of a workflow's happy path, as a function that drives the UI and returns what it produced | `<workflow>.golden.ts` |
 | **Reacher** | Rebuilds a state **fresh, every call**: through the goldens, or the API objects in API-setup mode | `build*()` in `<workflow>.reach.ts` |
 | **API object** | API-setup mode: calls the app's own API, one class per area | `e2e/api/<Area>Api.ts` |
-| **Store** | State built once, saved to disk, reused across runs | `get*()` |
-| **Filler** | The **one** script that builds a Store's contents | lives in `_store/`; a script, not a test |
+| **Relay** | Hands a passed test's result to the one test that goes on with it | `passOn()` / `takeOver()` in `helpers/relay.ts` |
+| **Store** | A durable account, saved by the test that proved it, reused below and in later runs | `save*()` / `get*()` in `_store/` |
+| **Filler** | Only for an account no test produces: the **one** script that makes it | `_store/fill-*.ts` |
 
 Rules:
 
-1. **The golden is the only copy of a path.** The spec calls it and asserts. A filler calls it and saves. A
+1. **The golden is the only copy of a path.** The spec calls it and asserts. A
    downstream reacher calls it as a precondition. Never re-implement a path: two copies drift, and the copy nobody
    asserts on is the one that rots.
-2. **A Store is filled by a script, never by a spec.** A spec is allowed to go red; if it also provisioned state,
-   every section below it would die with it and a product bug would read as infrastructure collapse.
+2. **A Store is filled by the test that proves the account, as its last line.** The restaurant is saved by the test in
+   which the admin approved it. If that test is red, nothing is saved, and everything below is blocked *by that test*: one
+   bug, with its name on it. A test that runs alone and finds no saved account makes one.
 3. **Only the happy path feeds a Store.** Negative versions end in states nobody inherits.
 4. **Durable → Store, consumable → reacher.** A thing the test destroys can never be stored.
 5. **Dirties it → mint on the spot.**
 6. **Many consumers → Store; one consumer → build inline.**
 7. **After a Store, inherit goldens, not more Stores.**
 8. **A terminal workflow needs no golden.** If nothing inherits its end state, a golden would be dead code.
-9. **Read the verb.** `get*` = Store (saved, reused); `build*` = reacher (fresh). A `*-store` file that exports
+9. **Read the verb.** `get*` = Store (saved, reused); `takeOver` = relay (once); `build*` = reacher (fresh). A `*-store` file that exports
    only `build*` is misnamed.
 
 Golden and spec must be separate files: Playwright forbids one test file importing another.
 
 ## Running tests in parallel
 
-The idea in one line: **prove the parent once, then run all its children at the same time.**
+The idea in one line: **the run follows the lines on the canvas.** Prove the parent once, then run all its children at
+the same time.
 
 Say "place an order" is flow A, and ten flows start from a placed order: accept it, reject it, cancel it, and so on.
 Those ten don't need each other. They only need A to work. So:
 
-- A's test runs first. The moment it passes, all ten may start together, each building **its own** order.
+- A's test runs first. The moment it passes, all ten may start together. **One** of them, the golden one, goes on with
+  A's order. The others make **their own**, through the app's API: accepting an order uses it up.
 - If A fails, none of the ten run. They are reported as **blocked by A**, not as ten failures.
 - Flows that have nothing to do with A don't wait for it.
+- **Inside a flow it is the same:** each step waits for the step above it. "Pay" goes on with the cart that "enter the
+  address" left, and doesn't run when that failed.
+- **A step with a data sheet finishes all its rows first.** Only the first row, the normal case, can block what is below.
+  A red small row ("phone number too short") stays red and stops nobody.
 
 This is the same in both setup modes. In API-setup mode the ten could still get their order through the API while the
 order *screen* is broken, but a state no user can reach isn't worth testing on top of.
 
-### Five principles
+### Six principles
 
 Flows and tests are written this way **from the start**; it isn't something to add later.
 
-1. **Every test stands alone**: it builds its own data and checks only its own records.
-2. **The canvas decides the order**: what a workflow `requires` must be proven before its tests start. The plan is
+1. **Every test can stand alone**: it checks only its own records, and makes its own start when nothing was passed on.
+2. **The canvas decides the order**: the step above, and what the workflow `requires`, must be proven first. The plan is
    shown to a person before anything runs.
 3. **Several workers, one test each.**
 4. **`@serial` for a test that changes or counts what everyone shares**: it runs with nothing else running.
-5. **A fixed order inside one workflow (one spec file) only when a test uses the previous test's result.**
+5. **The runner makes the order, not the file.** No `describe.serial` or `beforeAll` just to save setup time.
+6. **Go on with the result above** on a straight line; make a fresh one where the line splits.
 
 The full wording: [`templates/e2e/docs/TEST_CODE.md`](../templates/e2e/docs/TEST_CODE.md) §5, *Built to run together*.
 
@@ -136,9 +145,12 @@ It reads the order from the canvas, so nobody writes it down twice:
 
 - A **gate** is the test of the step right before the workflow end that `produces` a state: the **first** id in that
   step's `specRef`. Ids after it (other outcomes, known bugs) don't hold anything up.
-- A test starts when a gate has passed for **every** state its workflow `requires`. If a state can be produced in
-  several ways, one passing way is enough.
-- Saved accounts (a Store) are gated by their filler. The filler test's title must name the Store's key.
+- A test starts when the step above it has passed **and** a gate has passed for **every** state its workflow `requires`.
+  So a start with four arrows into it waits for four things. If two arrows bring the same state, one of them is enough;
+  an arrow that comes back from later in the story (a rejected application that is sent in again) isn't waited for.
+- A saved account (a Store) is filled by the test that proves the state it `requires`, so its users wait for that test. If
+  a filler script's title names the Store's key, they wait for the filler instead.
+- A data sheet's other rows must be done too, but only the first one decides.
 - A parent flow with no test yet can't gate anything; the plan says so and looks one level further up. A web + phone
   test can't gate here either, because the engine runs it, not this runner.
 - A variant that fails (a declined card) blocks nobody.

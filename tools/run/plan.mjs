@@ -3,18 +3,23 @@
  *
  * The canvas already says what depends on what: a workflow's start `requires` a state, another workflow's end
  * `produces` it. The GATE of a state is the test of the step right before that end (the first id in its specRef):
- * the one test that proves the state can be reached. The rules (docs/05, "Running tests in parallel"):
+ * the one test that proves the state can be reached. Inside a workflow the lines say the same: a step waits for the
+ * step above it. The rules (docs/05, "Running tests in parallel"):
  *
- *   1. A test waits only for the gates of the states its workflow requires, never for unrelated tests.
+ *   1. A test waits for the step above it in its own workflow, and for the gates of the states its workflow requires.
+ *      Never for unrelated tests.
  *   2. Gate passed  -> everything waiting only on it may run, all together.
  *   3. Gate failed  -> everything behind it is BLOCKED: not run, not red.
  *   4. A variant that fails (a declined card) blocks nobody: nobody inherits its state.
  *   5. A state several workflows can produce is reached when ONE of them passes, blocked when none can.
  *   6. A parent with no test yet can't gate. Its own parents are used instead, and the plan says so.
- *   7. A Store is gated by the filler test whose title names the Store's key, and that filler by the workflows that
- *      build what it saves.
+ *   7. A Store is filled by the test that proves the state it `requires` (that test saves the account it made), so its
+ *      users wait for that test. If a filler test's title names the Store's key, its users wait for the filler instead,
+ *      and the filler for the workflows that build what it saves.
  *   8. Playwright's own project `dependencies` still hold: a setup project gates every test of the projects that name
  *      it. (The filler project is the exception: the canvas knows better, so it gates only tests that aren't on it.)
+ *   9. A step with a data sheet finishes all its rows before anything below it starts, but only its FIRST row (the normal
+ *      case) can block what is below. A small red row stays red and stops nobody.
  */
 
 /** Tests in this file share a setup or an order, so the file is one unit: it can't be split over workers. */
@@ -82,6 +87,8 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
     const named = storeKeys.filter((k) => names(t.title, k));
     return named.includes(plain(key)) && !named.some((k) => k !== plain(key) && k.includes(plain(key)));
   };
+  /** Every row of a data sheet: what is below waits until all of them are done (rule 9). */
+  const rowsOf = (nodes) => uniq(nodes.filter((n) => n.type === 'looper').flatMap(refs));
   /** The test that proves the state a step leaves: its FIRST id. Later ids are extra outcomes (known bugs). */
   const proof = (node) => {
     const first = list(node.specRef)[0];
@@ -99,6 +106,7 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
     const behind = (id) => {
       const starts = new Set();
       const cases = [];
+      let direct = false; // a way from the start with no tested step on it
       const seen = new Set();
       const walk = (from, near) => {
         for (const src of into.get(from) ?? []) {
@@ -108,6 +116,7 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
           seen.add(mark);
           if (n.type === 'workflow-start') {
             starts.add(n.id);
+            direct ||= near;
             continue; // a start is the edge of its workflow: never walk into the one before it
           }
           const own = near && isCase(n) && n.specRef;
@@ -116,9 +125,25 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
         }
       };
       walk(id, true);
-      return { starts: [...starts], cases };
+      return { starts: [...starts], cases, direct };
     };
     const uid = (id) => `${canvas}/${section}/${id}`;
+    /**
+     * The unit "after the step above", shared by every step below the same one. Several steps above = several ways to get
+     * here, and one that passes is enough. A step above without a test yet is looked through, like a parent workflow.
+     */
+    const below = (n) => {
+      const { cases, direct } = behind(n.id);
+      const above = cases.filter((c) => c.id !== n.id);
+      if (!above.length || direct) return null; // the start itself leads here: a "try again" line back up is no reason to wait
+      const name = above.map((c) => c.id).sort().join('+');
+      const id = uid(`below:${name}`);
+      if (units.has(id)) return id;
+      const h = `${canvas}|below ${section}/${name}`;
+      units.set(id, { id, label: `below ${name}`, requires: [h] });
+      producers.set(h, above.map((c) => ({ unit: below(c), gates: proof(c), rows: rowsOf([c]), label: `card ${c.id}`, unwritten: proof(c).length ? [] : list(c.specRef).slice(0, 1), step: c.id })));
+      return id;
+    };
 
     for (const n of graph.nodes) {
       if (n.type === 'workflow-start') {
@@ -147,11 +172,13 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
         const { starts } = behind(n.id);
         for (const id of list(n.specRef)) if (n.status === 'coded' && !known.has(id) && !/\.\w+$/.test(id)) elsewhere.add(id);
         const own = uid(n.id);
+        const after = below(n);
         // a step that itself needs a state is its own unit on top of its workflow's
         if (n.requires?.length) units.set(own, { id: own, label: n.label ?? n.action, requires: n.requires.map((s) => `${canvas}|${s}`) });
         for (const key of refs(n)) {
           const set = unitsOf.get(key) ?? new Set();
           for (const s of starts) set.add(uid(s));
+          if (after) set.add(after);
           if (n.requires?.length) set.add(own);
           unitsOf.set(key, set);
         }
@@ -165,6 +192,7 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
       const label = node.get(starts[0])?.workflowTitle ? `${node.get(starts[0]).workflowTitle} v${n.version ?? node.get(starts[0]).version}` : `${section}/${n.id}`;
       const p = {
         gates: uniq(steps.flatMap(proof)),
+        rows: rowsOf(steps),
         label,
         // never fall through to a later id: that would quietly make a known-bug test the gate
         unwritten: uniq(steps.filter((c) => !proof(c).length).map((c) => list(c.specRef)[0])),
@@ -215,6 +243,7 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
     return setupMemo.get(key);
   };
 
+  const chosen = new Set(); // the tests of this run, filled in step 4
   /** state: Map(key -> 'passed' | 'failed' | 'blocked' | 'skipped'). Returns { s: pass | open | wait | fail, by }. */
   function ready(keys, state, past = none) {
     const self = new Set(keys);
@@ -235,7 +264,12 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
     };
     const producer = (p) => {
       if (p.provided) return { s: 'pass' }; // it exists already, so another way that fails doesn't matter
-      if (p.gates.length) return and(p.gates.map(gateState));
+      if (p.gates.length) {
+        const r = and(p.gates.map(gateState));
+        if (r.s === 'fail' || r.s === 'wait' || p.gates.every((g) => self.has(g) || past.has(g))) return r;
+        const row = p.rows?.find((k) => chosen.has(k) && !self.has(k) && !state.has(k));
+        return row ? { s: 'wait', by: row } : r;
+      }
       return p.unit ? unit(p.unit) : { s: 'open' };
     };
     return and([...keys.flatMap(setupOf).map(gateState), ...(gate ? keys.flatMap((k) => [...(unitsOf.get(k) ?? [])]).map(unit) : [])]);
@@ -287,7 +321,6 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
   for (const t of tests) inFile.set(t.file, [...(inFile.get(t.file) ?? []), t]);
   const ordered = new Map([...inFile].map(([f, ts]) => [f, ts[0].fill || isOrdered(sources.get(f) ?? '')]));
   const oneUnit = (f) => ordered.get(f) || inFile.get(f).some((t) => !t.id);
-  const chosen = new Set();
   const added = new Set();
   const take = (k, asGate) => {
     if (chosen.has(k)) return;
@@ -301,6 +334,17 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
 
   // ---- 5. cut the work into tasks: one Playwright process each ----
   const isGate = new Set([...chosen].flatMap(gatesOf));
+  // The rows of a data sheet: which gate each belongs to. What is below waits for all of them, so they are as urgent as it.
+  const sheetGates = new Map();
+  const rowsBeside = new Map(); // gate -> the other rows of its sheet, in this run
+  for (const ps of producers.values())
+    for (const p of ps)
+      if (p.rows?.length)
+        for (const g of p.gates.filter((k) => isGate.has(k) && p.rows.includes(k))) {
+          const rows = p.rows.filter((k) => chosen.has(k));
+          for (const k of rows) sheetGates.set(k, uniq([...(sheetGates.get(k) ?? []), g]));
+          if (rows.length > 1) rowsBeside.set(g, rows.filter((k) => k !== g));
+        }
   const followers = new Map([...isGate].map((g) => [g, new Set()]));
   for (const k of chosen) {
     const seen = new Set();
@@ -331,7 +375,7 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
       tests: ts,
       past: none,
       serial: ts.some((t) => t.tags.includes('serial')),
-      priority: new Set(keys.flatMap((k) => [...(followers.get(k) ?? [])])).size,
+      priority: new Set(keys.flatMap((k) => [k, ...(sheetGates.get(k) ?? [])]).flatMap((k) => [...(followers.get(k) ?? [])])).size,
       ...extra,
     });
   };
@@ -347,8 +391,10 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
       groups.set(g, (groups.get(g) ?? new Map()).set(t.key, [...(groups.get(g)?.get(t.key) ?? []), t]));
     }
     for (const byKey of groups.values()) {
-      for (const [k, same] of byKey) if (isGate.has(k)) addTask(same, { ordered: false }); // alone: it frees others
-      const rest = [...byKey].filter(([k]) => !isGate.has(k)).map(([, same]) => same);
+      // a gate runs alone, because it frees others; not one of a data sheet, because they wait for its other rows anyway
+      const alone = (k) => isGate.has(k) && !rowsBeside.has(k);
+      for (const [k, same] of byKey) if (alone(k)) addTask(same, { ordered: false });
+      const rest = [...byKey].filter(([k]) => !alone(k)).map(([, same]) => same);
       // small pieces, so a worker that comes free later can still take some of a long file
       for (let i = 0; i < rest.length; i += PIECE) addTask(rest.slice(i, i + PIECE).flat(), { ordered: false });
     }
@@ -412,9 +458,13 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
       for (const h of u.requires) {
         const ps = usable(u, h);
         const state = h.split('|')[1];
-        if (!producers.has(h)) missing.set(state, `"${state}": no workflow on the canvas produces it`);
+        // steps inside a workflow: only say it when the step above has no test, and don't call it a state
+        const lone = ps.find((p) => p.step && !p.gates.length);
+        if (lone) missing.set(state, `the card "${lone.step}": ${absent(lone.unwritten)}`);
+        else if (!producers.has(h)) missing.set(state, `"${state}": no workflow on the canvas produces it`);
         else if (!ps.length) missing.set(state, `"${state}": only reachable from a loop on the canvas, so nothing can gate it`);
-        else if (ps.every((p) => !p.provided && !p.gates.length)) {
+        // a Store without a filler is filled by the test that proves what it requires: nothing is missing
+        else if (ps.every((p) => !p.provided && !p.gates.length && !(p.store && units.get(p.unit).requires.length))) {
           const p = ps[0];
           missing.set(state, `"${state}" from ${p.label}: ${p.store ? 'no filler test has its name in the title' : p.unwritten.length ? absent(p.unwritten) : 'no test on its last step'}`);
         }
@@ -435,7 +485,7 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
   if (!select.length && elsewhere.size)
     notes.push({ title: `${elsewhere.size} coded ids on the canvas are not in this suite (phone flows run through the orchestration engine)`, lines: [] });
 
-  return { tasks, tests: tests.filter((t) => chosen.has(t.key)), readiness, gatesOf, isGate, followers, stops, notes, unknownSelectors };
+  return { tasks, tests: tests.filter((t) => chosen.has(t.key)), readiness, gatesOf, isGate, followers, stops, rowsBeside, notes, unknownSelectors };
 }
 
 /** Which loop each unit belongs to (Tarjan's strongly connected components; a unit outside any loop is alone). */
@@ -514,7 +564,8 @@ export function renderPlan(plan, { workers, setup, full = plan.tests.length <= 6
   };
   for (const { after, tasks } of order) {
     const when = after.map((g) => (g.length > 1 ? `one of ${g.map(name).join(' / ')}` : name(g[0]))).join(' and ');
-    out.push('', after.length ? `When ${when} pass${after.length > 1 ? '' : 'es'}, together:` : 'Right away, together:');
+    const rows = after.flat().reduce((sum, g) => sum + (plan.rowsBeside.get(g)?.length ?? 0), 0);
+    out.push('', after.length ? `When ${when} pass${after.length > 1 ? '' : 'es'}${rows ? ` (and the other ${rows} row${rows > 1 ? 's' : ''} of its data sheet ${rows > 1 ? 'are' : 'is'} done)` : ''}, together:` : 'Right away, together:');
     tasks.sort((a, b) => b.priority - a.priority).forEach(row);
     rest(tasks);
   }

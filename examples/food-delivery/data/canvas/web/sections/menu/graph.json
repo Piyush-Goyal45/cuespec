@@ -62,12 +62,12 @@
       "feature": "publishing",
       "action": "The restaurant clicks 'Publish menu'.",
       "expectedByRole": {
-        "restaurant": "The menu shows 'Live'; the dish moves from Draft dishes to Live dishes.",
+        "restaurant": "The menu shows 'Live'; every dish moves from Draft dishes to Live dishes.",
         "customer": "Searching the restaurant by name finds it as Open; its page lists the dish with the exact price.",
         "restaurant-other": "Its own menu is unchanged (it does not show the first restaurant's dish)."
       },
       "kind": "golden",
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-11-001"
     },
     {
@@ -100,13 +100,14 @@
       "action": "A restaurant with no dishes clicks Publish menu.",
       "expectedByRole": {
         "restaurant": "Refused in place: 'Add at least one dish before publishing.' The menu stays Not live.",
-        "customer": "The restaurant does not appear in search (anchored: another open restaurant IS found first, so the absence is read on a loaded list)."
+        "customer": "The restaurant does not appear in search (read after the search has answered: 'No restaurants match your search.')."
       },
       "kind": "variant",
       "variantOf": "mp-do",
       "negative": true,
-      "status": "refined",
-      "specRef": "E2E-11-002"
+      "status": "coded",
+      "specRef": "E2E-11-002",
+      "review": "CHANGED how \"not in search\" is checked: the search's own \"nothing found\" text, instead of first finding another open restaurant."
     },
     {
       "id": "mp2-end",

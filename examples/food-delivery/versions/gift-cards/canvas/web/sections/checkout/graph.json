@@ -34,7 +34,7 @@
         "customer": "The cart shows 3 items and Subtotal $31.00 exactly; Checkout is enabled."
       },
       "kind": "golden",
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-20-001"
     },
     {
@@ -48,7 +48,7 @@
       "kind": "variant",
       "variantOf": "ct-add",
       "negative": true,
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-20-002"
     },
     {

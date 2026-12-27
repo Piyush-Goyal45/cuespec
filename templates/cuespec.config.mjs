@@ -36,7 +36,7 @@ export default {
   // machine, 1 until it has. E2E_WORKERS or --workers overrides it for one run.
   run: {
     workers: 'auto',
-    fillProject: 'fill', // the Playwright project that builds the saved accounts (Stores)
+    fillProject: 'fill', // only if you have scripts that make accounts no test produces: their Playwright project
     // Optional: let the runner start your app when nothing answers at `url`, and stop it afterwards.
     // server: { command: 'npm run dev', cwd: '.', url: 'http://localhost:3000' },
     reserveMB: 1024, // memory kept free for the rest of the machine

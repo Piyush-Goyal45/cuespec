@@ -1,7 +1,7 @@
 /**
  * THE place specs import `test` and `expect` from (never from '@playwright/test' directly).
  *
- *   cast    the Store: the saved customer and restaurants (specs/_store/forkful-cast.store.ts)
+ *   saved   the saved accounts: `await saved.customer()`, `await saved.restaurant()` (specs/_store/saved-accounts.store.ts)
  *   actor   opens a NEW browser for another party, signed in if you pass a login. Each party gets its own
  *           browser context, like a different person on a different computer.
  *
@@ -10,16 +10,16 @@
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import type { Login } from '../helpers/types';
 import { SignInPage } from '../pages/SignInPage';
-import { getForkfulCast, type ForkfulCast } from '../specs/_store/forkful-cast.store';
+import { savedAccounts, type SavedAccounts } from '../specs/_store/saved-accounts.store';
 
 export interface Fixtures {
-  cast: ForkfulCast;
+  saved: SavedAccounts;
   actor: (role: string, login?: Login) => Promise<Page>;
 }
 
 export const test = base.extend<Fixtures>({
-  cast: async ({}, use) => {
-    await use(getForkfulCast());
+  saved: async ({ browser }, use) => {
+    await use(savedAccounts(browser));
   },
   actor: async ({ browser, baseURL }, use) => {
     const opened: BrowserContext[] = [];

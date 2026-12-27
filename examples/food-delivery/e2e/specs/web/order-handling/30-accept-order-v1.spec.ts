@@ -3,8 +3,9 @@
  *
  * Flow:      web/order-handling, workflow "ACCEPT ORDER", version 1 (oa-start → ends 1.1 accepted · 1.2 rejected ·
  *            1.3 no reason)
- * Requires:  placed-order, rebuilt fresh for every test by the reacher buildPlacedOrder (orders are consumable).
- *            E2E_SETUP=api builds it through the app's own API, E2E_SETUP=ui through the screens.
+ * Requires:  placed-order. E2E-30-001 goes on with the order of E2E-21-006; the other two make a fresh one with the reacher
+ *            buildPlacedOrder (orders are consumable). E2E_SETUP=api builds it through the app's own API, E2E_SETUP=ui
+ *            through the screens.
  * Produces:  accepted-order (1.1) · rejected-order (1.2) · nothing (1.3)
  * Roles:     restaurant (actor) · customer (told) · courier (never offered a rejected order: Courier App canvas)
  * Tests:     oa-accept → E2E-30-001 · oa-reject → E2E-30-002 · oa-noreason → E2E-30-003
@@ -15,16 +16,25 @@
  */
 import { expect, test } from '../../../fixtures';
 import { expectAbsentAfterLoad } from '../../../helpers/checks';
+import { openAs } from '../../../helpers/session';
 import { setupLabel } from '../../../helpers/setup-mode';
+import { startFrom } from '../../../helpers/start';
 import { KitchenOrdersPage } from '../../../pages/KitchenOrdersPage';
 import { MyOrdersPage } from '../../../pages/MyOrdersPage';
 import { NotificationsPage } from '../../../pages/NotificationsPage';
-import { buildPlacedOrder } from '../checkout/checkout.reach';
+import { buildPlacedOrder, type BuiltOrder } from '../checkout/checkout.reach';
 
-test('E2E-30-001 · accepted with 20 min: moves Incoming → Preparing, the customer sees "ready in about 20 min" and a notice', { tag: '@env:all' }, async ({ page, actor, cast }) => {
-  const kitchenPage = await actor('restaurant (new)');
-  const order = await test.step(`${setupLabel()} — a fresh placed order (reacher: buildPlacedOrder)`, async () =>
-    buildPlacedOrder(page, kitchenPage, cast.customer),
+test('E2E-30-001 · accepted with 20 min: moves Incoming → Preparing, the customer sees "ready in about 20 min" and a notice', { tag: '@env:all' }, async ({ page, actor, saved }) => {
+  const kitchenPage = await actor('restaurant');
+  const customer = await saved.customer();
+  const order = await startFrom<BuiltOrder>(
+    'placed-order',
+    'a placed order',
+    async () => buildPlacedOrder(page, kitchenPage, customer),
+    async (given) => {
+      await openAs(page, given.customer);
+      await openAs(kitchenPage, given.restaurant);
+    },
   );
   const kitchen = new KitchenOrdersPage(kitchenPage);
 
@@ -52,12 +62,11 @@ test('E2E-30-001 · accepted with 20 min: moves Incoming → Preparing, the cust
 test('E2E-30-002 · rejected "Out of rice noodles": in History as Rejected, the customer sees the reason and the $36.49 refund', {
   tag: '@env:all',
   annotation: { type: 'covered-elsewhere', description: 'courier: never offered a rejected order — proven on the Courier App canvas (Dispatch)' },
-}, async ({ page, actor, cast }) => {
+}, async ({ page, actor, saved }) => {
   const reason = 'Out of rice noodles';
-  const kitchenPage = await actor('restaurant (new)');
-  const order = await test.step(`${setupLabel()} — a fresh placed order (reacher: buildPlacedOrder)`, async () =>
-    buildPlacedOrder(page, kitchenPage, cast.customer),
-  );
+  const kitchenPage = await actor('restaurant');
+  const customer = await saved.customer();
+  const order = await test.step(`${setupLabel()} — a fresh placed order`, async () => buildPlacedOrder(page, kitchenPage, customer));
   const kitchen = new KitchenOrdersPage(kitchenPage);
 
   await test.step('SUBJECT — the restaurant rejects it with a reason', async () => {
@@ -79,11 +88,10 @@ test('E2E-30-002 · rejected "Out of rice noodles": in History as Rejected, the 
   });
 });
 
-test('E2E-30-003 · reject without a reason: refused in place "Tell the customer why.", the order stays in Incoming', { tag: '@env:all' }, async ({ page, actor, cast }) => {
-  const kitchenPage = await actor('restaurant (new)');
-  const order = await test.step(`${setupLabel()} — a fresh placed order (reacher: buildPlacedOrder)`, async () =>
-    buildPlacedOrder(page, kitchenPage, cast.customer),
-  );
+test('E2E-30-003 · reject without a reason: refused in place "Tell the customer why.", the order stays in Incoming', { tag: '@env:all' }, async ({ page, actor, saved }) => {
+  const kitchenPage = await actor('restaurant');
+  const customer = await saved.customer();
+  const order = await test.step(`${setupLabel()} — a fresh placed order`, async () => buildPlacedOrder(page, kitchenPage, customer));
   const kitchen = new KitchenOrdersPage(kitchenPage);
 
   await test.step('SUBJECT — the restaurant confirms a reject with the reason left empty', async () => {

@@ -367,10 +367,10 @@ delivery address), "low value" (a required field is neither deep nor edge).
 | `e2e/specs/web/<section>/` | `NN-<workflow>-v<version>.spec.ts` + `<workflow>.golden.ts` + `<workflow>.reach.ts` |
 | `e2e/specs/<canvas>/<section>/` | cross-device `<workflow>-vN.web.spec.ts` + `<workflow>-vN.orch.mjs` |
 | `<phone app>/integration_test/<canvas>/<section>/` | `<workflow>-vN.mobile.dart` |
-| `e2e/specs/_store/` | Stores (`get*`) and their fillers |
+| `e2e/specs/_store/` | saved accounts (Stores): `save*` by the test that proves them, `get*` by the tests that use them |
 | `e2e/.store/` | persisted Store data, per target (git-ignored; holds test credentials) |
 | `e2e/api/` | API objects for API-setup mode (the app's own API only) |
-| `e2e/pages/` · `e2e/helpers/` · `e2e/fixtures/` | page objects · shared helpers (incl. the hostile-strings registry, `expectAbsentAfterLoad`) · the fixture barrel |
+| `e2e/pages/` · `e2e/helpers/` · `e2e/fixtures/` | page objects · shared helpers (incl. `relay.ts` for passing a result on, the hostile-strings registry, `expectAbsentAfterLoad`) · the fixture barrel |
 | `e2e/run-ledger/runs.jsonl` | the durable record of every run (commit it) |
 | `e2e/docs/` | the files in the routing table |
 | `e2e/docs/features/<section>.md` | what was decided and what is known about one feature (start from `_TEMPLATE.md`) |

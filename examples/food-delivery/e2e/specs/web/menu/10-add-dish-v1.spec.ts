@@ -9,15 +9,18 @@
  * Known bugs held red: none.
  *
  * Which restaurant each row uses, and why:
- *   - REFUSED rows use the Store restaurant: a refused dish changes nothing, so the Store stays clean.
- *   - The ACCEPTED row mints a fresh restaurant: a saved dish changes a restaurant for good, and the Store
- *     restaurant must keep an empty menu for every other test (rule: "dirties it → mint on the spot").
+ *   - REFUSED rows use the saved restaurant: a refused dish changes nothing, so it stays clean.
+ *   - The ACCEPTED row makes a fresh restaurant: a saved dish changes a restaurant for good, and the saved restaurant
+ *     must keep an empty menu for every other test (rule: "dirties it → mint on the spot"). It passes that restaurant,
+ *     with its draft dish, to E2E-11-001.
  */
 import { expect, test } from '../../../fixtures';
+import { passOn } from '../../../helpers/relay';
+import { openAs } from '../../../helpers/session';
+import { setupLabel } from '../../../helpers/setup-mode';
 import { readSheet, textOf, valuesFor } from '../../../helpers/sheet';
 import { MenuPage } from '../../../pages/MenuPage';
-import { SignInPage } from '../../../pages/SignInPage';
-import { applyRestaurantAutoApproved } from '../accounts/restaurant-apply.golden';
+import { buildApprovedRestaurant } from '../accounts/accounts.reach';
 
 const SHEET = readSheet('menu', 'sheets/dish.csv');
 
@@ -28,17 +31,15 @@ SHEET.cases.forEach((c, i) => {
       ? `${id} · ${c.id} — saved under Draft dishes with its exact name, price and category`
       : `${id} · ${c.id} — refused in place: "${c.expectedMessage}", nothing typed lost, no dish saved`;
 
-  test(title, { tag: '@env:all' }, async ({ page, cast }) => {
+  test(title, { tag: '@env:all' }, async ({ page, saved }) => {
     const values = valuesFor(SHEET, c, '10');
     const menu = new MenuPage(page);
 
-    await test.step(
-      c.expected === 'accepted' ? 'SETUP — a fresh approved restaurant (RESTAURANT APPLY v1.1 golden)' : 'SETUP — sign in as the Store restaurant',
-      async () => {
-        if (c.expected === 'accepted') await applyRestaurantAutoApproved(page);
-        else await new SignInPage(page).signIn(cast.restaurant);
-      },
-    );
+    const restaurant =
+      c.expected === 'accepted'
+        ? await test.step(`${setupLabel()} — a fresh approved restaurant`, async () => buildApprovedRestaurant(page))
+        : await saved.restaurant();
+    if (c.expected !== 'accepted') await test.step('SETUP — in as the saved restaurant', async () => openAs(page, restaurant));
 
     await test.step(`SUBJECT — add a dish with ${c.field === '-' ? 'the baseline' : `${c.field} = "${c.value}"`}`, async () => {
       await menu.open();
@@ -54,6 +55,7 @@ SHEET.cases.forEach((c, i) => {
         await expect(dish).toContainText('$12.50 · Mains'); // money is asserted exactly, never "a price is shown"
         await expect(menu.status).toHaveText('Not live'); // a draft is not on the menu yet
       });
+      passOn('draft-dish', restaurant);
     } else {
       await test.step('SUBJECT — refused next to the field, still on the form, nothing typed lost', async () => {
         await expect(menu.input(c.field)).toHaveAccessibleDescription(c.expectedMessage);
@@ -62,7 +64,7 @@ SHEET.cases.forEach((c, i) => {
           if (field !== c.field && v.type === 'text') await expect(menu.input(field)).toHaveValue(v.text);
         }
       });
-      await test.step('SUBJECT — no dish was saved: the Store restaurant still has no draft dishes', async () => {
+      await test.step('SUBJECT — no dish was saved: the saved restaurant still has no draft dishes', async () => {
         await menu.open();
         await expect(menu.drafts).toHaveText('No draft dishes.'); // the loaded region's empty-state text
       });

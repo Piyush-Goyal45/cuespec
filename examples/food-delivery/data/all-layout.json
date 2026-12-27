@@ -1,0 +1,82 @@
+{
+  "positions": {
+    "web/accounts": {
+      "x": 12,
+      "y": 12,
+      "width": 1436,
+      "height": 2996
+    },
+    "web/cast-store": {
+      "x": 574,
+      "y": 3128,
+      "width": 312,
+      "height": 155
+    },
+    "web/menu": {
+      "x": 378,
+      "y": 3403,
+      "width": 704,
+      "height": 2082
+    },
+    "web/checkout": {
+      "x": 229.66666666666663,
+      "y": 5605,
+      "width": 1000.6666666666667,
+      "height": 1658
+    },
+    "web/order-handling": {
+      "x": 90,
+      "y": 7383,
+      "width": 1280,
+      "height": 1722
+    },
+    "web/accounts::customer-signup": {
+      "x": 26,
+      "y": 48,
+      "width": 312,
+      "height": 1500
+    },
+    "web/accounts::restaurant-apply": {
+      "x": 418,
+      "y": 597,
+      "width": 992,
+      "height": 946
+    },
+    "web/accounts::admin-review": {
+      "x": 299.66666666666663,
+      "y": 1663,
+      "width": 1035.3333333333335,
+      "height": 1307
+    },
+    "web/menu::dishes": {
+      "x": 366,
+      "y": 48,
+      "width": 312,
+      "height": 732
+    },
+    "web/menu::publishing": {
+      "x": 26,
+      "y": 900,
+      "width": 652,
+      "height": 518
+    },
+    "web/menu::sold-out": {
+      "x": 366,
+      "y": 1538,
+      "width": 312,
+      "height": 518
+    },
+    "web/checkout::cart": {
+      "x": 26,
+      "y": 48,
+      "width": 652,
+      "height": 732
+    },
+    "web/checkout::payment": {
+      "x": 322.6666666666667,
+      "y": 900,
+      "width": 652,
+      "height": 732
+    }
+  }
+}

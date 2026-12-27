@@ -286,6 +286,11 @@ when (`e2e/docs/TEST_CODE.md` §5). So these are decided while drawing, not late
     - **Require everything the workflow uses**, also from a Store and also for a bystander ("the other restaurant
       sees nothing" → require the Store the other restaurant comes from). A missing `requires` lets it start too
       early.
+    - **Inside a workflow the lines say the same:** a step waits for the step above it, and goes on with what that step made.
+      Where a line splits, one branch goes on with it and the others get a fresh one. A step with a data sheet finishes
+      all its rows first; only its first row can block what is below.
+    - **No circles.** A workflow can't require a Store that its own result fills. For a bystander, use one that doesn't
+      come from this workflow (another restaurant that also waits for review).
     - **Require nothing it doesn't use.** Cancelling a placed order needs `placed-order`, not `accepted-order`. An
       extra requirement makes it wait, and blocks it for someone else's bug.
 30. **Prefer branches over a long chain.** If B, C and D each start from what A leaves, draw three workflows that
@@ -304,8 +309,9 @@ when (`e2e/docs/TEST_CODE.md` §5). So these are decided while drawing, not late
 - **Onboarding builds it; the Store is where its output lives.** The Store `requires` the handle onboarding
   produces (`built-restaurant`) and `produces` the reusable handle sections consume (`approved-restaurant`).
   The walk stops at the Store; onboarding is not re-run.
-- **One Store node bundles the whole cast** (e.g. 2 restaurants + 1 customer + 1 courier), described in plain
-  text; each consumer `requires` only the handle it needs.
+- **One Store node per account that a test proves** (saved customer, saved restaurant), described in plain text. It
+  `requires` the state that test leaves, and is ready the moment it passes. *Why: with everything in one Store, a flow that
+  only needs a customer also waits for the restaurant's approval.*
 - **A Store can carry state forward.** After a state-changing section, a **new** Store snapshots the world for
   everything below it (after *Connections*: 1 connected restaurant, 1 unconnected, 1 customer). Add one only
   where the starting state genuinely differs, not one per section.
@@ -319,9 +325,10 @@ when (`e2e/docs/TEST_CODE.md` §5). So these are decided while drawing, not late
 ### The flow says what the product does; the scripts say who builds it
 
 - **The flow** declares **every** end that genuinely produces a handle. If four routes reach "approved account"
-  (auto-approve, review-approve, approve after revision, re-review), all four `produce` it. Hiding three to tidy
-  the graph is a lie.
-- **The scripts** have exactly one filler per Store; the other routes are testers. A handle is a stop marker
+  (auto-approve, review-approve, approve after revision, re-review), all four `produce` an approved account.
+  Hiding three to tidy the graph is a lie.
+- **Exactly one of them fills the Store**: the end whose test saves the account. Give that end the handle the Store
+  `requires` (`approved-restaurant`) and the others their own (`auto-approved-restaurant`). A handle is a stop marker
   ("you may start here; don't rebuild above"), not a write instruction.
 
 ### Durable vs consumable

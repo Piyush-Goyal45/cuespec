@@ -42,6 +42,7 @@ From `../../templates/`:
 | `e2e/AGENTS.md` | `<repo>/e2e/AGENTS.md`: the QA contract |
 | `e2e/cuespec.cjs` | `<repo>/e2e/cuespec.cjs`, unchanged: finds CueSpec on each computer and runs its tools |
 | `e2e/package.json`, `e2e/tsconfig.json` | `<repo>/e2e/`: the test folder's own packages, so the settings load in any project. An existing test folder keeps its own files: add only what's missing |
+| `e2e/helpers/relay.ts` | `<repo>/e2e/helpers/relay.ts`, unchanged: how a passed test hands its result to the next one |
 | `e2e/.env.example` | `<repo>/e2e/.env.example`: the names of the address and logins the tests need, never the values |
 | `e2e/docs/*.md` | `<repo>/e2e/docs/`: flow authoring, phone mirror, project-wide constraints (P-*, H-*) and decisions, deferred coverage, test workarounds, progress |
 | `e2e/docs/features/_TEMPLATE.md` | `<repo>/e2e/docs/features/_TEMPLATE.md`, unchanged: the start of each feature's own file. Create no feature files yet |

@@ -4,6 +4,8 @@ import { NODE_TYPE_META, nodeHeadline } from '../lib/nodeMeta';
 import { START_GREEN, END_RED } from './workflowColors';
 import { cn } from '../utilities/cn';
 import type { PmNode } from './types';
+import { LIVE } from '../live/live';
+import { LiveCard, useLiveFade } from '../live/LiveLayer';
 
 export const DIFF_MARK = {
   new: { word: 'New', colour: 'var(--mark-new)' },
@@ -28,7 +30,10 @@ function baseBadges(node: GraphNode): string[] {
   return [];
 }
 
-export function FlowNode({ data, selected }: NodeProps<PmNode>) {
+const useFade = LIVE ? useLiveFade : () => '';
+
+export function FlowNode({ id, data, selected }: NodeProps<PmNode>) {
+  const fade = useFade(id);
   const node = data.node;
   const meta = NODE_TYPE_META[node.type];
   const header = data.colors?.header ?? meta.accent;
@@ -44,7 +49,7 @@ export function FlowNode({ data, selected }: NodeProps<PmNode>) {
 
   return (
     <div
-      className={cn('pm-card relative w-[260px] border bg-surface text-foreground', dashed && 'border-dashed', diff === 'same' && 'opacity-30 grayscale', diff === 'removed' && 'opacity-80')}
+      className={cn('pm-card relative w-[260px] border bg-surface text-foreground', dashed && 'border-dashed', diff === 'same' && 'opacity-30 grayscale', diff === 'removed' && 'opacity-80', fade)}
       style={{
         borderColor: accent,
         borderLeftWidth: 4,
@@ -63,6 +68,7 @@ export function FlowNode({ data, selected }: NodeProps<PmNode>) {
           source-type handles, while (in loose connection mode) the TARGET endpoint resolves among
           source+target. Making all four source lets any handle be either end of an edge — so you
           can connect any handle to any handle, in either direction, and the edge always renders. */}
+      {LIVE && !diff && <LiveCard id={id} />}
       {mark && (
         <span className="absolute -top-3 right-2 z-10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-mark" style={{ backgroundColor: mark.colour }}>
           {mark.word}

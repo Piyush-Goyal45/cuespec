@@ -30,11 +30,12 @@ export default defineConfig({
   reporter: [['list'], ...cuespecReporters()],
   // Groups of tests ("projects"). Playwright's window (--ui) opens with only the FIRST one ticked, so the real tests come first.
   projects: [
-    { name: 'web', testMatch: /specs\/web\/.*\.spec\.ts$/, dependencies: ['fill'], use: { ...devices['Desktop Chrome'] } },
-    // Creates the saved accounts (Stores) the tests sign in with, once. A normal run does this by itself; in the --ui window
-    // tick "fill" and run it once before the first test. A filler test's title names its Store's key.
-    { name: 'fill', testMatch: /_store\/fill-.*\.ts$/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'web', testMatch: /specs\/web\/.*\.spec\.ts$/, use: { ...devices['Desktop Chrome'] } },
+    // Saved accounts (Stores) are saved by the tests that prove them, so nothing has to run first. Only for an account that no
+    // test produces: write a script e2e/specs/_store/fill-<name>.ts whose title names the Store's key, add
+    //   { name: 'fill', testMatch: /_store\/fill-.*\.ts$/, use: { ...devices['Desktop Chrome'] } },
+    // and give the groups that need it `dependencies: ['fill']`.
     // The web half of web + phone tests. Alone it would wait forever for its phone, so only CueSpec's engine sees it.
-    ...phoneHalf({ dependencies: ['fill'], use: { ...devices['Desktop Chrome'] } }),
+    ...phoneHalf({ use: { ...devices['Desktop Chrome'] } }),
   ],
 });

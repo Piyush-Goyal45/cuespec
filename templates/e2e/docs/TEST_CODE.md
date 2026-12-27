@@ -88,8 +88,9 @@ between what the API accepts and what the screens can actually reach.
 Many tests run at the same time, so every flow and every test is written for that **from the start**. Five
 principles, the same in both setup modes:
 
-1. **Every test stands alone.** It builds its own starting state and checks only its own records. The question to
-   ask: *would it still pass alone, last, and next to any other test?* So: no count of "all orders", no "first row",
+1. **Every test can stand alone.** It checks only its own records, and it can always make its own starting state, also
+   when it normally goes on with another test's result (principle 6). The question to ask: *would it still pass alone,
+   last, and next to any other test?* So: no count of "all orders", no "first row",
    no "newest email" (filter by your own recipient). *Why: in the example suite's first real run, a page object read
    every email in the shared inbox, so a test could pick up another test's email.*
 2. **The canvas decides the order. Prove the parent once; its children then run together.** A state is proven by its
@@ -97,6 +98,9 @@ principles, the same in both setup modes:
    test that needs that state may start, without waiting for anything unrelated. If the gate fails, everything below
    it is **BLOCKED**: it doesn't run and isn't counted as a red. This holds in API-setup mode too: a state the
    screens can't reach today isn't worth testing on top of.
+   - **Inside a workflow too:** a step waits for the step above it. "Verify the email" doesn't run when "sign up" failed.
+   - **A step with a data sheet finishes all its rows first.** Only its **first row**, the normal case, can block what
+     is below. A small row that fails stays red and stops nobody: one wrong message shouldn't hide the rest of the app.
 3. **Several workers, one test each.** A worker is its own process with its own browser. The people inside one test
    (customer, restaurant, courier) are browser **contexts**, all open at the same time; they are not what makes tests
    run in parallel. The number of workers is **measured per machine**, never guessed (§13).
@@ -104,12 +108,24 @@ principles, the same in both setup modes:
    platform-wide setting, "the list is empty", a suspended shared account. First try to give the test its own
    account; `@serial` is the last resort, because the whole run stops for it.
    `test('E2E-…', { tag: '@serial' }, async (…) => { … })`
-5. **A fixed order inside one workflow (one spec file) only when a test uses the previous test's result.**
-   `test.describe.serial` is for a journey whose order *is* the subject (post → bid → award); such a file runs as one unit. Never use it, or a
+5. **The runner makes the order, not the file.** `test.describe.serial` is only for a journey whose order *is* the
+   subject (post → bid → award); such a file runs as one unit. Never use it, or a
    shared `beforeAll`, just to save setup time: one failure then skips the rest of the file, and the file can't be
    split over workers. In API-setup mode each test builds its own start. In full-UI mode a slow start may be shared
    in `beforeAll` when every test only **reads** it. *Why: about half of the original project's web spec files ran in
    a fixed order, so one red could hide every test after it.*
+6. **Go on with the result above, as the line on the canvas says.** On a straight line the next test takes over what the
+   test above made: the same account, cart or order. Where the line splits, **one** test (the golden one) takes it over
+   and the others make a **fresh** one through their reacher, which by then stands on a proven screen path.
+   - `passOn('placed-order', order)` is the **last** line of the giving test, after every assertion.
+     `takeOver('placed-order')` gives it to one test, once; `null` means "make your own": `takeOver(…) ?? (await build…())`
+     (`e2e/helpers/relay.ts`). So the test still runs alone, in UI mode, or as a retry.
+   - Name it after the line: the state between two workflows, or the card above inside one.
+   - The first step says where the start came from: `SETUP (goes on) — a placed order, from the test above`, or
+     `SETUP (api) — a placed order, a fresh one`.
+   - You decide which tests need a fresh one. Ask: *does this test use it up, or change it for its neighbours?* (An order
+     that gets rejected, a restaurant that gets a dish.) Then it is fresh.
+   - Browser-only state (a cart kept in the tab) travels with it: pass the tab's storage on too.
 
 **What the runner reads, so keep it true:**
 
@@ -118,7 +134,12 @@ principles, the same in both setup modes:
 - **`requires` on the start lists every state the test uses**, including the bystander from a Store ("the other
   restaurant must not see it"). *Why: an example test signed in a saved bystander its flow never declared, so it was
   planned before the saved accounts existed.*
-- **The filler test's title names the Store's key** ("Forkful cast" fills `forkfulCast`).
+- **A Store `requires` the state whose test saves it** ("saved restaurant" requires `approved-restaurant`): its users wait
+  for that test. Is there more than one way to that state, and must only one of them fill the Store? Give the ends
+  different state names. If a filler script fills it instead, the filler test's title names the Store's key.
+- **No circles.** A workflow can't require the Store that its own result fills. Usually it needs it for a bystander
+  only: use another one that doesn't come from this workflow. *Why: in the example, "the admin approves a restaurant"
+  needed a saved restaurant just to show that it sees nothing. One that also waits for review does the same job.*
 - **Never pick an account by `workerIndex` / `parallelIndex`.** The runner starts several Playwright processes, and
   each one counts from 0. One-time preparation goes in a setup project, not in `globalSetup` (that runs per process).
 - **One phone runs one test at a time.** Cross-device tests go through the engine, not this runner.
@@ -132,19 +153,21 @@ principles, the same in both setup modes:
 | **Golden** | the only copy of a workflow's happy path; drives the UI and returns what it produced | `<workflow>.golden.ts` |
 | **Reacher** | rebuilds a state **fresh, every call**: through the goldens (UI) or the API objects (API-setup mode) | `build*()` in `<workflow>.reach.ts` |
 | **API object** | API-setup mode only: one class per area calling the app's own API; each method names the screen action it replaces | `e2e/api/<Area>Api.ts` |
-| **Store** | state built **once**, persisted to disk, reused across runs | `get*()` |
-| **Filler** | the **one** script that builds a Store's contents | `e2e/specs/_store/fill-*.ts` |
+| **Relay** | hands a passed test's result to the one test that goes on with it | `passOn()` / `takeOver()` in `e2e/helpers/relay.ts` |
+| **Store** | a durable account, saved by the test that proved it, reused by every test below | `save*()` / `get*()` in `e2e/specs/_store/` |
+| **Filler** | only for an account that no test produces: the **one** script that makes it | `e2e/specs/_store/fill-*.ts` |
 
-**Read the verb:** `get*` = Store (persisted, reused). `build*` = reacher (fresh). A file named `*-store` that
+**Read the verb:** `get*` = Store (persisted, reused). `takeOver` = relay (once). `build*` = reacher (fresh). A file named `*-store` that
 exports only `build*` is not a Store; rename it and file it beside the workflow it walks.
 
-1. **The golden is the only copy of a path.** The spec calls it and **asserts**; a filler calls it and
-   **persists**; a downstream reacher calls it as a precondition. Never re-implement a path: two copies drift,
+1. **The golden is the only copy of a path.** The spec calls it and **asserts**; a downstream reacher calls it as a precondition. Never re-implement a path: two copies drift,
    and the copy nobody asserts on is the one that rots. An API reacher is not a second copy of the UI path: it is
    the API twin of the golden, tied to it by the parity rule (§4).
-2. **A Store is filled by a script, never by a spec.** A spec is allowed to go red; that is its job. If a red
-   spec is also the provisioner, every section below it dies and a product bug reads as infrastructure collapse.
-   Tests **consume** state; they never **supply** it.
+2. **A Store is filled by the test that proves the account, as its last line.** The customer is saved by the test that
+   verified their email, the restaurant by the test in which the admin approved it. So a saved account is always one the
+   screens can really make today. If that test is red, nothing is saved and everything below is **blocked by it**, with
+   its name on it: the report shows one bug, not a broken setup. `get*` also works without that test (one test alone, a
+   cleared database): it checks that the saved login still works, and otherwise makes one with the reacher and saves it.
 3. **Only the happy path feeds a Store.** Negative versions end in states nobody inherits.
 4. **Durable → Store; consumable → reacher.** Durable: reusing it doesn't change it (a login, an approved
    account, a saved address). Consumable: the workflow destroys it (an order that is placed → accepted →
@@ -166,8 +189,8 @@ exports only `build*` is not a Store; rename it and file it beside the workflow 
     endless setup.
 
 **The flow says what the product does; the scripts say who builds it.** If four routes reach "approved account",
-all four ends `produce` that handle in the flow (product truth). Exactly one filler fills the Store; the other
-routes are testers that assert their own end and supply nothing. A handle is a stop marker for the walk that
+all four ends say so in the flow (product truth). Exactly **one** test fills the Store, so that end has its own handle
+name (`approved-restaurant` beside `auto-approved-restaurant`); the other routes assert their own end and save nothing. A handle is a stop marker for the walk that
 rebuilds preconditions, not a write instruction.
 
 **Setup failure ≠ assertion failure.** When a precondition golden throws, every test behind it is **blocked**, not
@@ -330,8 +353,8 @@ it are blind. Fix the root first.
 33. **Typed code.** No `any`. Types in a sibling `types.ts`. Untyped outside data (sheets, API responses in
     helpers) is parsed at the boundary.
 34. **Tests are independent, inside a file and across files** (§5, *Built to run together*). A fixed order inside
-    one workflow is allowed only when a test genuinely uses the previous one's result. A "chain" that rebuilds its
-    state per test is not a chain. Run such an ordered file whole, never a single grepped test that silently depends
+    one file is allowed only when the order itself is the subject. A test that goes on with another one's result takes it
+    over through the relay, and makes its own when there is none. Run such an ordered file whole, never a single grepped test that silently depends
     on an earlier one.
 
 ---
@@ -369,8 +392,8 @@ it are blind. Fix the root first.
   red with traces on.
 - **Long batches:** if your runner caps a command's time, chunk with `--shard=N/M` or `--grep "E2E-NN-0XX"`.
   Run long batches in the background, write a summary file, and keep `PROGRESS.md` current.
-- **Warm the Stores first** (run the fillers) after any database reset; delete stale `.store/` files for that
-  target.
+- **After a database reset** do nothing: saved accounts that no longer sign in are made again. With a filler script, run
+  it first.
 - **Before trusting a batch, check free disk and memory.** A full disk kills tests late, for unrelated-looking
   reasons, and no log mentions space. *Why: two phone batches scored 8/25 and 3/30; both numbers were void.*
 - **Rule out environment false-reds first:** a stub not running, a Store cold or stale, the mail catcher
@@ -392,7 +415,7 @@ it are blind. Fix the root first.
 - Seeding any state, calling a test-only endpoint, or writing to the database (in either setup mode).
 - An API reacher with no parity test; a spec that branches on the setup mode; an API call in a test's subject
   or assertions; device state (permissions, consent, GPS) set through the API.
-- A Store filled by a spec; a consumable stored; a Store reused where the workflow dirties it; a redundant Store;
+- A Store saved before the last assertion, or by a test that doesn't prove the account; a consumable stored; a Store reused where the workflow dirties it; a redundant Store;
   a path re-implemented instead of calling its golden.
 - Using a variant route as setup for a spec whose subject is something else.
 - A hardcoded value behind a uniqueness rule; a global wipe of a shared service.
@@ -400,6 +423,8 @@ it are blind. Fix the root first.
 **Running together**
 - A test that passes only because another one ran first; a check on "all", "first" or "newest" in a shared list.
 - `describe.serial` or a shared `beforeAll` used only to save setup time.
+- `takeOver` without a fallback; two tests that take over the same result; `passOn` before the last assertion.
+- A test that uses up a saved account or a neighbour's result instead of making a fresh one.
 - A test that changes or counts shared things without `@serial`; `@serial` where its own account would do.
 - A Store account or state used by a test but missing from its workflow's `requires`.
 - A known-bug id written before the gate id in `specRef`.

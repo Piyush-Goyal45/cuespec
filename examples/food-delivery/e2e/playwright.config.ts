@@ -1,7 +1,7 @@
 /**
  * Playwright setup for the Forkful example.
  *
- *   npx playwright test            fill the Store if needed, then run every web test
+ *   npx playwright test            every web test, one after another
  *   npx playwright test --ui       the same, in UI mode (pick a test on the left, press ▶)
  *   npm run parallel               many tests at once: shows the plan, asks, then runs
  *   E2E_SETUP=ui npx playwright test   build every starting state through the screens (full-UI mode)
@@ -57,21 +57,13 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     ...devices['Desktop Chrome'],
   },
-  // Playwright's window (--ui) opens with only the FIRST group ticked, so the real tests come first.
   projects: [
     {
       name: 'web',
       testMatch: /specs\/web\/.*\.spec\.ts$/,
-      dependencies: ['fill'],
-    },
-    {
-      // The Store filler. Builds the cast once (through the real UI) and is skipped while the saved cast still
-      // signs in. A normal run does it first by itself; in the --ui window tick "fill" and run it once.
-      name: 'fill',
-      testMatch: /_store\/fill-.*\.ts$/,
     },
     // The web half of web + phone tests: only CueSpec's engine runs it, together with a phone.
-    ...(process.env.BATON_URL || process.env.CUESPEC_PROJECTS_FILE ? [{ name: 'phone', testMatch: /\.web\.spec\.ts$/, dependencies: ['fill'] }] : []),
+    ...(process.env.BATON_URL || process.env.CUESPEC_PROJECTS_FILE ? [{ name: 'phone', testMatch: /\.web\.spec\.ts$/ }] : []),
   ],
   webServer: LOCAL
     ? {
