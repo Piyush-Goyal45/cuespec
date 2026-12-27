@@ -1,6 +1,6 @@
 # 1. The method, end to end
 
-CueSpec is a way of doing **complete end-to-end QA with AI coding agents** while a human keeps control of what
+CueSpec QA is a way of doing **complete end-to-end QA with AI coding agents** while a human keeps control of what
 "correct" means. The agent does the volume: reading code, drafting flows, writing and running tests, tracing
 failures. The human does the judgment: approving the flows, answering business questions, deciding what a red
 means.

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CueSpec docs: how the map works</title>
+    <meta name="description" content="Every feature of CueSpec Canvas in plain English: flows, who sees what, compare, and how to use it on your own app." />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem('cuespec.theme');
+        } catch (e) {}
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <style>
+      :root { color-scheme: light; --bg: #fff; --ink: #111827; --soft: #4b5563; --line: #d5dae1; --panel: #f6f8fa; --card: #fff; --step: #495057; --flow: #2f35b5; --green: #15803d; --blue: #2563eb; --red: #c81e1e; --yellow: #fbbf24; --warn: #fffbeb; --arrow: #64748b; --btn: #111827; --btn-ink: #fff; --mark: #dcfce7; }
+      :root[data-theme='dark'] { color-scheme: dark; --bg: #16181d; --ink: #e6e8ec; --soft: #a8b0bd; --line: #3a414d; --panel: #1c1f26; --card: #20242b; --step: #6b7684; --flow: #4f55d8; --green: #15803d; --blue: #2563eb; --red: #c81e1e; --warn: #352a10; --arrow: #8d99ab; --btn: #e6e8ec; --btn-ink: #16181d; --mark: #14532d; }
+      :root { --hot: #e8590c; }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 Inter, system-ui, sans-serif; }
+      a { color: inherit; }
+      header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 24px; background: var(--bg); border-bottom: 1px solid var(--line); font-size: 15px; }
+      header b { font-weight: 600; }
+      header nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+      .page { display: grid; grid-template-columns: 220px minmax(0, 780px); gap: 56px; max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+      .toc { position: sticky; top: 53px; align-self: start; max-height: calc(100vh - 53px); overflow-y: auto; padding: 32px 0; font-size: 14px; }
+      .toc a { display: block; padding: 5px 0 5px 12px; border-left: 2px solid var(--line); color: var(--soft); text-decoration: none; }
+      .toc a:hover { color: var(--ink); }
+      .toc a.here { color: var(--ink); border-left-color: var(--ink); font-weight: 500; }
+      h1 { font-size: clamp(28px, 5vw, 38px); line-height: 1.2; letter-spacing: -0.02em; margin: 40px 0 8px; }
+      h2 { font-size: 23px; line-height: 1.3; letter-spacing: -0.01em; margin: 64px 0 6px; }
+      p { margin: 10px 0; }
+      .lead { font-size: 18px; color: var(--soft); }
+      figure { margin: 22px 0; border: 1px solid var(--line); background: var(--panel); }
+      figure.draw { padding: 18px; overflow-x: auto; }
+      figure.draw svg { display: block; width: 100%; min-width: 560px; height: auto; }
+      figure.shot img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+      figure.narrow { max-width: 430px; }
+      figure ol { list-style: none; margin: 0; padding: 12px 16px; counter-reset: n; font-size: 15px; }
+      figure li { counter-increment: n; position: relative; padding: 4px 0 4px 34px; }
+      figure li::before { content: counter(n); position: absolute; left: 0; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--hot); color: #fff; font-weight: 700; font-size: 13px; line-height: 22px; text-align: center; }
+      svg text { font-family: Inter, system-ui, sans-serif; fill: var(--ink); font-size: 13px; }
+      svg .s { fill: var(--soft); font-size: 12px; }
+      svg .h { fill: #fff; font-weight: 600; font-size: 11.5px; }
+      svg .b { font-weight: 600; }
+      svg .box { fill: var(--card); stroke: var(--line); }
+      svg .card { fill: var(--card); stroke: var(--step); stroke-width: 1.5; }
+      svg .group { fill: none; stroke: var(--arrow); stroke-dasharray: 4 4; }
+      svg .a { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#tip); }
+      table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 18px 0; }
+      th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { font-size: 13px; color: var(--soft); font-weight: 600; }
+      .wide { overflow-x: auto; }
+      .wide table { min-width: 560px; }
+      .c { display: inline-block; width: 11px; height: 11px; margin-right: 7px; }
+      pre { margin: 14px 0; padding: 14px 16px; border: 1px solid var(--line); background: var(--panel); font: 14px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+      .go { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+      .go a, button { display: inline-block; padding: 8px 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-decoration: none; font: 500 14px Inter, system-ui, sans-serif; cursor: pointer; }
+      .go a:first-child, button { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+      footer { margin: 72px 0 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+      @media (max-width: 860px) { .page { display: block; } .toc { position: static; max-height: none; padding: 20px 0 0; columns: 2; } header { position: static; } }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--arrow)" /></marker></defs>
+    </svg>
+    <header>
+      <img src="icon.png" width="24" height="24" alt="" /> <b>CueSpec docs</b>
+      <nav><a href="./#tutorial">Short tutorial</a><a href="./#full-tutorial">Full tutorial</a><a href="./">The example</a><a target="_blank" rel="opener" href="https://github.com/Piyush-Goyal45/cuespec">GitHub</a></nav>
+    </header>
+    <div class="page">
+      <nav class="toc" aria-label="On this page">
+        <a href="#what">What it is</a><a href="#words">The words</a><a href="#ways">Sections and groups</a><a href="#screen">The screen</a><a href="#flow">Read a flow</a><a href="#who">Who sees what</a><a href="#all">The whole map</a><a href="#change">Change the map</a><a href="#yellow">Yellow cards</a><a href="#notes">Notes</a><a href="#compare">Compare</a><a href="#files">Download and upload</a><a href="#own">Use it on your app</a><a href="#team">Alone or in a team</a><a href="#tests">CueSpec QA</a>
+      </nav>
+      <main>
+        <h1 id="what">One map of what your app must do</h1>
+        <p class="lead">Your AI agent draws it. You correct it. Then both of you work from the same picture.</p>
+        <p>Most diagrams show how an app is <i>built</i>. This one shows what people <i>do</i> in it, step by step, in plain English. Every step is the same kind of card, so there are no shapes to learn.</p>
+        <div class="wide"><table>
+          <tr><th>CueSpec has two parts</th><th></th></tr>
+          <tr><td><b>CueSpec Canvas</b></td><td>The map. See, change and compare what your app must do. This page is about it.</td></tr>
+          <tr><td><b>CueSpec QA</b></td><td>The proof. AI agents turn the same map into real tests. <a href="#tests">More below</a></td></tr>
+        </table></div>
+        <p>All pictures here show Forkful, a made-up food delivery app. You can <a href="./">play with its map</a> and <a href="https://cuespec-forkful.vercel.app">use the app itself</a>.</p>
+
+        <h2 id="words">The words</h2>
+        <p>Every app is made of the same few parts, one inside the other.</p>
+        <figure class="draw"><svg viewBox="0 0 700 330" role="img" aria-label="An app holds sections, a section holds groups, a group holds flows, a flow holds steps, and each step says who sees what">
+          <rect x="1" y="1" width="698" height="328" class="box" /><text x="16" y="24" class="b">App</text><text x="52" y="24" class="s">Forkful</text>
+          <rect x="22" y="38" width="656" height="272" class="box" /><text x="38" y="60" class="b">Section</text><text x="94" y="60" class="s">one feature: Ordering</text>
+          <rect x="46" y="74" width="608" height="218" class="group" /><text x="62" y="96" class="b">Group</text><text x="107" y="96" class="s">one way to do it: with a card</text>
+          <text x="62" y="126" class="b">Flow</text><text x="97" y="126" class="s">from START to END</text>
+          <rect x="62" y="164" width="104" height="32" fill="var(--green)" /><text x="114" y="184" class="h" text-anchor="middle">START</text>
+          <path d="M168 180H204" class="a" />
+          <rect x="208" y="142" width="268" height="134" class="card" /><rect x="208" y="142" width="268" height="24" fill="var(--step)" /><text x="218" y="158" class="h">STEP</text>
+          <text x="220" y="186">The customer pays.</text>
+          <text x="220" y="210" class="b" style="font-size: 12px">Who sees what</text>
+          <text x="220" y="229" class="s">customer: "Order placed"</text><text x="220" y="246" class="s">restaurant: a new order</text><text x="220" y="263" class="s">other restaurant: nothing</text>
+          <path d="M478 180H514" class="a" />
+          <rect x="518" y="164" width="104" height="32" fill="var(--red)" /><text x="570" y="184" class="h" text-anchor="middle">END</text>
+        </svg></figure>
+        <div class="wide"><table>
+          <tr><th>Word</th><th>Means</th><th>In a food app</th><th>In a taxi app</th></tr>
+          <tr><td><b>Role</b></td><td>a kind of user</td><td>customer, restaurant</td><td>rider, driver</td></tr>
+          <tr><td><b>Section</b></td><td>one feature</td><td>Ordering</td><td>Rides</td></tr>
+          <tr><td><b>Group</b></td><td>one way to do it, or one part of it</td><td>pay by card</td><td>book for later</td></tr>
+          <tr><td><b>Flow</b></td><td>a path from START to END</td><td>Checkout</td><td>Book a ride</td></tr>
+          <tr><td><b>Step</b></td><td>one thing one person does</td><td>The customer pays.</td><td>The driver accepts.</td></tr>
+        </table></div>
+
+        <h2 id="ways">Sections and groups</h2>
+        <p>Take <b>onboarding</b>, which means joining an app. It is one feature, so it is one section. People can join in different ways, and each way is a group.</p>
+        <figure class="draw"><svg viewBox="0 0 700 300" role="img" aria-label="The section Onboarding holds three groups: sign up directly, by invitation and from the phone, each with its own flow">
+          <rect x="1" y="1" width="698" height="298" class="box" /><text x="16" y="25" class="b">Section: Onboarding</text>
+          <g><rect x="16" y="40" width="214" height="244" class="group" /><text x="30" y="62" class="b">Group: directly</text>
+            <rect x="34" y="76" width="178" height="26" fill="var(--flow)" /><text x="44" y="93" class="h">START  Sign up  v1</text><path d="M123 104V120" class="a" />
+            <rect x="34" y="124" width="178" height="44" class="card" /><text x="44" y="150">Fills in the form.</text><path d="M123 170V186" class="a" />
+            <rect x="34" y="190" width="178" height="26" fill="var(--flow)" /><text x="44" y="207" class="h">END  Joined  v1</text></g>
+          <g><rect x="243" y="40" width="214" height="244" class="group" /><text x="257" y="62" class="b">Group: by invitation</text>
+            <rect x="261" y="76" width="178" height="26" fill="var(--flow)" /><text x="271" y="93" class="h">START  Join  v1</text><path d="M350 104V120" class="a" />
+            <rect x="261" y="124" width="178" height="44" class="card" /><text x="271" y="150">Opens the email link.</text>
+            <path d="M305 170V186" class="a" /><path d="M395 170V186" class="a" />
+            <rect x="261" y="190" width="84" height="40" fill="var(--flow)" /><text x="268" y="207" class="h">END  v1.1</text><text x="268" y="222" class="h" style="font-weight: 400">Joined</text>
+            <rect x="355" y="190" width="84" height="40" fill="var(--red)" /><text x="362" y="207" class="h">END  v1.2</text><text x="362" y="222" class="h" style="font-weight: 400">Expired</text>
+            <text x="261" y="254" class="s">An invitation can expire,</text><text x="261" y="270" class="s">so there are two ends.</text></g>
+          <g><rect x="470" y="40" width="214" height="244" class="group" /><text x="484" y="62" class="b">Group: from the phone</text>
+            <rect x="488" y="76" width="178" height="26" fill="var(--flow)" /><text x="498" y="93" class="h">START  Sign up  v1</text><path d="M577 104V120" class="a" />
+            <rect x="488" y="124" width="178" height="44" class="card" /><text x="498" y="150">Types the code.</text><path d="M577 170V186" class="a" />
+            <rect x="488" y="190" width="178" height="26" fill="var(--flow)" /><text x="498" y="207" class="h">END  Joined  v1</text></g>
+        </svg></figure>
+        <p>A flow can end in more than one way. Each end gets a number, its <b>version</b>: v1.1 worked, v1.2 did not. A flow that starts from another situation is v2.</p>
+
+        <h2 id="screen">The screen</h2>
+        <figure class="shot"><img src="docs/screen.png" width="1360" height="800" loading="lazy" alt="The canvas with four parts marked" /><ol><li><b>Sections.</b> Click one to see only that feature.</li><li><b>The map.</b> Drag to move, scroll to zoom, double-click a card to fly to it.</li><li><b>The details</b> of the card you clicked. You edit them here.</li><li><b>Compare</b> shows what is different between two versions.</li></ol></figure>
+
+        <h2 id="flow">Read a flow</h2>
+        <p>Follow the arrows from top to bottom.</p>
+        <figure class="shot narrow"><img src="docs/flow.png" width="322" height="355" loading="lazy" alt="A flow with its start, a step and two ends marked" /><ol><li>The flow starts here.</li><li>A step: one person does one thing.</li><li>It worked: END v1.1.</li><li>It did not: END v1.2.</li></ol></figure>
+
+        <h2 id="who">Who sees what</h2>
+        <p>This is the most important part of a card. After each step it says what <b>every</b> person should see.</p>
+        <figure class="shot"><img src="docs/who.png" width="858" height="500" loading="lazy" alt="A card and its list of who sees what" /><ol><li>Click a card.</li><li>Read what each person should see. The other restaurant sees no new order. That matters too: if it did, something would be wrong.</li></ol></figure>
+
+        <h2 id="all">The whole map</h2>
+        <figure class="shot"><img src="docs/all.png" width="1360" height="800" loading="lazy" alt="All sections on one map" /><ol><li><b>All sections</b> shows every feature together. The lines show which one leads to the next.</li><li>An app with a website and a phone app has a map for each.</li></ol></figure>
+        <p>Flows connect through what they leave behind. &quot;Place an order&quot; leaves a placed order, and &quot;Cook the food&quot; needs one, so the canvas draws a line between them.</p>
+        <figure class="draw"><svg viewBox="0 0 700 90" role="img" aria-label="Sign up leads to place an order, then cook the food, then bring it">
+          <g text-anchor="middle"><rect x="8" y="16" width="132" height="42" class="card" /><text x="74" y="42">Sign up</text><path d="M142 37H190" class="a" /><text x="166" y="78" class="s">a member</text>
+            <rect x="194" y="16" width="132" height="42" class="card" /><text x="260" y="42">Place an order</text><path d="M328 37H376" class="a" /><text x="352" y="78" class="s">a placed order</text>
+            <rect x="380" y="16" width="132" height="42" class="card" /><text x="446" y="42">Cook the food</text><path d="M514 37H562" class="a" /><text x="538" y="78" class="s">a full bag</text>
+            <rect x="566" y="16" width="126" height="42" class="card" /><text x="629" y="42">Bring it</text></g>
+        </svg></figure>
+
+        <h2 id="change">Change the map</h2>
+        <figure class="shot narrow"><img src="docs/add.png" width="340" height="591" loading="lazy" alt="The Add menu" /><ol><li><b>Add</b> a step, a flow or a whole section. It goes where the menu says.</li><li><b>Undo</b> and <b>redo</b>, or Ctrl+Z and Ctrl+Y.</li></ol></figure>
+        <ul>
+          <li><b>Connect</b> two cards: pull a line from the dot on one card to the other.</li>
+          <li><b>Move</b> a card: drag it. It stays where you drop it.</li>
+          <li><b>Delete:</b> click a card or a line and press Delete.</li>
+          <li><b>Tidy up:</b> press Auto-layout.</li>
+        </ul>
+
+        <h2 id="yellow">Yellow cards</h2>
+        <p>When your AI is not sure, it makes the card yellow and says why.</p>
+        <figure class="shot"><img src="docs/review.png" width="858" height="382" loading="lazy" alt="A yellow card and its question" /><ol><li>The yellow card on the map.</li><li>Read the question, correct the card if needed, and press <b>Mark reviewed</b>.</li></ol></figure>
+        <p>What you decide here is what counts, also for every later chat with an AI.</p>
+
+        <h2 id="notes">Notes</h2>
+        <p>Rules and open questions that are not a step, such as &quot;every price must be exact&quot;.</p>
+        <figure class="shot narrow"><img src="docs/notes.png" width="372" height="237" loading="lazy" alt="The notes box" /><ol><li>The <b>Notes</b> button opens them. Add your own at the bottom.</li></ol></figure>
+
+        <h2 id="compare">Compare</h2>
+        <p>Choose two versions, and the map shows what is different.</p>
+        <figure class="shot"><img src="docs/versions.png" width="671" height="205" loading="lazy" alt="Choosing a version to compare" /><ol><li><b>Before</b> is the old version, <b>After</b> is the new one. In your own project you choose from your branches and commits.</li></ol></figure>
+        <figure class="shot"><img src="docs/compare.png" width="1360" height="800" loading="lazy" alt="Two versions compared on the map" /><ol><li>The two versions.</li><li>The changes, feature by feature. Click one to fly to it.</li><li>The map. What is the same is grey.</li><li>The exact words before and after.</li></ol></figure>
+        <table>
+          <tr><td><span class="c" style="background: #16a34a"></span><b>Green</b></td><td>new</td></tr>
+          <tr><td><span class="c" style="background: #2563eb"></span><b>Blue</b></td><td>changed</td></tr>
+          <tr><td><span class="c" style="background: #dc2626"></span><b>Red</b></td><td>removed</td></tr>
+          <tr><td><span class="c" style="background: #cbd5e1"></span><b>Grey</b></td><td>the same</td></tr>
+        </table>
+
+        <h2 id="files">Download and upload</h2>
+        <figure class="shot narrow"><img src="docs/more.png" width="298" height="173" loading="lazy" alt="The menu with download and upload" /><ol><li>The <b>⋯</b> menu at the top right.</li></ol></figure>
+        <ul>
+          <li><b>Download</b> puts all flows into one file. Send it to anybody.</li>
+          <li><b>Upload on this website</b> opens such a file to look at it. It stays in your browser.</li>
+          <li><b>Upload in your own project</b> adds its sections beside yours. Nothing of yours is replaced, and nothing is saved until you press Save.</li>
+        </ul>
+        <p>Data sheets (the tables some tests use) are not in the file.</p>
+
+        <h2 id="own">Use it on your app</h2>
+        <p>This website only shows how it works. The real tool runs on your computer, because that is where your AI agent can read your code and documents. CueSpec is not in the cloud yet, so your agent can&apos;t connect to this website directly.</p>
+        <p>Open your project in your AI coding agent and paste this:</p>
+        <pre id="install">Set up CueSpec in this project. Clone https://github.com/Piyush-Goyal45/cuespec next to it (as ../cuespec), then read ../cuespec/skills/start/SKILL.md and follow it.</pre>
+        <button id="copy" type="button">Copy</button>
+        <p>Your agent shows you its plan first. Then it reads your project, sets up CueSpec Canvas, draws the first flow, and asks you what it can&apos;t know. After that you can try CueSpec QA too. It never commits or uploads anything by itself.</p>
+        <div class="wide"><table>
+          <tr><th>Your app</th><th>What the map does for you</th></tr>
+          <tr><td><b>Only an idea</b></td><td>You and your AI agree on what to build, before any code.</td></tr>
+          <tr><td><b>Half finished</b></td><td>You see what is there, what is missing, and what nobody asked for.</td></tr>
+          <tr><td><b>Running</b></td><td>You compare after each change and see what else was touched.</td></tr>
+        </table></div>
+
+        <h2 id="team">Alone or in a team</h2>
+        <p>The flows are plain files inside your project. You share them like your code, through Git.</p>
+        <ul>
+          <li><b>Alone:</b> compare your branch with your last commit before you accept what an AI did.</li>
+          <li><b>In a team:</b> everyone pulls the same map. Choose a colleague&apos;s branch in Compare to see what it changes for users.</li>
+        </ul>
+        <p>There is no account and no server of ours. It is not a live board: two people don&apos;t see each other&apos;s mouse.</p>
+
+        <h2 id="tests">CueSpec QA: from map to tests</h2>
+        <p>The map says what <i>should</i> happen. A test tries it: it opens your app, clicks like a user, and checks what each person sees. Your agent can write these tests from the cards you approved, for websites (Playwright) and phone apps (Flutter).</p>
+        <p>Start with it whenever you want. The map works without it. <a target="_blank" rel="opener" href="https://github.com/Piyush-Goyal45/cuespec#cuespec-qa-the-proof">More on GitHub</a></p>
+
+        <div class="go"><a href="./#tutorial">Take the short tutorial</a><a href="./#full-tutorial">Take the full one</a><a target="_blank" rel="opener" href="https://github.com/Piyush-Goyal45/cuespec">GitHub</a></div>
+        <footer>CueSpec is free and open source. Forkful is a made-up app.</footer>
+      </main>
+    </div>
+    <script>
+      document.getElementById('copy').addEventListener('click', function () {
+        var button = this;
+        var text = document.getElementById('install');
+        function done() {
+          button.textContent = 'Copied';
+          setTimeout(function () { button.textContent = 'Copy'; }, 2500);
+        }
+        if (navigator.clipboard) navigator.clipboard.writeText(text.textContent).then(done, function () { window.getSelection().selectAllChildren(text); });
+        else window.getSelection().selectAllChildren(text);
+      });
+      var links = [].slice.call(document.querySelectorAll('.toc a'));
+      function mark() {
+        var now = links[0];
+        links.forEach(function (a) { if (document.querySelector(a.getAttribute('href')).getBoundingClientRect().top < 140) now = a; });
+        links.forEach(function (a) { a.classList.toggle('here', a === now); });
+      }
+      addEventListener('scroll', mark, { passive: true });
+      mark();
+    </script>
+  </body>
+</html>

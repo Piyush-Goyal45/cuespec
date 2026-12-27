@@ -1,6 +1,7 @@
 import type { OnConnect, OnConnectStart, OnEdgesChange, OnNodesChange } from '@xyflow/react';
 import type { Graph, GraphNode, Link, Manifest, NodeType } from '@cuespec/schema';
 import type { CanvasNode, PmEdge, XY } from '../flow/types';
+import type { Flows } from '../lib/flowsFile';
 
 /** One section's flow in memory. `graph === saved` means: nothing unsaved. */
 export interface Doc {
@@ -118,6 +119,8 @@ export interface GraphStore {
   renameSection: (id: string, title: string) => void;
   deleteSection: (id: string) => Promise<void>;
   renameGroup: (section: string, group: string, name: string | null) => Promise<void>;
+  /** Uploaded flows come in beside what is there, not saved yet. */
+  addFlows: (flows: Flows, from: string) => Promise<void>;
   relayout: () => Promise<void>;
   undo: () => Promise<void>;
   redo: () => Promise<void>;

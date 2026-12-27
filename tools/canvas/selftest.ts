@@ -8,9 +8,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { graphSchema, manifestSchema, outlinePrompt, validateWorkflowVersioning } from '@cuespec/schema';
 import type { Graph } from '@cuespec/schema';
 import * as hosted from '../../packages/web/src/lib/hosted';
+import { readFlows, writeFlows } from '../../packages/web/src/lib/flowsFile';
 import { buildServer } from '../../packages/server/src/server';
 import { useGraphStore, hasUnsaved } from '../../packages/web/src/store/graphStore';
 import { absolute, sizeOf } from '../../packages/web/src/store/view';
@@ -341,72 +341,52 @@ const cases: Record<string, () => void | Promise<void>> = {
     assert.deepEqual([r.sections.map((s) => s.status), r.counts], [['same'], { new: 0, changed: 0, removed: 0 }]);
     assert.deepEqual(wordDiff('Pay with cash now', 'Pay by card now'), { before: [['Pay ', false], ['with', true], [' ', false], ['cash', true], [' now', false]], after: [['Pay ', false], ['by', true], [' ', false], ['card', true], [' now', false]] });
   },
-  'hosted: my own flows, each set apart, and a second tab can not overwrite newer work': async () => {
-    const one = await hosted.createMine(hosted.starter('One'));
-    const two = await hosted.createMine(hosted.starter('Two'));
-    hosted.openSet(one);
-    const id = (await hosted.manifest()).manifest.sections[0]!.id;
-    const here = await hosted.graph(null, id);
-    const edited = structuredClone(here.graph);
-    (edited.nodes.find((n) => n.type === 'action') as { action: string }).action = 'Open the shop';
-    const now = await hosted.saveGraph(null, id, edited, here.revision);
-    // the other tab still has the old one
-    await assert.rejects(hosted.saveGraph(null, id, here.graph, here.revision), /changed in another tab/);
-    assert.equal((await hosted.graph(null, id)).revision, now);
-    hosted.openSet(two);
-    assert.doesNotMatch(JSON.stringify(await hosted.graph(null, id)), /Open the shop/);
-    assert.deepEqual((await hosted.listMine()).map((m) => m.name).sort(), ['One', 'Two']);
-    await assert.rejects(hosted.saveGraph(null, id, { ...here.graph, nodes: [{ id: 'BAD ID', type: 'action' }] } as never, null), /Not saved/);
-  },
-  'hosted: a download opens again with everything in it, versions too, and a deleted section comes back with Undo only': async () => {
-    hosted.openSet(await hosted.createMine({ manifest: { project: 'Shop & Co', version: 1, sections: [{ id: 'checkout', title: 'Checkout', graph: 'sections/checkout/graph.json' }] }, graphs: { '/checkout': FLOW }, links: [], places: { '/checkout': { x: 5, y: 6 } } }));
-    const version = await hosted.keepVersion('Before');
-    assert.equal(await hosted.needsDownload((await hosted.listMine()).find((m) => m.name === 'Shop & Co')!.id), true);
-    const file = await hosted.toFile();
-    assert.equal(file.name, 'shop-co.cuespec.json');
-    assert.equal(await hosted.needsDownload((await hosted.listMine()).find((m) => m.name === 'Shop & Co')!.id), false);
-    const back = hosted.parseFlows(file.text);
-    assert.deepEqual([back.graphs['/checkout'], back.places, back.versions?.map((v) => [v.id, v.name])], [FLOW, { '/checkout': { x: 5, y: 6 } }, [[version, 'Before']]]);
+  'website: an uploaded file is kept, compared with how it came, and a second tab can not overwrite newer work': async () => {
+    const file = { manifest: { project: 'Shop & Co', version: 1, sections: [{ id: 'checkout', title: 'Checkout', graph: 'sections/checkout/graph.json' }] }, graphs: { '/checkout': FLOW }, links: [], places: { '/checkout': { x: 5, y: 6 } } };
+    await hosted.putUpload(readFlows(writeFlows(file).text));
+    hosted.openSet('upload');
+    const here = await hosted.graph(null, 'checkout');
+    assert.deepEqual([here.graph, (await hosted.layout()).positions], [FLOW, file.places]);
+    const now = await hosted.saveGraph(null, 'checkout', { ...here.graph, title: 'Newer' }, here.revision);
+    await assert.rejects(hosted.saveGraph(null, 'checkout', here.graph, here.revision), /changed in another tab/); // the other tab still has the old one
+    assert.equal((await hosted.graph(null, 'checkout')).revision, now);
+    assert.deepEqual([(await hosted.flows('original')).graphs['/checkout']!.title, (await hosted.flows(null)).graphs['/checkout']!.title], ['Checkout', 'Newer']);
     const { manifest, revision } = await hosted.manifest();
-    await hosted.saveManifest({ ...manifest, sections: [] }, [], revision);
-    assert.deepEqual([(await hosted.flows(null)).sections.length, (await hosted.flows(version)).sections.length], [0, 1]);
-    assert.doesNotMatch(JSON.stringify(JSON.parse((await hosted.toFile()).text).graphs), /checkout/);
-    await hosted.saveManifest(manifest, [], null); // Undo: the section is listed again, and its cards are still there
-    assert.deepEqual((await hosted.graph(null, 'checkout')).graph, FLOW);
+    await hosted.saveManifest({ ...manifest, sections: [] }, [], revision); // delete the section, then Undo: its cards are still there
+    await hosted.saveManifest(manifest, [], null);
+    assert.equal((await hosted.graph(null, 'checkout')).graph.title, 'Newer');
+    await assert.rejects(hosted.saveGraph(null, 'checkout', { ...here.graph, nodes: [{ id: 'BAD ID', type: 'action' }] } as never, null), /Not saved/);
+    await hosted.removeSet('upload');
+    assert.equal(await hosted.hasUpload(), false);
   },
-  "an AI's answer becomes a map: the prompt's own example, words around it, several endings and two apps": () => {
-    const example = hosted.parseFlows(`Sure! Here it is:\n${/```json[\s\S]*?```/.exec(outlinePrompt())![0]}\nShall I add more?`);
-    const answer = {
-      app: 'Tool Share',
-      sections: [
-        {
-          title: 'Joining',
-          map: 'Website',
-          flows: [
-            { title: 'Sign up', group: 'By invitation', needs: 'An invitation', leaves: 'a member', steps: [{ does: 'Opens the link.', sees: { 'New Member': 'A form.' } }, { does: 'Fills the form.', question: 'Is a phone number needed?' }], otherEndings: [{ insteadOfStep: 1, steps: [{ does: 'Opens an old link.', refused: true }] }, { insteadOfStep: 9, steps: [{ does: 'Closes the page.' }] }] },
-            { title: 'Sign up', group: 'Directly', leaves: 'a member', steps: [{ does: 'Signs up.' }] },
-          ],
-        },
-        { title: 'Joining', map: 'Phone app', flows: [{ title: '登録', steps: [{ does: 'Signs up on the phone.' }] }] },
-      ],
-    };
-    const mine = hosted.parseFlows(JSON.stringify(answer));
-    for (const set of [example, mine]) {
-      manifestSchema.parse(set.manifest);
-      for (const g of Object.values(set.graphs)) {
-        graphSchema.parse(g);
-        assert.deepEqual(validateWorkflowVersioning(g), []);
-      }
-    }
-    assert.deepEqual(Object.keys(mine.graphs), ['website/joining', 'phone-app/joining-2']);
-    const web = mine.graphs['website/joining']!;
-    assert.deepEqual(web.nodes.filter((n) => n.type === 'workflow-end').map((n) => (n as { version: string }).version), ['1.1', '1.2', '1.3', '2']);
-    const steps = web.nodes.filter((n) => n.type === 'action') as { id: string; review?: string; negative?: boolean; expectedByRole: object; variantOf?: string }[];
-    assert.deepEqual(steps.map((n) => [n.review, n.negative, n.variantOf]), [[undefined, undefined, undefined], ['Is a phone number needed?', undefined, undefined], [undefined, true, 'sign-up-step'], [undefined, undefined, 'sign-up-step-2'], [undefined, undefined, undefined]]);
-    assert.deepEqual(steps[0]!.expectedByRole, { 'new-member': 'A form.' });
-    assert.equal(web.edges.filter((e) => e.source === 'sign-up-start').length, 2); // the old link leaves from the start
-    for (const [text, says] of [['Sorry, I can not do that.', /no flows/], ['{"app": "X", "sections": [', /cut off/], ['{"app":"X","sections":[{"title":"A","flows":[{"title":"F"}]}]}', /sections number 1, flows number 1, "steps" is missing/], ['{"hello":1}', /not a CueSpec file/], ['{"cuespec":"flows","format":2}', /newer CueSpec/]] as const) assert.throws(() => hosted.parseFlows(text), says);
-  },
+  'upload into a project: beside what is there, never on top, not saved before Save, and Undo takes it out': () =>
+    canvas({ 'manifest.json': manifest(web), 'web.json': FLOW }, async ({ file }) => {
+      await S().init();
+      const before = file('manifest.json');
+      const other = { ...FLOW, id: 'returns', title: 'Returns' };
+      const flows = readFlows(
+        writeFlows({
+          manifest: { project: 'Theirs', version: 1, sections: [{ id: 'checkout', title: 'Checkout', graph: 'a.json' }, { id: 'returns', title: 'Returns', graph: 'b.json', summary: 'Sending it back' }] },
+          graphs: { '/checkout': { ...FLOW, title: 'Checkout' }, '/returns': other },
+          links: [{ id: 'l1', source: 'checkout/pay', target: 'returns/start' }],
+          places: { '/returns': { x: 1, y: 2 } },
+        }).text,
+      );
+      await S().addFlows(flows, 'a file');
+      const list = () => S().content!.manifest.sections.map((x) => `${x.canvas}/${x.id}/${x.title}`);
+      assert.deepEqual(list(), ['web/checkout/Checkout', 'web/checkout-2/Checkout (2)', 'web/returns/Returns']);
+      assert.deepEqual(S().content!.links.map((l) => [l.canvas, l.source, l.target]), [['web', 'checkout-2/pay', 'returns/start']]);
+      assert.deepEqual([file('manifest.json'), hasUnsaved(S())], [before, true]);
+      await S().undo();
+      assert.deepEqual([list(), hasUnsaved(S())], [['web/checkout/Checkout'], false]);
+      await S().redo();
+      await S().save();
+      assert.deepEqual([S().error, hasUnsaved(S())], [null, false]);
+      const saved = JSON.parse(file('manifest.json')).sections;
+      assert.deepEqual(saved.map((x: { id: string; summary?: string }) => [x.id, x.summary]), [['checkout', undefined], ['checkout-2', undefined], ['returns', 'Sending it back']]);
+      assert.deepEqual([JSON.parse(file(saved[1].graph)).id, JSON.parse(file(saved[2].graph)).nodes.length, JSON.parse(file('web.json'))], ['checkout-2', FLOW.nodes.length, FLOW]);
+      for (const [text, says] of [['nonsense', /damaged/], ['{"hello":1}', /not a CueSpec file/], ['{"cuespec":"flows","format":2}', /newer CueSpec/], ['{"cuespec":"flows","format":1,"manifest":{"project":"X","version":1,"sections":[{"id":"a","title":"A","graph":"a.json"}]}}', /section "A": its cards are missing/]] as const) assert.throws(() => readFlows(text), says);
+    }),
   'compare: no Git, a version without flows, a broken old file and an evil branch name each get a plain answer': async () => {
     await canvas({ 'manifest.json': manifest(web), 'web.json': FLOW }, async ({ get, git, write }) => {
       const outside = (await get('/api/versions')).json();

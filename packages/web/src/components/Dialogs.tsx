@@ -1,32 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BookOpen, Bot, Check, Compass, Copy, Download, GraduationCap, Pencil, X } from 'lucide-react';
-import { outlinePrompt } from '@cuespec/schema';
-import { STORY } from '../lib/api';
-import { parseFlows, starter } from '../lib/hosted';
-import { useGraphStore } from '../store/graphStore';
-import { isMine, useSpaces } from '../store/spaces';
+import { ArrowRight, BookOpen, Check, Compass, Copy, ExternalLink, GraduationCap, X } from 'lucide-react';
+import { DOCS, GITHUB, IN_BROWSER } from '../lib/api';
+import { useSpaces } from '../store/spaces';
 import { cn } from '../utilities/cn';
+import { STEPS_IN } from './tourSteps';
 
 const close = () => useSpaces.getState().ask(null);
-const main = 'flex items-center gap-1.5 bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40';
-const other = 'flex items-center gap-1.5 border border-border bg-surface px-3 py-1.5 text-xs hover:bg-muted';
-const field = 'w-full border border-field-border px-2 py-1.5 text-sm outline-none focus:border-field-border-strong';
+const main = 'inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:opacity-90';
+const other = 'inline-flex items-center gap-1.5 border border-border bg-surface px-3 py-1.5 text-xs hover:bg-muted';
 
-function Box({ title, wide, children }: { title: string; wide?: boolean; children: ReactNode }) {
+/** What a person gives their AI coding agent. The same words as in the README. */
+const INSTALL = `Set up CueSpec in this project. Clone https://github.com/Piyush-Goyal45/cuespec next to it (as ../cuespec), then read ../cuespec/skills/start/SKILL.md and follow it.`;
+
+function Box({ title, children }: { title: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    (ref.current?.querySelector<HTMLElement>('[data-first]') ?? ref.current)?.focus();
+    ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         close();
       }
       if (e.key !== 'Tab' || !ref.current) return;
-      const stops = [...ref.current.querySelectorAll<HTMLElement>('button:not(:disabled), input, textarea, a[href]')];
+      const stops = [...ref.current.querySelectorAll<HTMLElement>('button, a[href]')];
       const [first, last] = [stops[0], stops.at(-1)];
-      if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      const now = document.activeElement;
+      if (e.shiftKey ? now === first || now === ref.current : now === last) {
         e.preventDefault();
         (e.shiftKey ? last : first)?.focus();
       }
@@ -38,57 +39,107 @@ function Box({ title, wide, children }: { title: string; wide?: boolean; childre
     };
   }, []);
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={cn('flex max-h-full w-full flex-col border border-border bg-surface shadow-lg outline-none', wide ? 'max-w-2xl' : 'max-w-md')}>
-        <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-          <h2 className="text-sm font-semibold">{title}</h2>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="flex max-h-full w-full max-w-md flex-col border border-border bg-surface shadow-lg outline-none">
+        <div className="flex items-center justify-between px-5 pt-4">
+          <h2 className="text-base font-semibold">{title}</h2>
           <button onClick={close} aria-label="Close" className="p-0.5 text-muted-foreground hover:text-foreground">
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
-        <div className="min-h-0 space-y-3 overflow-y-auto p-4 text-sm">{children}</div>
+        <div className="min-h-0 space-y-4 overflow-y-auto px-5 pb-5 pt-2 text-sm">{children}</div>
       </div>
     </div>
   );
 }
 
-const Choice = ({ icon, title, about, onClick, best }: { icon: ReactNode; title: string; about: string; onClick: () => void; best?: boolean }) => (
-  <button onClick={onClick} className={cn('flex w-full items-start gap-3 border p-3 text-left hover:bg-muted', best ? 'border-field-border bg-muted' : 'border-border')}>
-    <span className="mt-0.5 shrink-0">{icon}</span>
-    <span>
-      <span className="block text-sm font-semibold">{title}</span>
-      <span className="block text-xs text-muted-foreground">{about}</span>
-    </span>
-  </button>
-);
-
-/** After the tutorial, and also after skipping it. */
-function Welcome() {
-  const { ask, open } = useSpaces.getState();
+function GetIt() {
+  const [copied, setCopied] = useState(false);
+  const text = useRef<HTMLParagraphElement>(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(INSTALL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // no access to the clipboard: select it, so that Ctrl+C works
+      if (text.current) window.getSelection()?.selectAllChildren(text.current);
+    }
+  };
   return (
-    <Box title="Now it's your turn">
-      <p>
-        What you saw is an <b>example</b>: Forkful, a made-up food delivery app. It is only there to show you how things work. Your own app gets its own map, and the two never mix.
-      </p>
-      <Choice best icon={<Bot size={18} />} title="Map my app with my AI" about="Copy one message into any AI chat. It draws the map, you check it. The quickest way." onClick={() => ask('ai')} />
-      <Choice icon={<Pencil size={18} />} title="Draw my own from scratch" about="Start with one small flow and add cards yourself." onClick={() => ask('new')} />
-      <Choice icon={<Compass size={18} />} title="Look around the example" about="Click and change anything. You can put it back at any time." onClick={() => void open('example')} />
-      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-        <GraduationCap size={14} className="mt-0.5 shrink-0" /> The tutorial and the example are always in the menu at the top left.
-      </p>
+    <Box title="Use CueSpec on your own app">
+      <p className="text-muted-foreground">It runs on your computer, next to your code. Free and open source.</p>
+      <div className="space-y-2">
+        <div className="text-xs font-semibold">Paste this into your AI coding agent</div>
+        <p ref={text} className="border border-border bg-muted p-3 font-mono text-xs leading-relaxed">
+          {INSTALL}
+        </p>
+        <button onClick={() => void copy()} className={main}>
+          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <ul className="space-y-1.5 text-xs text-muted-foreground">
+        <li>
+          <b className="text-foreground">CueSpec Canvas:</b> your agent sets it up, draws your flows, and asks you what it can&apos;t know.
+        </li>
+        <li>
+          <b className="text-foreground">CueSpec QA:</b> try it too. It turns the same map into tests, whenever you like.
+        </li>
+      </ul>
+      <p className="text-xs text-muted-foreground">CueSpec isn&apos;t in the cloud yet, so your agent can&apos;t connect to this website directly.</p>
+      <div className="border-t border-border pt-3">
+        <a href={GITHUB} {...IN_BROWSER} className="inline-flex items-center gap-1.5 text-xs underline">
+          <ExternalLink size={13} /> Prefer to do it by hand? See GitHub
+        </a>
+      </div>
     </Box>
   );
 }
 
-/** A phone: the map needs room, the story doesn't. */
+const Row = ({ icon, label, about, go, href }: { icon: ReactNode; label: string; about: string; go?: () => void; href?: string }) => {
+  const inside = (
+    <>
+      <span className="shrink-0">{icon}</span>
+      <span className="font-medium">{label}</span>
+      <span className="ml-auto text-xs text-muted-foreground">{about}</span>
+    </>
+  );
+  const row = 'flex w-full items-center gap-2.5 border-t border-border py-2.5 text-left text-sm hover:bg-muted';
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer" className={row}>
+      {inside}
+    </a>
+  ) : (
+    <button onClick={go} className={row}>
+      {inside}
+    </button>
+  );
+};
+
+/** After a tutorial, also after skipping it. */
+function Done({ onTour, sawAll }: { onTour: (which: 'short' | 'full') => void; sawAll: boolean }) {
+  return (
+    <Box title="That was an example">
+      <p>Want this map for your own app?</p>
+      <button onClick={() => useSpaces.getState().ask('get')} className={cn(main, 'px-4 py-2 text-sm')}>
+        Get CueSpec <ArrowRight size={15} />
+      </button>
+      <div>
+        <Row icon={<Compass size={15} />} label="Try the example" about="play with it yourself" go={close} />
+        {!sawAll && <Row icon={<GraduationCap size={15} />} label="Full interactive tutorial" about={`${STEPS_IN.full} steps`} go={() => (close(), onTour('full'))} />}
+        <Row icon={<BookOpen size={15} />} label="Docs" about="every feature explained" href={DOCS} />
+      </div>
+    </Box>
+  );
+}
+
 function SmallScreen() {
   return (
     <Box title="This map needs a bigger screen">
-      <p>CueSpec Canvas is made for a computer. Open this page there to walk through the tutorial and draw your own map.</p>
-      <p>On your phone you can already read the whole idea, with pictures.</p>
-      <div className="flex gap-2">
-        <a href={STORY} className={main}>
-          <BookOpen size={14} /> Read the story
+      <p>Open this page on a computer to try it. On your phone you can read how it works.</p>
+      <div className="flex flex-wrap gap-2">
+        <a href={DOCS} className={main}>
+          <BookOpen size={14} /> Read the docs
         </a>
         <button onClick={close} className={other}>
           Look anyway
@@ -98,144 +149,14 @@ function SmallScreen() {
   );
 }
 
-function NewFlows() {
-  const [name, setName] = useState('');
-  const go = () => name.trim() && void useSpaces.getState().create(starter(name.trim()));
+function Replace() {
+  const waiting = useSpaces((s) => s.waiting);
   return (
-    <Box title="Start your own flows">
-      <label className="block">
-        <span className="text-xs text-muted-foreground">What is your app called?</span>
-        <input data-first className={cn(field, 'mt-1')} value={name} maxLength={80} placeholder="My app" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} />
-      </label>
-      <p className="text-xs text-muted-foreground">You get one small flow to begin with. Everything you do is kept in this browser, all by itself.</p>
-      <div className="flex gap-2">
-        <button onClick={go} disabled={!name.trim()} className={main}>
-          Start
-        </button>
-        <button onClick={() => useSpaces.getState().ask('ai')} className={other}>
-          <Bot size={14} /> Let my AI draw it instead
-        </button>
-      </div>
-    </Box>
-  );
-}
-
-function useCopy(): [boolean, (text: string) => void] {
-  const [done, setDone] = useState(false);
-  const copy = (text: string) => {
-    const old = () => {
-      // a browser without clipboard access
-      const area = Object.assign(document.createElement('textarea'), { value: text });
-      document.body.append(area);
-      area.select();
-      document.execCommand('copy');
-      area.remove();
-    };
-    void (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('none'))).catch(old).then(() => {
-      setDone(true);
-      setTimeout(() => setDone(false), 2500);
-    });
-  };
-  return [done, copy];
-}
-
-const Step = ({ n, title, children }: { n: number; title: string; children: ReactNode }) => (
-  <div className="flex gap-3">
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center bg-muted text-xs font-semibold">{n}</span>
-    <div className="min-w-0 flex-1 space-y-1.5">
-      <div className="text-sm font-semibold">{title}</div>
-      {children}
-    </div>
-  </div>
-);
-
-function StartWithAI() {
-  const [about, setAbout] = useState('');
-  const [answer, setAnswer] = useState('');
-  const [problem, setProblem] = useState('');
-  const [copied, copy] = useCopy();
-  const [copiedProblem, copyProblem] = useCopy();
-  const make = async () => {
-    setProblem('');
-    try {
-      await useSpaces.getState().create(parseFlows(answer));
-      const cards = Object.values(useGraphStore.getState().content?.docs ?? {}).flatMap((d) => d.graph.nodes);
-      const questions = cards.filter((n) => n.review).length;
-      useGraphStore.setState({ notice: questions ? `Your map is ready. ${questions === 1 ? 'One card is yellow: your AI has a question there.' : `${questions} cards are yellow: your AI has questions there.`} Click one, answer it, and press "Mark reviewed".` : 'Your map is ready. Read the cards one by one and correct what is wrong: you decide what your app must do.' });
-    } catch (error: unknown) {
-      setProblem(error instanceof Error ? error.message : String(error));
-    }
-  };
-  return (
-    <Box title="Map my app with my AI" wide>
-      <Step n={1} title="What is your app? (one or two sentences)">
-        <textarea data-first aria-label="What is your app?" rows={2} className={cn(field, 'resize-y')} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Neighbours lend tools to each other. There are lenders, borrowers and an admin." />
-      </Step>
-      <Step n={2} title="Copy this message into your AI">
-        <p className="text-xs text-muted-foreground">Any AI chat works. A coding agent that can read your project works even better.</p>
-        <button onClick={() => copy(outlinePrompt(about))} className={main}>
-          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied. Now paste it into your AI' : 'Copy the message'}
-        </button>
-        <details className="text-xs text-muted-foreground">
-          <summary className="cursor-pointer">See what it says</summary>
-          <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap border border-border p-2 font-sans">{outlinePrompt(about)}</pre>
-        </details>
-      </Step>
-      <Step n={3} title="Paste its answer here">
-        <textarea aria-label="The answer of your AI" rows={5} className={cn(field, 'resize-y font-mono text-xs')} value={answer} onChange={(e) => (setAnswer(e.target.value), setProblem(''))} placeholder={'{ "app": …'} />
-        {problem && (
-          <div role="alert" className="space-y-1.5 border border-amber-500 bg-warn p-2 text-xs">
-            <div>That didn&apos;t work: {problem}.</div>
-            <button onClick={() => copyProblem(`Your JSON could not be read: ${problem}. Please send the whole JSON again, corrected, in one code block.`)} className={other}>
-              {copiedProblem ? <Check size={13} /> : <Copy size={13} />} {copiedProblem ? 'Copied' : 'Copy this for your AI, so it can fix it'}
-            </button>
-          </div>
-        )}
-        <button onClick={() => void make()} disabled={!answer.trim()} className={main}>
-          Make my map
-        </button>
-      </Step>
-      <p className="text-xs text-muted-foreground">Nothing is sent anywhere from this page: the message goes to your AI only when you paste it there.</p>
-    </Box>
-  );
-}
-
-function NameIt({ what }: { what: 'version' | 'rename' }) {
-  const now = useGraphStore((s) => s.content?.manifest.project ?? '');
-  const [name, setName] = useState(what === 'rename' ? now : '');
-  const go = async () => {
-    if (!name.trim()) return;
-    close();
-    await (what === 'rename' ? useSpaces.getState().rename(name.trim()) : useSpaces.getState().keepVersion(name.trim())).catch((e: unknown) => useGraphStore.setState({ error: String(e) }));
-  };
-  return (
-    <Box title={what === 'rename' ? 'Rename these flows' : 'Keep this version'}>
-      {what === 'version' && <p>It is like taking a photo of your map. Later, press Compare to see what changed since then.</p>}
-      <label className="block">
-        <span className="text-xs text-muted-foreground">{what === 'rename' ? 'New name' : 'Name for this version'}</span>
-        <input data-first className={cn(field, 'mt-1')} value={name} maxLength={80} placeholder={what === 'rename' ? '' : 'Before gift cards'} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void go()} />
-      </label>
-      <button onClick={() => void go()} disabled={!name.trim()} className={main}>
-        {what === 'rename' ? 'Rename' : 'Keep it'}
-      </button>
-    </Box>
-  );
-}
-
-/** The two things that can't be taken back. */
-function Sure({ what }: { what: 'delete' | 'fresh' }) {
-  const name = useGraphStore((s) => s.content?.manifest.project ?? '');
-  return (
-    <Box title={what === 'delete' ? `Delete "${name}"?` : 'Put the example back as it was?'}>
-      <p>{what === 'delete' ? 'These flows and their versions disappear from this browser. This can\'t be undone. Download them first if you may need them again.' : 'Your changes to the example disappear. Your own flows stay as they are.'}</p>
+    <Box title="Replace the file you opened before?">
+      <p>This page holds one uploaded file at a time. Changes you made to the earlier one are lost, unless you downloaded it.</p>
       <div className="flex flex-wrap gap-2">
-        {what === 'delete' && (
-          <button data-first onClick={() => void useSpaces.getState().download()} className={other}>
-            <Download size={14} /> Download first
-          </button>
-        )}
-        <button onClick={() => void useSpaces.getState().remove()} className="border border-red-700 bg-red-700 px-3 py-1.5 text-xs text-white hover:opacity-90">
-          {what === 'delete' ? 'Delete for good' : 'Put it back'}
+        <button onClick={() => waiting && void useSpaces.getState().upload(waiting, true)} className={main}>
+          Replace it
         </button>
         <button onClick={close} className={other}>
           Cancel
@@ -245,33 +166,10 @@ function Sure({ what }: { what: 'delete' | 'fresh' }) {
   );
 }
 
-export function Dialogs() {
+export function Dialogs({ onTour }: { onTour: (which: 'short' | 'full') => void }) {
   const dialog = useSpaces((s) => s.dialog);
-  const current = useSpaces((s) => s.current);
-  switch (dialog) {
-    case 'welcome':
-      return <Welcome />;
-    case 'small':
-      return <SmallScreen />;
-    case 'new':
-      return <NewFlows />;
-    case 'ai':
-      return <StartWithAI />;
-    case 'version':
-    case 'rename':
-      return <NameIt what={dialog} />;
-    case 'delete':
-      return isMine(current) ? <Sure what="delete" /> : null;
-    case 'fresh':
-      return <Sure what="fresh" />;
-    default:
-      return null;
-  }
-}
-
-/** Open a downloaded file. */
-export function pickFile(): void {
-  const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
-  input.onchange = () => input.files?.[0] && void useSpaces.getState().openFile(input.files[0]);
-  input.click();
+  if (dialog === 'get') return <GetIt />;
+  if (dialog === 'done' || dialog === 'done-full') return <Done onTour={onTour} sawAll={dialog === 'done-full'} />;
+  if (dialog === 'small') return <SmallScreen />;
+  return dialog === 'replace' ? <Replace /> : null;
 }

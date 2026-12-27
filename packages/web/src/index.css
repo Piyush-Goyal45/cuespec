@@ -259,6 +259,51 @@ body {
 .driver-popover.tour-box .driver-popover-footer button:hover {
   opacity: 0.88;
 }
+/* a big part of the screen is lit: the box stays out of the way in a corner */
+.driver-popover.tour-box.tour-corner-left,
+.driver-popover.tour-box.tour-corner-right {
+  top: auto !important;
+  bottom: 16px !important;
+}
+.driver-popover.tour-box.tour-corner-left {
+  left: 16px !important;
+  right: auto !important;
+}
+.driver-popover.tour-box.tour-corner-right {
+  left: auto !important;
+  right: 16px !important;
+  min-width: 0;
+  width: 292px;
+}
+.tour-corner-left .driver-popover-arrow,
+.tour-corner-right .driver-popover-arrow {
+  display: none;
+}
+[data-tour-ring] {
+  outline: 2px solid #e8590c;
+  outline-offset: -1px;
+  animation: tour-ring 1.6s ease-in-out infinite;
+}
+@keyframes tour-ring {
+  50% {
+    outline-color: rgba(232, 89, 12, 0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-tour-ring] {
+    animation: none;
+  }
+}
+.driver-popover.tour-box .tour-more {
+  display: block;
+  margin-top: 10px;
+  padding: 0;
+  font-size: 11.5px;
+  text-align: left;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  cursor: pointer;
+}
 .driver-popover.tour-box .tour-skip {
   display: block;
   margin-top: 12px;
@@ -283,7 +328,7 @@ body {
 .driver-overlay {
   transition: opacity 0.25s ease;
 }
-.tour-flying .driver-overlay {
+.tour-flying .driver-overlay.driver-overlay {
   opacity: 0 !important;
 }
 .tour-flying .driver-popover {

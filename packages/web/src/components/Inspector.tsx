@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Trash2, Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { create } from 'zustand';
+import { ChevronRight, Trash2, Plus } from 'lucide-react';
 import type { CommentFlavor, GraphNode, NodeKind, NodeStatus } from '@cuespec/schema';
 import { LOOSE_SECTION } from '@cuespec/schema';
 import { useGraphStore } from '../store/graphStore';
@@ -37,6 +39,22 @@ function ListField({ label, value, placeholder, onChange }: { label: string; val
       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
       <input className="mt-1 w-full border border-border px-2 py-1 font-mono text-xs" value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={apply} onKeyDown={(e) => e.key === 'Enter' && apply()} />
     </label>
+  );
+}
+
+/** What one needs now and then, at the end and closed. Open stays open for the next card too, until it is closed. */
+const useMore = create<{ open: boolean }>(() => ({ open: false }));
+function More({ hint, children }: { hint: string; children: ReactNode }) {
+  const open = useMore((s) => s.open);
+  return (
+    <div className="border-t border-border pt-2">
+      <button onClick={() => useMore.setState({ open: !open })} aria-expanded={open} className="flex w-full items-center gap-1.5 py-1 text-left text-xs text-muted-foreground hover:text-foreground">
+        <ChevronRight size={14} className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-90' : ''}`} />
+        <span className="font-medium">More details</span>
+        {!open && <span className="truncate text-[11px]">{hint}</span>}
+      </button>
+      {open && <div className="space-y-3 pt-2">{children}</div>}
+    </div>
   );
 }
 
@@ -293,8 +311,6 @@ export function Inspector() {
         </div>
       )}
 
-      <Belongs shown={selectedId} node={node} />
-
       {(node.type === 'workflow-start' || node.type === 'workflow-end') && (
         <>
           <Field label="Workflow title" value={node.workflowTitle} onChange={(v) => set((n) => (n.type === 'workflow-start' || n.type === 'workflow-end' ? { ...n, workflowTitle: v } : n))} />
@@ -312,17 +328,6 @@ export function Inspector() {
           <div data-tour="what">
             <Field label="What happens" value={node.action} multiline onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, action: v } : n))} />
           </div>
-          <Select label="Status" value={node.status} options={['draft', 'refined', 'coded']} onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, status: v as NodeStatus } : n))} />
-          <Select label="Kind" value={node.kind ?? ''} options={['', 'golden', 'variant']} onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, kind: v ? (v as NodeKind) : undefined } : n))} />
-          <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={node.negative ?? false} onChange={(e) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, negative: e.target.checked } : n))} />
-            Negative test case
-          </label>
-          {node.type === 'looper' && (
-            <Field label="Sheet ref" value={node.sheetRef} mono onChange={(v) => set((n) => (n.type === 'looper' ? { ...n, sheetRef: v } : n))} />
-          )}
-          <Field label="Spec ref" value={node.specRef ?? ''} mono placeholder="E2E-21-001" onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, specRef: v || undefined } : n))} />
-          <Field label="Notes" value={node.notes ?? ''} multiline onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, notes: v || undefined } : n))} />
           <ExpectedByRoleEditor value={node.expectedByRole} onChange={(next) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, expectedByRole: next } : n))} />
         </>
       )}
@@ -352,6 +357,25 @@ export function Inspector() {
           <ListField label="Produces (states it stands for)" value={node.produces} placeholder="approved-restaurant" onChange={(v) => set((n) => (n.type === 'credential' ? { ...n, produces: v } : n))} />
         </>
       )}
+
+      <More hint={node.type === 'action' || node.type === 'looper' ? 'section, status, tests, notes' : 'section, group'}>
+        <Belongs shown={selectedId} node={node} />
+        {(node.type === 'action' || node.type === 'looper') && (
+          <>
+            <Select label="Status" value={node.status} options={['draft', 'refined', 'coded']} onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, status: v as NodeStatus } : n))} />
+            <Select label="Kind" value={node.kind ?? ''} options={['', 'golden', 'variant']} onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, kind: v ? (v as NodeKind) : undefined } : n))} />
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={node.negative ?? false} onChange={(e) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, negative: e.target.checked } : n))} />
+              Negative test case
+            </label>
+            {node.type === 'looper' && (
+              <Field label="Sheet ref" value={node.sheetRef} mono onChange={(v) => set((n) => (n.type === 'looper' ? { ...n, sheetRef: v } : n))} />
+            )}
+            <Field label="Spec ref" value={node.specRef ?? ''} mono placeholder="E2E-21-001" onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, specRef: v || undefined } : n))} />
+            <Field label="Notes" value={node.notes ?? ''} multiline onChange={(v) => set((n) => (n.type === 'action' || n.type === 'looper' ? { ...n, notes: v || undefined } : n))} />
+          </>
+        )}
+      </More>
     </div>
   );
 }

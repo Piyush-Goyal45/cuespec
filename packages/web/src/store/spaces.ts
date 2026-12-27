@@ -1,83 +1,63 @@
 import { create } from 'zustand';
 import { HOSTED } from '../lib/api';
+import { readFlows, writeFlows } from '../lib/flowsFile';
 import * as hosted from '../lib/hosted';
-import type { MySet, NewFlows } from '../lib/hosted';
-import { useCompareStore } from './compareStore';
+import type { SetId } from '../lib/hosted';
+import { rightNow, useCompareStore } from './compareStore';
 import { hasUnsaved, useGraphStore } from './graphStore';
 
 /**
- * Which flows are open on the hosted canvas: the tutorial, the example, or the visitor's own. Each is kept apart (hosted.ts),
- * and everything saves by itself, so that closing or reloading the page loses nothing.
+ * Whole sets of flows: download and upload (everywhere), and which set is open (on the website only: the example, a tutorial's
+ * copy of it, or a file somebody uploaded to look at). On the website everything a visitor tries is kept by itself.
  */
-export type Dialog = 'welcome' | 'small' | 'new' | 'ai' | 'version' | 'rename' | 'delete' | 'fresh' | null;
+export type Dialog = 'get' | 'done' | 'done-full' | 'small' | 'replace' | null;
 
 const OPEN = 'cuespec.open';
 const SAVE_AFTER_MS = 600;
 
-const remember = (id: string) => {
+const stored = (value?: string): string | null => {
   try {
-    localStorage.setItem(OPEN, id);
-  } catch {
-    // then the example opens next time
-  }
-};
-const lastOpen = (): string | null => {
-  try {
+    if (value !== undefined) localStorage.setItem(OPEN, value);
     return localStorage.getItem(OPEN);
   } catch {
-    return null;
+    return null; // then the example opens
   }
 };
 
 interface Spaces {
-  /** 'tour', 'example' or 'my-…'. */
-  current: string;
-  mine: MySet[];
-  /** False = this browser stores nothing: what is not downloaded is gone when the page closes. */
+  current: SetId;
+  /** False = this browser stores nothing: what was tried is gone when the page closes. */
   kept: boolean;
-  /** My flows have changes that were never downloaded. */
-  toDownload: boolean;
-  /** Something was edited since the page opened. */
+  /** Something was changed since the page opened. */
   edited: boolean;
+  /** The example is not as it came. */
+  changed: boolean;
   dialog: Dialog;
+  /** A file that waits for a yes, because it takes the place of an earlier one. */
+  waiting: File | null;
 
   /** Opens what was open last time. Returns true on the very first visit. */
   begin: () => Promise<boolean>;
-  open: (id: string) => Promise<void>;
-  create: (flows: NewFlows, fromFile?: boolean) => Promise<void>;
-  openFile: (file: File) => Promise<void>;
+  open: (id: SetId) => Promise<void>;
   download: () => Promise<void>;
-  rename: (name: string) => Promise<void>;
-  /** Delete my open flows, or put the example back as it was. */
-  remove: () => Promise<void>;
-  keepVersion: (name: string) => Promise<void>;
+  upload: (file: File, sure?: boolean) => Promise<void>;
+  /** The example as it came. */
+  startOver: () => Promise<void>;
   ask: (dialog: Dialog) => void;
 }
 
-export const isMine = (id: string) => id.startsWith('my-');
-
-const say = (error: unknown) => useGraphStore.setState({ error: error instanceof Error ? error.message : String(error) });
-
 export const useSpaces = create<Spaces>((set, get) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   /** Everything typed so far is kept before we look at something else. */
   async function settle(): Promise<void> {
     clearTimeout(timer);
     for (let i = 0; useGraphStore.getState().saving && i < 100; i += 1) await new Promise((go) => setTimeout(go, 20));
     if (hasUnsaved(useGraphStore.getState())) await useGraphStore.getState().save(false, true);
   }
-  async function news(): Promise<void> {
-    const { current } = get();
-    const [mine, toDownload] = await Promise.all([hosted.listMine(), hosted.needsDownload(current).catch(() => false)]);
-    if (current === get().current) set({ mine, toDownload });
-  }
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const saveNow = async (): Promise<void> => {
     const s = useGraphStore.getState();
     if (s.saving) return later();
-    if (!hasUnsaved(s) || s.conflict) return;
-    await s.save(false, true);
-    await news().catch(() => undefined);
+    if (hasUnsaved(s) && !s.conflict) await s.save(false, true);
   };
   const later = () => {
     clearTimeout(timer);
@@ -85,11 +65,9 @@ export const useSpaces = create<Spaces>((set, get) => {
   };
   if (HOSTED) {
     useGraphStore.subscribe((now, before) => {
-      if ((now.content === before.content && now.places === before.places) || now.content === null || before.content === null) return;
-      if (hasUnsaved(now)) {
-        set({ edited: true });
-        later();
-      } else if (now.places !== before.places) setTimeout(() => void news().catch(() => undefined), 300);
+      if (now.content === before.content || now.content === null || before.content === null || !hasUnsaved(now)) return;
+      set({ edited: true, changed: true });
+      later();
     });
     // the page goes to the back or closes: don't wait
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void saveNow());
@@ -98,78 +76,63 @@ export const useSpaces = create<Spaces>((set, get) => {
 
   return {
     current: 'example',
-    mine: [],
     kept: true,
-    toDownload: false,
     edited: false,
+    changed: false,
     dialog: null,
+    waiting: null,
 
     begin: async () => {
-      const [kept, mine] = await Promise.all([hosted.isKept(), hosted.listMine().catch(() => [])]);
-      const last = lastOpen();
-      const first = last === null && mine.length === 0;
-      set({ kept, mine });
-      await get().open(last && (last === 'example' || mine.some((m) => m.id === last)) ? last : (mine[0]?.id ?? 'example'));
-      return first;
+      const last = stored();
+      set({ kept: await hosted.isKept() });
+      await get().open(last === 'upload' && (await hosted.hasUpload()) ? 'upload' : 'example');
+      return last === null;
     },
     open: async (id) => {
       await settle();
       if (useGraphStore.getState().conflict) return; // the person has to choose first
       if (useCompareStore.getState().open) useCompareStore.getState().close();
       hosted.openSet(id);
-      set({ current: id, dialog: null, toDownload: false, edited: false });
-      if (id !== 'tour') remember(id);
+      if (id !== 'tour') stored(id);
+      set({ current: id, dialog: null, edited: false, changed: id === 'example' && (await hosted.isChanged()) });
       useGraphStore.getState().reset();
       await useGraphStore.getState().init();
-      await news().catch(say);
-    },
-    create: async (flows, fromFile = false) => {
-      const id = await hosted.createMine(flows, fromFile);
-      // ask the browser not to tidy these away by itself
-      void navigator.storage?.persist?.().catch(() => undefined);
-      await get().open(id);
-    },
-    openFile: async (file) => {
-      try {
-        await get().create(hosted.parseFlows(await file.text()), true);
-        useGraphStore.setState({ notice: `Opened "${file.name}" as its own set. Your other flows are untouched.` });
-      } catch (error: unknown) {
-        useGraphStore.setState({ error: `"${file.name}" was not opened. ${error instanceof Error ? error.message : String(error)}` });
-      }
     },
     download: async () => {
       try {
-        await settle();
-        const { name, text } = await hosted.toFile();
+        const { content, places } = useGraphStore.getState();
+        if (!content) return;
+        const { graphs } = await rightNow(); // with what is not saved yet, and with the maps that were not opened yet
+        const { name, text } = writeFlows({ manifest: content.manifest, graphs, links: content.links, places });
         const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-        const link = Object.assign(document.createElement('a'), { href: url, download: name });
-        link.click();
+        Object.assign(document.createElement('a'), { href: url, download: name }).click();
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
-        await news();
       } catch (error: unknown) {
-        say(error);
+        useGraphStore.setState({ error: `Not downloaded. ${error instanceof Error ? error.message : String(error)}` });
       }
     },
-    rename: async (name) => {
-      await settle();
-      await hosted.renameSet(get().current, name);
-      await get().open(get().current);
+    upload: async (file, sure = false) => {
+      try {
+        const flows = readFlows(await file.text());
+        if (useCompareStore.getState().open) useCompareStore.getState().close();
+        if (!HOSTED) return await useGraphStore.getState().addFlows(flows, `"${file.name}"`);
+        if (!sure && (await hosted.hasUpload())) return set({ waiting: file, dialog: 'replace' });
+        await settle();
+        await hosted.putUpload(flows);
+        set({ waiting: null });
+        useGraphStore.getState().reset();
+        await get().open('upload');
+      } catch (error: unknown) {
+        set({ waiting: null, dialog: null });
+        useGraphStore.setState({ error: `"${file.name}" can't be opened: ${error instanceof Error ? error.message : String(error)}.` });
+      }
     },
-    remove: async () => {
-      const { current } = get();
+    startOver: async () => {
       clearTimeout(timer);
       useGraphStore.getState().reset(); // nothing may be saved any more
-      await hosted.removeSet(current);
-      const mine = await hosted.listMine();
-      await get().open(isMine(current) ? (mine[0]?.id ?? 'example') : 'example');
+      await hosted.removeSet('example');
+      await get().open('example');
     },
-    keepVersion: async (name) => {
-      await settle();
-      const id = await hosted.keepVersion(name);
-      await news();
-      if (useCompareStore.getState().open) await useCompareStore.getState().reload(`kept:${id}`);
-      else useGraphStore.setState({ notice: `Version "${name}" is kept. Change your flows, then press Compare to see what is different.` });
-    },
-    ask: (dialog) => set({ dialog }),
+    ask: (dialog) => set({ dialog, ...(dialog === null ? { waiting: null } : {}) }),
   };
 });

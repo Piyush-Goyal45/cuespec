@@ -39,8 +39,9 @@ network for a review session.
 
 ![The inspector: what every party should see after the customer pays](images/canvas-inspector.png)
 
-Click any card to see and edit it: action, status, kind, negative, spec ref (the test ids), notes, and **Expected
-by role**, the outcome for every party. Here, paying shows what the customer, the restaurant, the *other*
+Click any card to see and edit it: what happens, and **Who sees what**, the outcome for every party. **More details** at the end
+holds what one needs now and then: section, group, status, kind, negative, spec ref (the test ids) and notes. It is closed until
+you open it, and then stays open for the next card. Here, paying shows what the customer, the restaurant, the *other*
 restaurant and the courier should each see. **Notes** are read, added and edited in their own box: the **Notes** button on the map.
 
 ## Saving
@@ -108,7 +109,7 @@ You can edit in one section and on the whole map (**All sections**) alike. **Dou
 - **Auto-layout** arranges everything again and forgets the places you chose.
 - **Moon / sun** (top right) switches between light and dark, and the browser remembers it. Until you choose, the canvas
   follows your computer.
-- **?** (top right) opens a short explanation of all of this. It also opens on your first visit.
+- **?** (top right) has quick tips with all of this.
 - Versioning problems (a duplicate version, a missing version) show in a banner as soon as they appear. They don't stop you
   from saving; the flow checker asks for them to be fixed before tests are written.
 
@@ -129,31 +130,31 @@ is on the canvas now with your unsaved edits. It starts with the last commit and
   is on the map, and the order in a file, are not differences.
 - It only looks. No branch is switched and no file is written, and your editing goes on where it was (Esc brings you back).
 
-On the hosted canvas there is no Git. There you press **Keep this version**, give it a name, and compare with it later. The example
-can also be compared with how it came, and with a version that has gift cards.
+On the website there is no Git. There, the example comes with a second version, with gift cards.
 
-## The hosted canvas
+## Download and upload
 
-[cuespec.vercel.app](https://cuespec.vercel.app) is the same canvas without a server. `npm run build:demo` builds it as a plain
-static site in `packages/web/dist-demo` (`-- --data <dir>` puts your own flows in as the example).
+The **⋯** menu (top right) has both. **Download** puts all sections of all maps into one `.cuespec.json` file, also what is not
+saved yet, but without the data sheets (CSV). **Upload a file** adds its sections beside yours: a name that is taken gets a number,
+nothing of yours is replaced, nothing is saved before you press **Save**, and **Undo** takes everything out again.
 
-- **The first visit starts a tutorial** on the Forkful example. It can be skipped at any step and started again from the menu at
-  the top left. It uses its own copy, so it changes nothing.
-- **The example and your own flows are kept apart.** "Make my own" starts a set of your own; you can have several. Your edits of the
-  example stay until you put it back as it was.
-- **Everything saves by itself in your browser** (IndexedDB), a moment after each change, and is sent nowhere. If you leave in that
-  moment, or if the browser keeps nothing (a private window), it asks before the page closes. With the same flows open in two
-  tabs, the second save asks instead of overwriting.
-- **Download** gives you one `.cuespec.json` file with the flows, places and versions, and "Open a downloaded file" reads it again.
-  A browser may tidy up what a site stored, so keep a file of what matters. A small yellow square on the button means: there
-  are changes that are in no file yet.
-- **"Map my app with my AI"** gives you a message for any AI chat. Its answer is a short outline (sections, flows, steps, who sees
-  what, open questions) that becomes cards. The format is in [`outline.ts`](../packages/schema/src/outline.ts).
+## Learning
 
-## The story page
+**?** (top right) has quick tips, and leads to the two tutorials and the docs of the website. On your own computer nothing opens by
+itself: the canvas starts with your flows.
 
-[`learn.html`](../packages/web/public/learn.html) explains roles, sections, groups, flows, versions and steps with one small story
-and pictures. The local canvas has it too: **?**, then "The whole idea as a story".
+## The website
+
+[cuespec.vercel.app](https://cuespec.vercel.app) is the same canvas without a server, to show what it is. `npm run build:demo`
+builds it as a plain static site in `packages/web/dist-demo` (`-- --data <dir>` puts other flows in as the example).
+
+- **Tutorials:** the short one (6 steps) starts on the first visit, the full one only when somebody picks it. Their texts are in
+  [`tourSteps.ts`](../packages/web/src/components/tourSteps.ts). They run on a copy of the example, so they change nothing.
+- **What visitors change** is kept in their own browser (IndexedDB) and sent nowhere. If the browser can't keep it, it asks before
+  the page closes. "Upload a file" there opens a file to look at it.
+- **Docs:** [`docs.html`](../packages/web/site/docs.html). Its pictures come from the real canvas:
+  [`docs-shots.mjs`](../tools/demo/docs-shots.mjs) takes them again after the canvas changed.
+- **"Use it on my own app"** gives the message for an AI coding agent, the same one as in the README.
 
 ## Files it reads
 

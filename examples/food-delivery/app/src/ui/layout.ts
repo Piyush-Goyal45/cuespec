@@ -6,6 +6,19 @@ import { cart } from './cart';
 import { h } from './dom';
 import { navigate, resolve } from './router';
 
+/** The map of everything this app must do. */
+export const CANVAS = 'https://cuespec.vercel.app/';
+
+const TOUR_SEEN = 'forkful-tour-seen';
+/** The tour is a separate piece of code: only the hosted site loads it. */
+const tour = () => void import('./tour').then((t) => t.startTour());
+/** On the very first visit it starts by itself. */
+export function tourOnFirstVisit(): void {
+  if (!PLAYGROUND || window.location.pathname !== '/' || localStorage.getItem(TOUR_SEEN)) return;
+  localStorage.setItem(TOUR_SEEN, '1');
+  tour();
+}
+
 export interface Me {
   id: string;
   role: 'customer' | 'restaurant' | 'admin' | 'courier';
@@ -48,7 +61,7 @@ export function header(me: Me | null): HTMLElement {
     if (me.role === 'admin') links.push(a('/admin/partners', 'Partners'), a('/admin/customers', 'Customers'), a('/admin/couriers', 'Couriers'));
     if (me.role === 'courier') links.push(a('/courier', 'Deliveries'));
     links.push(a('/notifications', `Notifications (${me.unread})`));
-    links.push(h('span', { class: 'who', 'aria-label': 'Signed in as' }, me.firstName));
+    links.push(h('span', { class: 'signed-in' }, 'Signed in as ', h('span', { class: 'who', 'aria-label': 'Signed in as' }, me.firstName)));
     links.push(h('button', { type: 'button', class: 'link', onclick: signOut }, 'Sign out'));
   }
   return h(
@@ -57,6 +70,14 @@ export function header(me: Me | null): HTMLElement {
     h('a', { href: me ? homeFor(me.role) : '/', class: 'brand' }, '🍜 Forkful'),
     h('nav', { 'aria-label': 'Main' }, links),
   );
+}
+
+/** A small line drawing (24 × 24). */
+function icon(path: string): Node {
+  const box = document.createElement('span');
+  box.className = 'icon';
+  box.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  return box;
 }
 
 export function playgroundBar(): HTMLElement | null {
@@ -78,10 +99,12 @@ export function playgroundBar(): HTMLElement | null {
   return h(
     'div',
     { class: 'playground' },
-    h('span', {}, 'Example site: everything stays in this browser. '),
+    h('span', {}, 'An example site. Nothing here is real. '),
     h('label', { for: 'act-as' }, 'Act as '),
     picker,
-    h('button', { type: 'button', class: 'link light', onclick: () => { resetPlayground(); navigate('/', true); resolve(); } }, 'Start over'),
+    h('button', { type: 'button', class: 'bar-button', onclick: () => { resetPlayground(); navigate('/', true); resolve(); } }, icon('M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'), 'Start over'),
+    h('button', { type: 'button', class: 'bar-button push', onclick: tour }, icon('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M16 8l-2.5 5.5L8 16l2.5-5.5z'), 'Show me around'),
+    h('a', { id: 'its-map', class: 'bar-button main', href: CANVAS }, h('img', { src: '/cuespec.png', alt: '', width: 18, height: 18 }), 'Open CueSpec Canvas'),
   );
 }
 

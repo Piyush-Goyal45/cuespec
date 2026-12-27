@@ -7,6 +7,7 @@
  */
 import { LOOSE_SECTION } from '@cuespec/schema';
 import type { Edge, Graph, GraphNode, Link, Manifest, ManifestSection } from '@cuespec/schema';
+import type { Flows } from '../lib/flowsFile';
 import type { Content, Doc } from './types';
 
 export const joinId = (section: string, id: string) => `${section}::${id}`;
@@ -147,6 +148,54 @@ export function moveCard(c: Content, canvas: string | null, shown: string, secti
 export function addSection(c: Content, canvas: string | null, title: string): { content: Content; id: string } {
   const id = unique(kebab(title), (x) => x === LOOSE_SECTION || c.manifest.sections.some((s) => s.id === x && (s.canvas ?? null) === canvas));
   return { content: ensureSection(c, canvas, id, title), id };
+}
+
+/**
+ * Put uploaded flows beside what is there. Nothing that exists is touched: a section whose name is taken gets a number.
+ * `places` are the places from the file, under the new names.
+ */
+export function addFlows(c: Content, active: string | null, file: Flows): { content: Content; places: Flows['places']; canvas: string | null; added: number } {
+  const empty = c.manifest.sections.every((s) => s.id === LOOSE_SECTION);
+  const mine = c.manifest.canvases ?? [];
+  const theirs = file.manifest.canvases ?? [];
+  // a project with several maps keeps them; one with a single map gets everything there, unless it is still empty
+  const several = mine.length > 0 || (empty && theirs.length > 0);
+  const mapOf = (canvas: string | undefined): string | null => (!several ? null : (canvas ?? active ?? mine[0]?.id ?? null));
+  const canvases = several ? [...mine, ...theirs.filter((t) => !mine.some((m) => m.id === t.id))] : mine;
+  let out: Content = { ...c, manifest: { ...c.manifest, ...(canvases.length ? { canvases } : {}) } };
+  const names = new Map<string, { canvas: string | null; id: string }>();
+  for (const s of file.manifest.sections) {
+    const canvas = mapOf(s.canvas);
+    const free = s.id === LOOSE_SECTION && !out.manifest.sections.some((x) => x.id === s.id && (x.canvas ?? null) === canvas);
+    const id = free ? s.id : unique(s.id === LOOSE_SECTION ? 'uploaded-cards' : s.id, (x) => x === LOOSE_SECTION || out.manifest.sections.some((y) => y.id === x && (y.canvas ?? null) === canvas));
+    const title = id === s.id ? s.title : `${s.title} (${/\d+$/.exec(id)?.[0] ?? 2})`;
+    names.set(sectionKey(s.canvas ?? null, s.id), { canvas, id });
+    out = ensureSection(out, canvas, id, title);
+    const { graph: _path, canvas: _canvas, ...about } = s;
+    out = { ...out, manifest: mapSection(out.manifest, canvas, id, (x) => ({ ...about, ...x })) };
+    out = withGraph(out, sectionKey(canvas, id), () => ({ ...file.graphs[sectionKey(s.canvas ?? null, s.id)]!, id, title }));
+  }
+  const links = file.links.flatMap((l) => {
+    const end = (e: string) => {
+      const at = e.indexOf('/');
+      const to = names.get(sectionKey(l.canvas ?? null, e.slice(0, at)));
+      return to ? { canvas: to.canvas, end: `${to.id}/${e.slice(at + 1)}` } : null;
+    };
+    const [a, b] = [end(l.source), end(l.target)];
+    if (!a || !b) return [];
+    const { canvas: _old, ...rest } = l;
+    return [{ ...rest, id: newId('l'), ...(a.canvas ? { canvas: a.canvas } : {}), source: a.end, target: b.end }];
+  });
+  out = { ...out, links: [...out.links, ...links] };
+  // "web/checkout", "web/checkout::payment", "web/card:checkout::pay". Beside other sections, old places would be on top of them.
+  const places = !empty ? {} : Object.fromEntries(
+    Object.entries(file.places).flatMap(([key, place]) => {
+      const found = /^(.*?)\/(card:)?(.*?)(::.*)?$/.exec(key);
+      const to = found && names.get(sectionKey(found[1] || null, found[3]!));
+      return found && to && to.id === found[3] ? [[`${to.canvas ?? ''}/${found[2] ?? ''}${to.id}${found[4] ?? ''}`, place]] : [];
+    }),
+  );
+  return { content: out, places, canvas: names.values().next().value?.canvas ?? active, added: file.manifest.sections.length };
 }
 
 const mapSection = (m: Manifest, canvas: string | null, id: string, change: (s: ManifestSection) => ManifestSection | null): Manifest => ({

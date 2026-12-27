@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import { AlertTriangle, Check, CircleHelp, Download, GitCompare, Moon, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, Redo2, Save, Sun, Undo2, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, GitCompare, Moon, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, Redo2, RotateCcw, Save, Sun, Undo2, X } from 'lucide-react';
 import { LOOSE_SECTION } from '@cuespec/schema';
 import { hasUnsaved, useGraphStore } from './store/graphStore';
 import { isDirty, isNote, sectionKey } from './store/edits';
@@ -13,40 +13,17 @@ import { Inspector } from './components/Inspector';
 import { CompareView } from './components/CompareView';
 import { useCompareStore } from './store/compareStore';
 import { cn } from './utilities/cn';
-import { HOSTED } from './lib/api';
-import { isMine, useSpaces } from './store/spaces';
+import { FORKFUL, HOSTED } from './lib/api';
+import { useSpaces } from './store/spaces';
 import { Dialogs } from './components/Dialogs';
-import { FORKFUL_SITE, FlowsMenu } from './components/FlowsMenu';
+import { HelpMenu, MoreMenu } from './components/Menu';
 
 const APP_NAME = 'CueSpec Canvas';
-const HELP_SEEN = 'cuespec.help-closed';
-
-/** The tutorial box opens on the first visit; after that only when asked for. */
-function useHelp(): [boolean, (open: boolean) => void] {
-  const [open, setOpen] = useState(() => {
-    try {
-      return !HOSTED && localStorage.getItem(HELP_SEEN) === null; // hosted, the tutorial does this
-    } catch {
-      return true;
-    }
-  });
-  return [
-    open,
-    (next) => {
-      setOpen(next);
-      try {
-        localStorage.setItem(HELP_SEEN, '1');
-      } catch {
-        // a browser that stores nothing shows it again next time
-      }
-    },
-  ];
-}
 
 /** The tutorial is a separate piece of code: only those who start it load it. */
-const startTour = () =>
+const startTour = (which: 'short' | 'full') =>
   import('./components/tour').then(
-    (t) => t.startTour(),
+    (t) => t.startTour(which),
     () => useGraphStore.setState({ error: 'The tutorial could not be loaded. Check your connection and try again.' }),
   );
 
@@ -69,10 +46,10 @@ export function App() {
 
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
-  const [help, setHelp] = useHelp();
+  const [help, setHelp] = useState(false);
   const comparing = useCompareStore((s) => s.open);
-  const { current, kept, edited, toDownload } = useSpaces();
-  const { ask, download } = useSpaces.getState();
+  const { current, kept, edited, changed } = useSpaces();
+  const { ask, open: openSet, startOver } = useSpaces.getState();
   const theme = useTheme((s) => s.theme);
 
   // Canvas grouping: the switcher lists manifest.canvases; the section rail shows only the active
@@ -90,19 +67,20 @@ export function App() {
       .getState()
       .begin()
       .then((firstVisit) => {
-        // the story page links to these; the address is tidied, so that a reload doesn't do it again
+        // the docs and people's own canvases link to these; the address is tidied, so that a reload doesn't do it again
         const wish = window.location.hash;
         if (wish) window.history.replaceState(null, '', window.location.pathname);
-        if (window.innerWidth < 760) return firstVisit || wish ? ask('small') : undefined;
-        if (wish === '#make') ask('welcome');
-        else if (firstVisit || wish === '#tutorial') void startTour();
+        if (wish === '#get') ask('get');
+        else if (window.innerWidth < 760) return firstVisit || wish ? ask('small') : undefined;
+        else if (wish === '#full-tutorial') void startTour('full');
+        else if (firstVisit || wish === '#tutorial') void startTour('short');
       })
       .catch((e: unknown) => useGraphStore.setState({ error: e instanceof Error ? e.message : String(e) }));
   }, [init]);
 
   // Edits survive switching sections and views; only leaving the page loses them, so only that asks. Hosted, they are saved
   // a moment after each change; then it asks only in that moment, or when this browser can't keep anything.
-  const atRisk = (unsaved && current !== 'tour') || (HOSTED && !kept && (current === 'example' ? edited : isMine(current) && toDownload));
+  const atRisk = (unsaved && current !== 'tour') || (HOSTED && !kept && edited && current !== 'tour');
   useEffect(() => {
     if (!atRisk) return;
     const ask = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -135,15 +113,14 @@ export function App() {
 
   return (
     <ReactFlowProvider>
-      <div className="flex h-full flex-col">
+      <div data-tour="app" className="flex h-full flex-col">
         <header className="flex items-center gap-2 border-b border-border px-4 py-2">
           <img src={`${import.meta.env.BASE_URL}icon.png`} alt="" width={24} height={24} />
           <h1 className="text-md font-semibold">{APP_NAME}</h1>
-          {HOSTED && <FlowsMenu onTour={() => void startTour()} />}
-          <span className="truncate text-sm text-muted-foreground">{!content ? 'loading…' : HOSTED ? (comparing ? '' : (title ?? '')) : comparing ? content.manifest.project : `${content.manifest.project} · ${title ?? '—'}`}</span>
+          <span className="truncate text-sm text-muted-foreground">{!content ? 'loading…' : comparing ? content.manifest.project : `${content.manifest.project} · ${title ?? '—'}`}</span>
 
           <div className={cn('ml-auto flex shrink-0 items-center gap-2', comparing && 'hidden')}>
-            <button onClick={() => void useCompareStore.getState().start()} title="See what is different between two versions" className="flex items-center gap-1 border border-border px-2 py-1 text-xs hover:bg-muted">
+            <button data-tour="compare" onClick={() => void useCompareStore.getState().start()} title="See what is different between two versions" className="flex items-center gap-1 border border-border px-2 py-1 text-xs hover:bg-muted">
               <GitCompare size={14} /> Compare
             </button>
             <div data-tour="views" className="flex items-center border border-border">
@@ -165,17 +142,7 @@ export function App() {
             <div data-tour="add">
               <AddMenu />
             </div>
-            {HOSTED ? (
-              <>
-                <span role="status" title={kept ? 'Every change is kept in this browser by itself' : 'This browser keeps nothing. Download your flows before you close the page.'} className="flex w-16 items-center gap-1 text-xs text-muted-foreground">
-                  {!kept ? 'Not kept' : unsaved || saving ? 'Saving…' : <><Check size={13} /> Saved</>}
-                </span>
-                <button onClick={() => void download()} title={toDownload ? 'Your last changes are not in a downloaded file yet' : 'Download these flows as one file'} className="relative flex items-center gap-1 border border-border px-2 py-1 text-xs hover:bg-muted">
-                  <Download size={14} /> Download
-                  {toDownload && <span className="absolute -right-1 -top-1 h-2 w-2 bg-amber-400" />}
-                </button>
-              </>
-            ) : (
+            {!HOSTED && (
               <button
                 onClick={() => void save()}
                 disabled={!unsaved || saving}
@@ -183,33 +150,46 @@ export function App() {
                 className={cn(
                   'flex items-center gap-1 border px-3 py-1 text-xs',
                   unsaved && !saving ? 'border-border bg-primary text-primary-foreground hover:opacity-90' : 'cursor-not-allowed border-border bg-muted text-muted-foreground',
-                )}
+    
+            )}
               >
                 <Save size={14} /> {saving ? 'Saving…' : unsaved ? 'Save *' : 'Saved'}
               </button>
             )}
-            <button onClick={() => setHelp(!help)} title="How the canvas works" aria-label="How the canvas works" className={tool}>
-              <CircleHelp size={14} />
-            </button>
           </div>
           <button onClick={switchTheme} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'} className={cn(tool, comparing && 'ml-auto')}>
             {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
           </button>
+          <HelpMenu onTour={(which) => void startTour(which)} onTips={() => setHelp(true)} />
+          <MoreMenu />
         </header>
 
-        {HOSTED && current === 'example' && (
+        {HOSTED && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-muted px-4 py-1.5 text-xs">
-            <span className="mr-auto">
-              <b>This is an example</b>: Forkful, a made-up food delivery app. Click and change anything you like. <a href={FORKFUL_SITE} target="_blank" rel="noreferrer" className="underline">See its website</a>
-            </span>
-            <button onClick={() => ask('welcome')} className="bg-primary px-2.5 py-1 text-xs text-primary-foreground hover:opacity-90">
-              Make my own
+            {current === 'upload' ? (
+              <span className="mr-auto">
+                You opened <b>{content?.manifest.project ?? 'a file'}</b>. It stays in this browser.{' '}
+                <button onClick={() => void openSet('example')} className="underline">
+                  Back to the example
+                </button>
+              </span>
+            ) : (
+              <span className="mr-auto">
+                This is an example: <b>Forkful</b>, a food delivery app.{' '}
+                <a href={FORKFUL} target="_blank" rel="noreferrer" className="underline">
+                  See the app
+                </a>
+                <span className="ml-3 text-muted-foreground">CueSpec isn&apos;t in the cloud yet: to work with your AI agent, run it on your computer.</span>
+              </span>
+            )}
+            {current === 'example' && changed && (
+              <button onClick={() => void startOver()} title="Put the example back as it was" className="flex items-center gap-1 border border-field-border bg-surface px-2.5 py-1 text-xs hover:bg-background">
+                <RotateCcw size={12} /> Start over
+              </button>
+            )}
+            <button onClick={() => ask('get')} className="flex items-center gap-1 bg-primary px-2.5 py-1 text-xs text-primary-foreground hover:opacity-90">
+              Use it on my own app <ArrowRight size={13} />
             </button>
-          </div>
-        )}
-        {HOSTED && !kept && current !== 'tour' && (
-          <div role="alert" className="flex items-center gap-2 border-b border-amber-500 bg-warn px-4 py-1.5 text-xs">
-            <AlertTriangle size={14} className="shrink-0 text-warn-text" /> This browser doesn&apos;t keep anything (perhaps a private window). Download your flows before you close this page.
           </div>
         )}
 
@@ -250,7 +230,7 @@ export function App() {
         )}
 
         {/* kept, only out of sight, so that editing goes on exactly where it was */}
-        <div className={cn('flex min-h-0 flex-1', comparing && 'hidden')}>
+        <div data-tour="work" className={cn('flex min-h-0 flex-1', comparing && 'hidden')}>
           {leftCollapsed ? (
             <div className="flex w-9 shrink-0 flex-col items-center border-r border-border py-2">
               <button onClick={() => setLeftCollapsed(false)} title="Expand sections panel" className="p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -309,7 +289,7 @@ export function App() {
 
           <main data-tour="map" className="relative min-w-0 flex-1">
             <Canvas />
-            {help && <HelpBox onClose={() => setHelp(false)} {...(HOSTED ? { onTour: () => (setHelp(false), void startTour()) } : {})} />}
+            {help && <HelpBox onClose={() => setHelp(false)} />}
           </main>
 
           {rightCollapsed ? (
@@ -333,7 +313,7 @@ export function App() {
           )}
         </div>
       </div>
-      {HOSTED && <Dialogs />}
+      {HOSTED && <Dialogs onTour={(which) => void startTour(which)} />}
     </ReactFlowProvider>
   );
 }

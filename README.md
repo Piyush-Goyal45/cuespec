@@ -4,16 +4,23 @@
 
 **Show your AI what your app must do. See it when that changes.**
 
-**Try it now, no account:** [open the canvas](https://cuespec.vercel.app) (it starts with a three-minute tutorial) ·
-[read the idea as a story](https://cuespec.vercel.app/learn.html) · [the example app, Forkful](https://cuespec-forkful.vercel.app)
+**See it first, no account:** [the canvas with an example](https://cuespec.vercel.app) (six short steps show you around) ·
+[docs](https://cuespec.vercel.app/docs.html) · [the example app, Forkful](https://cuespec-forkful.vercel.app)
 
 CueSpec is an **AI-first map of your app's user flows**. Your AI agent draws it, you correct it, and from then on both of you
 work from the same picture. It has no diamonds, no parallelograms and no architecture boxes: every step is the same kind of
 card, in plain English, and says **what each person should see**.
 
+It has two parts, and you can use the first without the second:
+
+| | What it does | Start with it |
+| --- | --- | --- |
+| **CueSpec Canvas** | the map: see, change and compare what your app must do | any time, even before there is code |
+| **CueSpec QA** | the proof: AI agents turn the same map into real tests for web and phone | when you want to be sure |
+
 ![What every party should see when the customer pays, on CueSpec Canvas](docs/images/canvas-inspector.png)
 
-### Part one: the map
+### CueSpec Canvas: the map
 
 - **Start at any moment.** Before the first line of code, to agree with your AI on what you are building. Halfway, to see what
   is really there. Or on a running app, to keep it from drifting.
@@ -22,11 +29,11 @@ card, in plain English, and says **what each person should see**.
 - **Everyone is on the card,** also those who must see nothing. "The customer pays" is not finished until the restaurant has the
   order and the restaurant next door has not.
 - **Compare two versions on the map.** New is green, changed is blue, gone is red, the rest is grey. In your project it compares
-  branches and commits, using the Git you already have. On the website you keep versions by name.
-- **No account and no GitHub connection.** On the website your flows stay in your own browser, and you download them as a file.
-  In your project they are plain files next to your code.
+  branches and commits, using the Git you already have.
+- **No account and no GitHub connection.** The flows are plain files next to your code. Alone or in a team, you share them the
+  way you share code.
 
-### Part two: the proof
+### CueSpec QA: the proof
 
 When you want more than a map, an agent turns the approved flows into end-to-end tests for web and phone: Playwright and
 Flutter.
@@ -45,8 +52,8 @@ Flutter.
 ### Where it comes from
 
 I was the only QA on a marketplace with a web app, a server and a phone app. I just wanted to *see* the user flows, all of them,
-in simple words. I found no tool that worked like that, so I built one, and then let AI agents test from the same map. In six months, one person
-working with AI agents got to:
+in simple words. I found no tool that worked like that, so I built one, and then let AI agents test from the same map. In six
+months, one person working with AI agents got to:
 
 - **300+ end-to-end tests** across **33 features**
 - **630 test-case steps** on the canvas
@@ -61,11 +68,11 @@ That project's own tests are private and not part of this repo.
 | Part | What it is |
 | --- | --- |
 | **CueSpec Canvas** ([`packages/`](packages)) | A web app that shows your flows as a map: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Edit it by hand with undo, and compare two branches on the map. In your project the flows are plain JSON in your repo. [Features](docs/canvas.md) |
-| **The method** ([`docs/`](docs)) | How to do flow-first, never-seed, assert-what-should-happen E2E with agents, and the reasons behind every rule. |
-| **The instructions** ([`templates/`](templates)) | Ready-to-adapt `AGENTS.md` files and QA contracts that give every agent conversation the full context, plus constraint, decision and progress templates. |
-| **The tools** ([`tools/`](tools), [`harness/`](harness)) | Web + phone **co-run engine** (one test, two devices), **change tracking** (change cards → sealed prediction → related tests → score), a **parallel runner** that proves a parent flow once and then runs everything below it together, a durable **run ledger**, a **triage** reporter, a **flow checker**. |
-| **The skills** ([`skills/`](skills), [`agents/`](agents)) | Instructions any AI coding agent can follow: start, set up, draft a flow, write tests, triage, track a change, resume. Two more are for a second agent with a fresh view: the test reviewer and the impact predictor. |
-| **The example** ([`examples/food-delivery`](examples/food-delivery)) | *Forkful*, a made-up food-delivery app: 123 cards on a web canvas and a courier-app canvas, plus worked test samples. |
+| **CueSpec QA:** the method ([`docs/`](docs)) | How to do flow-first, never-seed, assert-what-should-happen E2E with agents, and the reasons behind every rule. |
+| **CueSpec QA:** the instructions ([`templates/`](templates)) | Ready-to-adapt `AGENTS.md` files and QA contracts that give every agent conversation the full context, plus constraint, decision and progress templates. |
+| **CueSpec QA:** the tools ([`tools/`](tools), [`harness/`](harness)) | Web + phone **co-run engine** (one test, two devices), **change tracking** (change cards → sealed prediction → related tests → score), a **parallel runner** that proves a parent flow once and then runs everything below it together, a durable **run ledger**, a **triage** reporter, a **flow checker**. |
+| **Both:** the skills ([`skills/`](skills), [`agents/`](agents)) | Instructions any AI coding agent can follow: start, set up, draft a flow, write tests, triage, track a change, resume. Two more are for a second agent with a fresh view: the test reviewer and the impact predictor. |
+| **Both:** the example ([`examples/food-delivery`](examples/food-delivery)) | *Forkful*, a made-up food-delivery app: 123 cards on a web canvas and a courier-app canvas, plus worked test samples. |
 
 ## Why
 
@@ -108,7 +115,7 @@ Neither ever seeds the database, and both need only a URL. The choice touches on
 *reachers*); flows, specs, rules and tools are the same in both. Everything else in this repo matters more.
 Details: [05 — Writing web tests](docs/05-writing-web-tests.md#two-setup-modes).
 
-New here? Read [the story](https://cuespec.vercel.app/learn.html) for the idea in five minutes, then [the guide](docs/guide.md): the whole system in plain words, start to finish.
+New here? Read [the docs](https://cuespec.vercel.app/docs.html) for the canvas, then [the guide](docs/guide.md): the whole system in plain words, start to finish.
 
 Read [01 — The method](docs/01-method.md), then the topic you need:
 
@@ -130,21 +137,10 @@ Read [01 — The method](docs/01-method.md), then the topic you need:
 
 ## Quick start
 
-**In your browser:** [cuespec.vercel.app](https://cuespec.vercel.app) shows you around the Forkful example first. Then press
-**Make my own**: copy one message into any AI chat, paste its answer back, and your app is on the map. Or draw it by hand.
-Your flows save themselves in your browser and are sent nowhere; **Download** gives you a file to keep or share. The
-[Forkful website](https://cuespec-forkful.vercel.app) the example describes is live too: use **Act as** to play the customer,
-the restaurant, the admin and the courier.
-
-**Run it locally:**
-
-```bash
-git clone https://github.com/Piyush-Goyal45/cuespec
-cd cuespec
-npm install
-npm run dev            # the Forkful example → http://localhost:5290
-npm run validate -- --data examples/food-delivery/data
-```
+**Just looking?** The [website](https://cuespec.vercel.app) shows the canvas with the Forkful example: a short tutorial, a full
+one, and the [docs](https://cuespec.vercel.app/docs.html). You can click and change anything there; it stays in your browser. The
+[Forkful app](https://cuespec-forkful.vercel.app) is live too: use **Act as** to play the customer, the restaurant, the admin
+and the courier. Real work happens on your own computer, where your AI agent can read your project:
 
 **Use it in your project, with any AI coding agent.** Open your project in your agent and paste this:
 
@@ -169,6 +165,16 @@ It never commits, pushes or overwrites your files. Afterwards just say *"next se
 break?"* after the product changes, or *"continue"* in a new conversation. Setup writes these into your project's
 `AGENTS.md`, a file name many agents read by themselves. If yours looks for another name, setup adds a one-line file that
 points to it.
+
+**Look at the example on your own computer:**
+
+```bash
+git clone https://github.com/Piyush-Goyal45/cuespec
+cd cuespec
+npm install
+npm run dev            # the Forkful example → http://localhost:5290
+npm run validate -- --data examples/food-delivery/data
+```
 
 **Updating:** `git pull` in the `cuespec` folder, then `node e2e/cuespec.cjs setup` in your project. Your flows, rules and
 tests are never touched.
@@ -203,7 +209,7 @@ npm run build
 npm run serve -- --data /path/to/your/repo/e2e/data     # http://localhost:7790
 ```
 
-**Host the canvas yourself** (visitors' flows stay in their own browsers):
+**Host the website yourself** (the canvas with an example; what visitors change stays in their own browsers):
 
 ```bash
 npm run build:demo                          # Forkful → packages/web/dist-demo
@@ -289,7 +295,7 @@ To remove CueSpec: delete the `cuespec` folder. Your flows and tests stay, and t
 | --- | --- |
 | `AGENTS.md` | where an AI agent starts when it is given this repo |
 | `package.json`, `package-lock.json` | the packages CueSpec uses and its own commands |
-| `vercel.json` | only for the hosted canvas: tells Vercel what to build and which folder to publish |
+| `vercel.json` | only for the website: tells Vercel what to build and which folder to publish |
 | `tsconfig.base.json`, `.gitignore`, `.gitattributes`, `.npmrc` | small settings for TypeScript, Git and npm |
 
 After `npm install` you also have `node_modules/`: downloaded packages, never committed.

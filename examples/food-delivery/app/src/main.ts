@@ -7,7 +7,7 @@ import * as customer from './pages/customer';
 import * as pub from './pages/public';
 import * as restaurant from './pages/restaurant';
 import { h } from './ui/dom';
-import { currentUser, footer, header, playgroundBar } from './ui/layout';
+import { currentUser, footer, header, playgroundBar, tourOnFirstVisit } from './ui/layout';
 import { route, startRouter } from './ui/router';
 
 route('/', pub.home);
@@ -50,3 +50,4 @@ startRouter(async (screen, params, query) => {
   app.replaceChildren(playgroundBar() ?? '', header(me), h('main', {}, content), footer());
   window.scrollTo(0, 0);
 });
+tourOnFirstVisit();

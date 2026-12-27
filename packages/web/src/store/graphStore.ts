@@ -514,6 +514,16 @@ export const useGraphStore = create<GraphStore>((set, get) => {
       keepPlaces([]);
     },
 
+    addFlows: async (flows, from) => {
+      const s = get();
+      if (!s.content) return;
+      const { content, places, canvas, added } = edits.addFlows(s.content, s.activeCanvas, flows);
+      if (!change(content)) return;
+      setBlockLayoutSections(content.manifest.sections.filter((x) => x.layout === 'blocks').map((x) => x.id));
+      set({ places: { ...s.places, ...places }, activeCanvas: canvas, viewMode: 'all', selectedId: null, selectedLine: null });
+      await draw();
+      set({ notice: `${added} ${added === 1 ? 'section' : 'sections'} added from ${from}. Not saved yet: look first, then press Save. Undo takes them out again.` });
+    },
     relayout: async () => {
       const s = get();
       if (!s.content) return;

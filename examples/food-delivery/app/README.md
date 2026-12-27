@@ -64,6 +64,6 @@ npm run build:playground    # → dist/, a static site
 ```
 
 The same code with the data kept in the visitor's browser, a ready-made world (Thai Basil, Bella Pizza, a
-customer, two couriers) and an **Act as** switcher to play every part in one tab. **Start over** starts
-over. To host it on Vercel, import the repository and set the project's **Root Directory** to
+customer, two couriers) and an **Act as** switcher to play every part in one tab. **Start over** takes everything
+back. A five-step tour starts on the first visit; **Show me around** starts it again. To host it on Vercel, import the repository and set the project's **Root Directory** to
 `examples/food-delivery/app`; the `vercel.json` here does the rest.

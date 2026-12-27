@@ -1,64 +1,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Background, ConnectionMode, Controls, MiniMap, ReactFlow, ReactFlowProvider, getViewportForBounds, useReactFlow } from '@xyflow/react';
-import { ArrowLeftRight, ChevronRight, History, Minus, Plus, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Minus, Plus, Undo2 } from 'lucide-react';
 import { LOOSE_SECTION } from '@cuespec/schema';
 import { DIFF_MARK, FlowNode } from '../flow/FlowNode';
 import { GroupNode } from '../flow/GroupNode';
 import { FlowEdge } from '../flow/OrthogonalEdge';
 import { wordDiff } from '../store/compare';
 import type { Comparison, FieldChange, SectionChange, Status } from '../store/compare';
-import { canvasKey, changeOf, useCompareStore, versionName } from '../store/compareStore';
+import { canvasKey, changeOf, useCompareStore } from '../store/compareStore';
 import { hasUnsaved, useGraphStore } from '../store/graphStore';
 import { isBox, sizeOf } from '../store/view';
 import { useTheme } from '../store/theme';
 import { flyTo, flyToBox, theMap } from './flyTo';
 import { cn } from '../utilities/cn';
 import { HOSTED } from '../lib/api';
-import { useSpaces } from '../store/spaces';
+import { VersionPicker } from './VersionPicker';
 import type { PmNode } from '../flow/types';
 
 const nodeTypes = { pm: FlowNode, pmGroup: GroupNode };
 const edgeTypes = { pm: FlowEdge };
-
-function VersionPicker({ side, label }: { side: 'from' | 'to'; label: string }) {
-  const value = useCompareStore((s) => s[side]);
-  const versions = useCompareStore((s) => s.versions);
-  const { choose } = useCompareStore.getState();
-  return (
-    <label className="flex min-w-0 cursor-pointer items-center border border-field-border bg-surface text-xs hover:border-muted-foreground focus-within:border-field-border-strong">
-      <span className="pl-2 text-[11px] text-muted-foreground">{label}</span>
-      <select aria-label={label} className="w-60 min-w-0 cursor-pointer bg-transparent px-1.5 py-1 text-xs outline-none" value={value} onChange={(e) => void choose(side, e.target.value)}>
-        <option value="now">{versionName('now', versions)}</option>
-        {!HOSTED && <option value="saved">{versionName('saved', versions)}</option>}
-        {versions?.original && <option value="kept:original">{versionName('kept:original', versions)}</option>}
-        {versions?.named?.map((v) => (
-          <option key={v.id} value={`kept:${v.id}`}>
-            {versionName(`kept:${v.id}`, versions)}
-          </option>
-        ))}
-        {versions?.git && (
-          <>
-            {versions.commits.length > 0 && <option value="git:HEAD">{versionName('git:HEAD', versions)}</option>}
-            <optgroup label="Branches">
-              {versions.branches.map((b) => (
-                <option key={b} value={`git:${b}`}>
-                  {b}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Commits that changed the flows">
-              {versions.commits.map((c) => (
-                <option key={c.ref} value={`git:${c.ref}`}>
-                  {c.date} {c.subject.slice(0, 70)}
-                </option>
-              ))}
-            </optgroup>
-          </>
-        )}
-      </select>
-    </label>
-  );
-}
 
 const Tag = ({ status }: { status: Exclude<Status, 'same'> }) => (
   <span className="shrink-0 px-1 text-[10px] font-bold uppercase text-on-mark" style={{ backgroundColor: DIFF_MARK[status].colour }}>
@@ -284,14 +244,16 @@ export function CompareView() {
   }, [close]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div data-tour="comparing" className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-3 border-b border-border bg-bar px-4 py-2">
         <span className="text-xs font-semibold">Compare</span>
+        <div data-tour="versions" className="flex min-w-0 items-center gap-2">
         <VersionPicker side="from" label="Before" />
         <button onClick={() => void swap()} title="Swap the two" aria-label="Swap the two versions" className="border border-border bg-surface p-1.5 hover:bg-muted">
           <ArrowLeftRight size={13} />
         </button>
         <VersionPicker side="to" label="After" />
+        </div>
         {result && !loading && (
           <span role="status" className="flex items-center gap-2 text-xs">
             {(['new', 'changed', 'removed'] as const).map((k) => (
@@ -302,15 +264,10 @@ export function CompareView() {
             ))}
           </span>
         )}
-        <label title="The whole map: what is the same is dimmed, the changes stand out" className="flex cursor-pointer items-center gap-1.5 border-l border-border pl-3 text-xs">
+        <label data-tour="show-all" title="The whole map: what is the same is dimmed, the changes stand out" className="flex cursor-pointer items-center gap-1.5 border border-transparent px-2 py-1 text-xs">
           <input type="checkbox" checked={shown === 'map'} onChange={(e) => void showAll(e.target.checked)} className="h-3.5 w-3.5 cursor-pointer accent-check" />
           Show all sections
         </label>
-        {HOSTED && (
-          <button onClick={() => useSpaces.getState().ask('version')} title="Like a photo of your map, to compare with later" className="flex items-center gap-1.5 border border-border bg-surface px-2 py-1 text-xs hover:bg-muted">
-            <History size={13} /> Keep this version
-          </button>
-        )}
         <button onClick={close} className="ml-auto flex items-center gap-1.5 border border-border bg-surface px-2 py-1 text-xs hover:bg-muted">
           <Undo2 size={14} /> Back to editing
         </button>
@@ -341,7 +298,7 @@ export function CompareView() {
           {(loading || nothing) && (
             <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
               <span className="border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
-                {loading ? 'Comparing…' : total ? 'No differences on this canvas. See the other one.' : from === to ? (HOSTED && !versions?.original && !versions?.named?.length ? 'There is no earlier version yet. Press "Keep this version" now, change something, and come back here.' : 'This is twice the same version. Choose another one.') : !HOSTED && from !== 'now' && to !== 'now' && unsaved ? 'No differences. Your unsaved edits count only in "Now".' : 'No differences between these two versions.'}
+                {loading ? 'Comparing…' : total ? 'No differences on this canvas. See the other one.' : from === to ? 'This is twice the same version. Choose another one.' : !HOSTED && from !== 'now' && to !== 'now' && unsaved ? 'No differences. Your unsaved edits count only in "Now".' : 'No differences between these two versions.'}
               </span>
             </div>
           )}

@@ -10,8 +10,16 @@ import * as hosted from './hosted';
 // (outside a browser, in tools/canvas/selftest.ts, there is no import.meta.env)
 const ENV: Partial<ImportMetaEnv> = import.meta.env ?? {};
 export const HOSTED = ENV.VITE_CUESPEC_DEMO === '1';
-/** The page that explains everything as a story (packages/web/public/learn.html). */
-export const STORY = `${ENV.BASE_URL ?? '/'}learn.html`;
+/** The website shows and explains; the canvas on somebody's own computer is for work and points there. */
+export const WEBSITE = HOSTED ? (ENV.BASE_URL ?? '/') : 'https://cuespec.vercel.app/';
+export const DOCS = `${WEBSITE}docs.html`;
+export const GITHUB = 'https://github.com/Piyush-Goyal45/cuespec';
+/**
+ * For links to GitHub. Browsers hand an ordinary link to GitHub over to its installed app, if somebody has that. A window that
+ * keeps its connection to this page (`rel="opener"`) stays in the browser. Only for a site we trust.
+ */
+export const IN_BROWSER = { target: '_blank', rel: 'opener' } as const;
+export const FORKFUL = 'https://cuespec-forkful.vercel.app/';
 
 /** A save that was refused because the file changed since it was opened. */
 export class ConflictError extends Error {}
@@ -91,21 +99,19 @@ export async function saveGraph(canvas: string | null, sectionId: string, graph:
   return HOSTED ? hosted.saveGraph(canvas, sectionId, graph, basedOn) : put(graphUrl(canvas, sectionId), graph, basedOn);
 }
 
-/** What can be compared: branches and commits; hosted, where there is no Git, the versions a person kept by name. */
+/** What can be compared: branches and commits; on the website, where there is no Git, the versions that come with the flows. */
 export interface VersionList {
   git: boolean;
   current: string | null;
   branches: string[];
   commits: { ref: string; subject: string; date: string }[];
-  named?: { id: string; name: string; at: string }[];
-  /** The example can be compared with how it came. */
-  original?: boolean;
+  kept?: { id: string; name: string }[];
 }
 export async function fetchVersions(): Promise<VersionList> {
   return HOSTED ? hosted.versions() : getJson<VersionList>('/api/versions', 'the versions');
 }
 
-/** All flows of one version. `ref` null = as saved. Hosted, `ref` is a kept version's id, or 'original'. */
+/** All flows of one version. `ref` null = as saved. On the website, `ref` is the id of a version. */
 export async function fetchFlows(ref: string | null): Promise<FlowVersion> {
   return HOSTED ? hosted.flows(ref) : getJson<FlowVersion>(`/api/versions/flows${ref === null ? '' : `?ref=${encodeURIComponent(ref)}`}`, 'that version');
 }
