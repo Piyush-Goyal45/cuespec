@@ -22,6 +22,8 @@
  *      case) can block what is below. A small red row stays red and stops nobody.
  */
 
+import { flowsWithoutTests, linesNotPassedOn } from '../canvas/gaps.mjs';
+
 /** Tests in this file share a setup or an order, so the file is one unit: it can't be split over workers. */
 export function isOrdered(source) {
   // Drop comments, but walk over strings: the glob '**/api/*' in a string looks like the start of one.
@@ -485,7 +487,11 @@ export function buildPlan({ graphs, tests, sources = new Map(), select = [], gat
   if (!select.length && elsewhere.size)
     notes.push({ title: `${elsewhere.size} coded ids on the canvas are not in this suite (phone flows run through the orchestration engine)`, lines: [] });
 
-  return { tasks, tests: tests.filter((t) => chosen.has(t.key)), readiness, gatesOf, isGate, followers, stops, rowsBeside, notes, unknownSelectors };
+  // what the map has and the tests don't: said with every full run, so that nobody has to look for it
+  const isTested = (n) => list(n.specRef).some((id) => known.has(id) || phoneIds.has(id) || /\.\w+$/.test(id));
+  const gaps = select.length ? null : { flows: flowsWithoutTests(graphs, isTested), lines: linesNotPassedOn(graphs, isTested, [...sources.values()].join('\n')) };
+
+  return { gaps, tasks, tests: tests.filter((t) => chosen.has(t.key)), readiness, gatesOf, isGate, followers, stops, rowsBeside, notes, unknownSelectors };
 }
 
 /** Which loop each unit belongs to (Tarjan's strongly connected components; a unit outside any loop is alone). */
@@ -522,6 +528,21 @@ function loops(units, producers) {
 }
 
 const short = (t) => (t.id ? t.title.replace(t.id, '').replace(/^[\s·:–-]+/, '') : (t.path ?? t.title)).slice(0, 78);
+
+/** The gaps as text: '' when there are none. */
+export function renderGaps(gaps) {
+  if (!gaps) return '';
+  const out = [];
+  if (gaps.flows.length) {
+    out.push(`No test yet, so nothing ran there (${gaps.flows.length} flow${gaps.flows.length > 1 ? 's' : ''} on the canvas):`);
+    for (const g of gaps.flows) out.push(`  - ${g.canvas}/${g.section}  ${g.flow}${g.all ? '' : `  only: ${g.steps.map((s) => `"${s.slice(0, 60)}"`).join(', ')}`}`);
+  }
+  if (gaps.lines.length) {
+    out.push(`${out.length ? '\n' : ''}Nothing is passed on here, so the test below makes the same thing again (passOn, docs/05-writing-web-tests.md):`);
+    for (const l of gaps.lines) out.push(`  - ${l.line}  (from ${l.from.slice(0, 70)})`);
+  }
+  return out.join('\n');
+}
 
 /** The plan as text, for the human who approves it. */
 export function renderPlan(plan, { workers, setup, full = plan.tests.length <= 60 } = {}) {

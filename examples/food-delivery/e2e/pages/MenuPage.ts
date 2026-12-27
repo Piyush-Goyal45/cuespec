@@ -40,6 +40,15 @@ export class MenuPage {
     return area.getByRole('article', { name, exact: true });
   }
 
+  /** The "Sold out" tag on a live dish (the switch beside it carries the same words, as its label). */
+  soldOutTag(name: string): Locator {
+    return this.dishIn(this.live, name).locator('span').filter({ hasText: 'Sold out' });
+  }
+
+  async switchSoldOut(name: string): Promise<void> {
+    await this.dishIn(this.live, name).getByRole('checkbox', { name: 'Sold out' }).click();
+  }
+
   async publish(): Promise<void> {
     await this.page.getByRole('button', { name: 'Publish menu' }).click();
   }

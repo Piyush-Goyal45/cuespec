@@ -335,7 +335,7 @@ body {
   visibility: hidden;
 }
 
-/* ---- PROTOTYPE: live tests ---- */
+/* ---- live tests: a light that goes round whatever is running ---- */
 .live-run {
   stroke-dasharray: 22 78;
   animation: live-run 2.2s linear infinite;
@@ -345,16 +345,13 @@ body {
     stroke-dashoffset: -100;
   }
 }
-.live-flow {
-  stroke: var(--surface);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 10 22;
-  animation: live-flow 0.7s linear infinite;
+.live-dot {
+  border-radius: 50% !important;
+  animation: live-dot 1.4s ease-in-out infinite;
 }
-@keyframes live-flow {
-  to {
-    stroke-dashoffset: -32;
+@keyframes live-dot {
+  50% {
+    opacity: 0.25;
   }
 }
 .live-tint {
@@ -362,7 +359,7 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .live-run,
-  .live-flow {
+  .live-dot {
     animation: none;
   }
 }

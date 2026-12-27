@@ -30,6 +30,11 @@ export class SiteHeader {
     return this.page.getByTestId('cart-count');
   }
 
+  /** The cart button: opens the restaurant the cart belongs to. */
+  async openCart(): Promise<void> {
+    await this.nav.getByRole('link', { name: 'Cart' }).click();
+  }
+
   get notificationsLink(): Locator {
     return this.nav.getByRole('link', { name: /^Notifications \(\d+\)$/ });
   }

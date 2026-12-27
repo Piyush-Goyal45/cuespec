@@ -13,7 +13,7 @@
  * Stand-ins: the licence registry answers by the number: FL-1… valid, FL-9… expired, FL-0… unreachable.
  */
 import { expect, test } from '../../../fixtures';
-import { expectAbsentAfterLoad, expectCleanMessage } from '../../../helpers/checks';
+import { expectAbsentAfterLoad, expectCleanMessage, expectKept } from '../../../helpers/checks';
 import { passOn } from '../../../helpers/relay';
 import { openAs } from '../../../helpers/session';
 import { textOf, valuesFor } from '../../../helpers/sheet';
@@ -48,6 +48,11 @@ APPLY_SHEET.cases.forEach((c, i) => {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(login.restaurantName);
         await expect(new RestaurantHomePage(page).history).toContainText('Application submitted');
       });
+      await test.step('SUBJECT — the new account works: sign in through the screen, in another browser', async () => {
+        const elsewhere = await actor('the same owner, new browser');
+        await new SignInPage(elsewhere).signIn(login);
+        await expect(elsewhere.getByRole('heading', { level: 1 })).toHaveText(login.restaurantName);
+      });
       passOn('ra-fill', login);
       return;
     }
@@ -55,9 +60,7 @@ APPLY_SHEET.cases.forEach((c, i) => {
     await test.step('SUBJECT — back on the step with the problem, with its message; nothing typed is lost', async () => {
       await expect(application.currentStep).toHaveText(`${stepOf(c.field) + 1}. ${STEP_NAMES[stepOf(c.field)]}`);
       await expect(application.input(c.field)).toHaveAccessibleDescription(c.expectedMessage);
-      for (const [field, v] of Object.entries(values)) {
-        if (field !== c.field && v.type === 'text') await expect(application.input(field)).toHaveValue(v.text);
-      }
+      await expectKept((field) => application.input(field), values);
     });
 
     await test.step('SUBJECT — no account was made: this email can\'t sign in', async () => {
@@ -126,9 +129,7 @@ test('E2E-03-012 · licence registry down: refused in place, nothing typed lost,
 
   await test.step('SUBJECT — still on the form, everything typed is kept', async () => {
     await expect(page.getByRole('heading', { name: 'Partner with us' })).toBeVisible();
-    for (const [field, v] of Object.entries(values)) {
-      if (v.type === 'text') await expect(application.input(field)).toHaveValue(v.text);
-    }
+    await expectKept((field) => application.input(field), values);
   });
 
   await test.step('AFFECTED — admin: no such restaurant anywhere', async () => {

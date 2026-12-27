@@ -10,6 +10,7 @@ const TIPS: [string, string][] = [
   ['Review', `A yellow card waits for you: read why on the right, then press "Mark reviewed"${HOSTED ? '' : ' and Save'}.`],
   ['Notes', 'Rules, reminders and open questions are not on the map. The Notes button above it opens them; add yours there.'],
   ['Compare', `Choose two versions${HOSTED ? '' : ': a branch, a commit, the saved files or your unsaved edits'}. It only looks and changes nothing.`],
+  ...(HOSTED ? [] : ([['Watch tests', 'While tests run on this computer, the map lights up by itself: green is running or passed, red failed, dashed grey was blocked. Click a card for its result.']] as [string, string][])),
   ['Light or dark', 'The moon or sun at the top right switches. Until you choose, it follows your computer.'],
   ['Share', `The ⋯ menu downloads all flows as one file. ${HOSTED ? 'Upload such a file to look at it here.' : 'Uploading such a file adds its sections beside yours.'}`],
   ['Undo', 'Ctrl+Z takes back any change, Ctrl+Y brings it back.'],

@@ -16,6 +16,10 @@ import { useGraphStore, hasUnsaved } from '../../packages/web/src/store/graphSto
 import { absolute, sizeOf } from '../../packages/web/src/store/view';
 import { compare, wordDiff } from '../../packages/web/src/store/compare';
 import { useCompareStore } from '../../packages/web/src/store/compareStore';
+import { marksOf, readShape } from '../../packages/web/src/live/marks';
+import type { MapSection } from '../../packages/web/src/live/marks';
+import type { LiveRun, LiveTest } from '../run/live-file.mjs';
+import { liveFile, tellLive } from '../run/live-file.mjs';
 
 const FLOW = {
   id: 'checkout',
@@ -36,11 +40,31 @@ const FLOW = {
   ],
 } as unknown as Graph;
 
+/** sign up (3 rows) -> verify -> saved customer; beside them a way in, and a step nobody has tested. */
+const TESTED = [
+  {
+    id: 'acc',
+    nodes: [
+      { id: 'st', type: 'workflow-start', workflowTitle: 'SIGN UP', version: '1' },
+      { id: 'open', type: 'action', action: 'Open the form', status: 'coded', expectedByRole: {} },
+      { id: 'fill', type: 'looper', action: 'Fill it', status: 'coded', specRef: 'T-1, T-2, T-3', sheetRef: 'x.csv', expectedByRole: {} },
+      { id: 'verify', type: 'action', kind: 'golden', action: 'Verify', status: 'coded', specRef: 'T-4', expectedByRole: {} },
+      { id: 'later', type: 'action', kind: 'variant', action: 'Later', status: 'refined', specRef: 'T-9', expectedByRole: {} },
+      { id: 'en', type: 'workflow-end', workflowTitle: 'SIGN UP', version: '1', produces: ['customer'] },
+      { id: 'saved', type: 'credential', key: 'savedCustomer', requires: ['customer'], produces: ['store'] },
+      { id: 'admin', type: 'credential', key: 'admin', produces: ['admin'] },
+    ],
+    edges: [['st', 'open'], ['open', 'fill'], ['fill', 'verify'], ['fill', 'later'], ['verify', 'en']].map(([source, target]) => ({ source, target })),
+  },
+] as unknown as MapSection[];
+const RUN = (tests: Record<string, LiveTest['s']>, over = false): LiveRun => ({ id: 'r', by: 'runner', startedAt: 0, endedAt: over ? 9 : null, stopped: false, tests: Object.fromEntries(Object.entries(tests).map(([k, s]) => [k, { s }])) });
+const shown = (run: LiveRun) => Object.fromEntries(Object.entries(marksOf(run, readShape(TESTED))).map(([k, m]) => [k.slice(5), m]));
+
 type Store = ReturnType<typeof useGraphStore.getState>;
 const S = (): Store => useGraphStore.getState();
 
 /** A project on disk with its server, without opening a port. */
-async function canvas(files: Record<string, unknown>, use: (c: { get: (u: string, h?: object) => Promise<any>; put: (u: string, b: unknown, h?: object) => Promise<any>; file: (f: string) => string; write: (f: string, t: string) => void; git: (...a: string[]) => string }) => Promise<void>) {
+async function canvas(files: Record<string, unknown>, use: (c: { dir: string; get: (u: string, h?: object) => Promise<any>; put: (u: string, b: unknown, h?: object) => Promise<any>; file: (f: string) => string; write: (f: string, t: string) => void; git: (...a: string[]) => string }) => Promise<void>) {
   const dir = mkdtempSync(join(tmpdir(), 'cuespec canvas '));
   const write = (f: string, text: string) => {
     mkdirSync(dirname(join(dir, f)), { recursive: true });
@@ -67,6 +91,7 @@ async function canvas(files: Record<string, unknown>, use: (c: { get: (u: string
     await use({
       get: (url, headers = {}) => app.inject({ method: 'GET', url, headers: { ...local, ...headers } }),
       put: (url, payload, headers = {}) => app.inject({ method: 'PUT', url, payload: payload as object, headers: { ...local, ...headers } }),
+      dir,
       file: (f) => readFileSync(join(dir, f), 'utf8'),
       write,
       git: (...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'core.autocrlf=false', '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
@@ -440,6 +465,47 @@ const cases: Record<string, () => void | Promise<void>> = {
       assert.equal(r.statusCode, 400);
       assert.match(r.json().message, /^Not saved\. card "pay": status /);
       assert.deepEqual(JSON.parse(file('web.json')), FLOW);
+    }),
+  // ---- live tests ----
+  'live: between two rows of a data sheet the card is under way, but nothing moves': () => {
+    const m = shown(RUN({ 'T-1': 'passed', 'T-2': 'waiting', 'T-3': 'waiting', 'T-4': 'waiting' }));
+    assert.deepEqual([m.fill!.s, m.fill!.now, m.fill!.done, m.fill!.total], ['running', false, 1, 3]);
+    assert.equal(shown(RUN({ 'T-1': 'passed', 'T-2': 'running', 'T-3': 'waiting', 'T-4': 'waiting' })).fill!.now, true);
+  },
+  'live: the way to a card lights up with it, and stays neutral when nobody got through': () => {
+    assert.equal(shown(RUN({ 'T-1': 'passed', 'T-2': 'waiting', 'T-3': 'waiting', 'T-4': 'waiting' })).open!.s, 'passed');
+    assert.equal(shown(RUN({ 'T-1': 'failed', 'T-2': 'failed', 'T-3': 'failed', 'T-4': 'blocked' }, true)).open!.s, 'waiting');
+  },
+  'live: a step without a test says so; a test that is not in this run is something else': () => {
+    const m = shown(RUN({ 'T-4': 'passed' }, true));
+    assert.deepEqual([m.later!.s, m.fill!.s, m.verify!.s], ['none', 'out', 'passed']);
+  },
+  'live: an account is saved by its own test, and one that is provided never turns green': () => {
+    const m = shown(RUN({ 'T-1': 'passed', 'T-2': 'passed', 'T-3': 'passed', 'T-4': 'passed' }, true));
+    assert.deepEqual([m.saved!.s, m.saved!.saved, m.en!.saved, m.admin], ['passed', true, undefined, undefined]);
+    assert.equal(shown(RUN({ 'T-1': 'passed', 'T-2': 'passed', 'T-3': 'passed', 'T-4': 'failed' }, true)).saved!.s, 'blocked');
+  },
+  'live: one red row makes the card red, and what is blocked is not red': () => {
+    const m = shown(RUN({ 'T-1': 'failed', 'T-2': 'passed', 'T-3': 'passed', 'T-4': 'blocked' }, true));
+    assert.deepEqual([m.fill!.s, m.fill!.failed, m.verify!.s], ['failed', 1, 'blocked']);
+  },
+  'live: the canvas server hands out what the runner tells, once per change': () =>
+    canvas({ 'manifest.json': manifest(web), 'web.json': FLOW }, async ({ get, dir }) => {
+      try {
+        assert.equal((await get('/api/live')).json().run, null);
+        const tell = tellLive(dir, { by: 'runner', tests: ['T-1', 'T-2'] });
+        tell.start('T-1');
+        const first = (await get('/api/live')).json();
+        assert.deepEqual([first.run.tests['T-1'].s, first.run.tests['T-2'].s, first.run.endedAt], ['running', 'waiting', null]);
+        assert.equal((await get(`/api/live?seen=${encodeURIComponent(first.stamp)}`)).statusCode, 204);
+        tell.end('T-1', { status: 'failed', error: '\u001b[31mred\u001b[39m words' });
+        tell.done();
+        const last = (await get(`/api/live?seen=${encodeURIComponent(first.stamp)}`)).json();
+        assert.equal(last.run.tests['T-1'].error, 'red words');
+        assert.ok(last.run.endedAt);
+      } finally {
+        rmSync(liveFile(dir), { force: true });
+      }
     }),
   'only this computer may use it: no other site, no foreign name': () =>
     canvas({ 'manifest.json': manifest(web), 'web.json': FLOW }, async ({ get }) => {

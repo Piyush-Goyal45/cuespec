@@ -22,10 +22,11 @@ import { fileURLToPath } from 'node:url';
 import { abs, loadConfig } from '../config.mjs';
 import { chooseDevice, devices } from '../orchestration/device.mjs';
 import { keepFullSpeed, wantsFullSpeed } from './full-speed.mjs';
+import { tellLive } from './live-file.mjs';
 import { MARK } from './live-reporter.mjs';
 import { chooseWorkers, machineId, memoryWarning } from './machine.mjs';
 import { judgePace, renderPace, usualTimes } from './pace.mjs';
-import { buildPlan, renderPlan } from './plan.mjs';
+import { buildPlan, renderGaps, renderPlan } from './plan.mjs';
 import { schedule } from './schedule.mjs';
 import { listTests, playwrightCli, readCanvas } from './suite.mjs';
 
@@ -162,6 +163,8 @@ const clock = () => {
 };
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const nameOf = (t) => t.id ?? t.path;
+const live = tellLive(abs(cfg, cfg.flowData), { by: 'runner', tests: plan.tests.map((t) => t.key) }); // the canvas shows it
+process.on('exit', () => live.done());
 
 function runTask(task, slots, onResult) {
   const args = [cli, 'test', `${escapeRe(task.file)}$`, `--project=${task.project}`, '--no-deps', `--workers=${slots}`];
@@ -186,6 +189,7 @@ function runTask(task, slots, onResult) {
     const same = task.tests.filter((x) => x.path === r.path);
     const t = same.find((x) => !results.has(x)) ?? same[0];
     if (!t) return;
+    if (r.status === 'begin') return void (results.has(t) || live.start(t.key));
     if (results.has(t)) {
       // a retry of an ordered file runs its earlier steps again: the worst result of a test is its result
       if (r.status !== 'failed' || r.pinned) return;
@@ -193,11 +197,13 @@ function runTask(task, slots, onResult) {
       const cause = task.tests.find((x) => results.get(x)?.status === 'failed' && x.key !== t.key);
       if (cause) why.set(t.key, cause.key);
       results.set(t, r);
+      live.blocked(t.key, cause?.key ?? null);
       file.write(`NOT RUN ${r.title}\n`);
       say(`${clock()}  ⊘ ${nameOf(t)}  not run: ${cause ? `${nameOf(cause)} failed` : 'its setup failed'}`);
       return onResult(t.key, 'blocked');
     }
     results.set(t, r);
+    live.end(t.key, { status: r.status, ms: r.ms, error: r.error, known: r.pinned });
     file.write(`${r.status.toUpperCase()} ${r.title}\n${r.error ?? ''}\n`);
     const mark = r.status === 'passed' ? '✓' : r.status === 'skipped' ? '-' : r.pinned ? '≈' : '✗';
     say(`${clock()}  ${mark} ${(t.id ? r.title : t.path).slice(0, 100)}  (${(r.ms / 1000).toFixed(1)}s)${r.pinned ? '  known bug, still failing as expected' : ''}`);
@@ -215,6 +221,7 @@ function runTask(task, slots, onResult) {
       for (const t of task.tests) {
         if (results.has(t)) continue;
         results.set(t, { status: 'failed', ms: 0, error: `Playwright ended without running this test. See ${log}` });
+        live.end(t.key, { status: 'failed', error: results.get(t).error });
         say(`${clock()}  ✗ ${nameOf(t)}  Playwright ended without running it: ${log}`);
       }
       resolve();
@@ -232,6 +239,7 @@ await schedule({
       for (const t of task.tests) {
         why.set(t.key, by);
         results.set(t, { status: 'blocked', ms: 0, error: null });
+        live.blocked(t.key, root(by));
       }
       say(`${clock()}  ⊘ ${task.tests.map(nameOf).join(', ')}  blocked: ${root(by)} failed`);
     },
@@ -239,6 +247,7 @@ await schedule({
   },
 });
 const wall = Date.now() - startedAt;
+live.done();
 rmSync(path.join(runDir, 'relay'), { recursive: true, force: true }); // it holds logins of test accounts, and is of no use now
 
 if (speed && !speed.on) say('\nWindows full speed could not be switched on (PowerShell may be blocked here), so keep the window you started this from in front.');
@@ -313,6 +322,8 @@ const roots = new Map();
 for (const { t } of blocked.filter((x) => why.has(x.t.key))) roots.set(root(t.key), [...(roots.get(root(t.key)) ?? []), nameOf(t)]);
 for (const [gate, ids] of roots) say(`  ${gate} failed, so ${ids.length} below it didn't run: ${[...new Set(ids)].join(', ')}`);
 if (wrongApp) say(`\n${wrongApp}`);
+const gaps = renderGaps(plan.gaps);
+if (gaps) say(`\n${gaps}`);
 if (pace) say(`\n${pace}`);
 if (existsSync(report)) say(`Report: npx --no-install playwright show-report "${report}"`);
 if (broken.length) say(`Playwright reported errors outside the tests. Read: ${broken.join(', ')}`);

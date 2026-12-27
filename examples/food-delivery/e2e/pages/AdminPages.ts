@@ -44,6 +44,10 @@ export class AdminPartnerPage {
     return this.page.getByRole('definition').nth(1);
   }
 
+  get history(): Locator {
+    return this.page.getByRole('list', { name: 'History' });
+  }
+
   get banner(): Locator {
     return this.page.getByRole('alert');
   }

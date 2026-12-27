@@ -15,6 +15,7 @@
  *     with its draft dish, to E2E-11-001.
  */
 import { expect, test } from '../../../fixtures';
+import { expectKept } from '../../../helpers/checks';
 import { passOn } from '../../../helpers/relay';
 import { openAs } from '../../../helpers/session';
 import { setupLabel } from '../../../helpers/setup-mode';
@@ -60,9 +61,7 @@ SHEET.cases.forEach((c, i) => {
       await test.step('SUBJECT — refused next to the field, still on the form, nothing typed lost', async () => {
         await expect(menu.input(c.field)).toHaveAccessibleDescription(c.expectedMessage);
         await expect(page.getByRole('heading', { name: 'Add dish' })).toBeVisible();
-        for (const [field, v] of Object.entries(values)) {
-          if (field !== c.field && v.type === 'text') await expect(menu.input(field)).toHaveValue(v.text);
-        }
+        await expectKept((field) => menu.input(field), values);
       });
       await test.step('SUBJECT — no dish was saved: the saved restaurant still has no draft dishes', async () => {
         await menu.open();

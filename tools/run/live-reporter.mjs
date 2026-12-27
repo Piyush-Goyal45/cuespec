@@ -1,5 +1,5 @@
 /**
- * Tells the runner about each test THE MOMENT it ends, as one marked line on stdout. Children of a gate start on
+ * Tells the runner about each test THE MOMENT it starts and ends, as one marked line on stdout. Children of a gate start on
  * that line, not when the whole file is done. Loaded by run.mjs; you never wire it yourself.
  */
 export const MARK = '@@cuespec ';
@@ -13,9 +13,16 @@ export function verdict({ status, expected, retry, retries }) {
   return status === 'passed' ? 'passed' : 'pinned'; // `test.fail()`: a known bug, failing as it should
 }
 
+/** Without the root, the project and the file. */
+const pathOf = (test) => test.titlePath().slice(3).join(' › ');
+
 export default class LiveReporter {
   /** Tests that didn't run because an earlier one failed. With retries they may still run, so tell only at the end. */
   notRun = new Map();
+
+  onTestBegin(test) {
+    process.stdout.write(`\n${MARK}${JSON.stringify({ path: pathOf(test), status: 'begin' })}\n`);
+  }
 
   onTestEnd(test, result) {
     const v = verdict({ status: result.status, expected: test.expectedStatus, retry: result.retry, retries: test.retries });
@@ -33,7 +40,7 @@ export default class LiveReporter {
     process.stdout.write(
       `\n${MARK}${JSON.stringify({
         title: test.title,
-        path: test.titlePath().slice(3).join(' › '), // without the root, the project and the file
+        path: pathOf(test),
         // a pinned known bug is not a red, but it proves no state either
         status: v === 'pinned' ? 'failed' : v === 'notrun' ? 'blocked' : v,
         pinned: v === 'pinned',

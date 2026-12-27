@@ -14,7 +14,9 @@ import { wantsFullSpeed } from './full-speed.mjs';
 import { verdict } from './live-reporter.mjs';
 import { drift, macFreeMB } from './machine.mjs';
 import { judgePace, renderPace, usualTimes } from './pace.mjs';
-import { buildPlan, isOrdered, renderPlan } from './plan.mjs';
+import { readEvents } from './live-file.mjs';
+import { buildPlan, isOrdered, renderGaps, renderPlan } from './plan.mjs';
+import { linesNotPassedOn } from '../canvas/gaps.mjs';
 import { schedule } from './schedule.mjs';
 import { folderFrom } from '../run-ledger/served-from.mjs';
 
@@ -354,6 +356,37 @@ const cases = {
   'the example and the template hand results on with the same file'() {
     const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r/g, '');
     assert.equal(read('../../examples/food-delivery/e2e/helpers/relay.ts'), read('../../templates/e2e/helpers/relay.ts'));
+  },
+
+  // ---- what an open canvas is told, and what is missing on the map ----
+  'live: a run that was killed is not running any more; a half-written last line is no problem'() {
+    const l = (o) => JSON.stringify({ run: 'a', at: 1, ...o });
+    const text = [l({ e: 'begin', pid: 1, tests: ['x', 'y'] }), l({ e: 'end', id: 'x', status: 'passed', ms: 5 }), l({ e: 'start', id: 'y' }), '{"run":"a","at":2,"e":"en'].join('\n');
+    assert.equal(readEvents(text, () => true).tests.y.s, 'running');
+    const dead = readEvents(text, () => false);
+    assert.deepEqual([dead.stopped, dead.tests.x.s, dead.tests.y.s], [true, 'passed', 'waiting']);
+  },
+
+  'live: an older run that is still writing does not get into the new one'() {
+    const text = [{ run: 'b', e: 'begin', pid: 1, tests: ['x'] }, { run: 'a', e: 'end', id: 'x', status: 'failed' }].map((o) => JSON.stringify(o)).join('\n');
+    assert.equal(readEvents(text, () => true).tests.x.s, 'waiting');
+  },
+
+  'gaps: flows without a test are named, a step that only leads there is not'() {
+    const g = graph(flow('a', [], 'E2E-A-1', ['x']), flow('b', ['x'], 'E2E-B-1', []));
+    g.nodes.push({ id: 'way', type: 'action', action: 'open the page' });
+    const plan = buildPlan({ graphs: [on('web', g)], tests: [T('E2E-A-1')] });
+    assert.deepEqual(plan.gaps.flows.map((f) => f.flow), ['B v1']);
+    assert.match(renderGaps(plan.gaps), /No test yet[\s\S]*web\/s  B v1/);
+    assert.equal(renderGaps(buildPlan({ graphs: [on('web', g)], tests: [T('E2E-A-1')], select: ['E2E-A-1'] }).gaps), ''); // not when you asked for one test
+  },
+
+  'gaps: a line on which nothing is passed on is named; a saved account and a suite without the relay are not'() {
+    const g = graph(flow('a', [], 'E2E-A-1', ['x', 'y']), flow('b', ['x', 'y'], 'E2E-B-1', []), flow('s', [], 'E2E-S-1', ['acc']), flow('u', ['acc'], 'E2E-U-1', []));
+    g.nodes.push({ id: 'st', type: 'credential', key: 'st', requires: ['acc'], produces: ['z'] });
+    const lines = (text) => linesNotPassedOn([on('web', g)], () => true, text).map((l) => l.line);
+    assert.deepEqual(lines("passOn('x', order)"), ['y']);
+    assert.deepEqual(lines('no relay here'), []);
   },
 
   // ---- the order inside one workflow ----

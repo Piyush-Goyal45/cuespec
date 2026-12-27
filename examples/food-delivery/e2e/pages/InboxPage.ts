@@ -29,6 +29,11 @@ export class InboxPage {
     return this.list.getByRole('listitem', { name: `Email: ${subject}` }).filter({ hasText: `To ${this.recipient}` });
   }
 
+  /** Every email to the address passed to `openFor`, whatever its subject. */
+  get toRecipient(): Locator {
+    return this.list.getByRole('listitem').filter({ hasText: `To ${this.recipient}` });
+  }
+
   async clickLinkIn(subject: string, linkText: string): Promise<void> {
     await this.email(subject).getByRole('link', { name: linkText }).click();
   }

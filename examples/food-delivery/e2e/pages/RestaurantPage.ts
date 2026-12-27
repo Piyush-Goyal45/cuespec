@@ -13,6 +13,14 @@ export class RestaurantPage {
     for (let i = 0; i < quantity; i += 1) await this.dish(dish).getByRole('button', { name: 'Add' }).click();
   }
 
+  async removeOne(dish: string): Promise<void> {
+    await this.cart.getByRole('button', { name: `Remove one ${dish}` }).click();
+  }
+
+  get status(): Locator {
+    return this.page.getByText('Open', { exact: true });
+  }
+
   get cart(): Locator {
     return this.page.getByRole('complementary', { name: 'Your cart' });
   }
@@ -22,8 +30,12 @@ export class RestaurantPage {
     return this.page.getByTestId('cart-subtotal');
   }
 
+  get noteInput(): Locator {
+    return this.cart.getByLabel('Note for the restaurant');
+  }
+
   async writeNote(note: string): Promise<void> {
-    await this.cart.getByLabel('Note for the restaurant').fill(note);
+    await this.noteInput.fill(note);
   }
 
   get checkoutButton(): Locator {

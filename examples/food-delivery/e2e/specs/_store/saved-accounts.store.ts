@@ -19,6 +19,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { AccountsApi } from '../../api/AccountsApi';
 import { ForkfulApi } from '../../api/ForkfulApi';
+import { RestaurantsApi } from '../../api/RestaurantsApi';
 import type { Login, RestaurantLogin } from '../../helpers/types';
 import { buildApprovedRestaurant, buildVerifiedCustomer } from '../web/accounts/accounts.reach';
 
@@ -54,13 +55,20 @@ function read<T extends Login>(kind: 'customer' | 'restaurant'): Saved<T> | null
   }
 }
 
+/** It still signs in, and the restaurant's menu is still empty: a bug that saved a dish by mistake must not spoil later runs. */
+async function usable(api: ForkfulApi, kind: 'customer' | 'restaurant', login: Login): Promise<boolean> {
+  const accounts = new AccountsApi(api);
+  if (!(await accounts.stillWorks(login))) return false;
+  return kind === 'customer' || (await new RestaurantsApi(api.as(await accounts.signIn(login))).dishCount()) === 0;
+}
+
 async function get<T extends Login>(browser: Browser, kind: 'customer' | 'restaurant', build: (page: Page) => Promise<T>): Promise<T> {
   const saved = read<T>(kind);
   if (saved && run() && saved.run === run()) return saved.login;
   return test.step(`SETUP — the saved ${kind}`, async () => {
     const context = await browser.newContext({ baseURL: process.env.E2E_BASE_URL });
     try {
-      if (saved && (await new AccountsApi(new ForkfulApi(context.request)).stillWorks(saved.login))) return saved.login;
+      if (saved && (await usable(new ForkfulApi(context.request), kind, saved.login))) return saved.login;
       const login = await build(await context.newPage());
       save(kind, login);
       return login;

@@ -9,17 +9,24 @@
  * Known bugs held red: none.
  */
 import { expect, test } from '../../../fixtures';
-import { expectCleanMessage } from '../../../helpers/checks';
-import { textOf } from '../../../helpers/sheet';
+import { expectCleanMessage, expectKept } from '../../../helpers/checks';
+import type { FieldValue } from '../../../helpers/types';
 import { AdminCustomersPage } from '../../../pages/AdminPages';
 import { InboxPage } from '../../../pages/InboxPage';
+import { SignInPage } from '../../../pages/SignInPage';
 import { SignUpPage } from '../../../pages/SignUpPage';
 import { getPlatformAdmin } from '../../_store/platform-admin.provided';
 import { newCustomer, submitSignUp } from './customer-sign-up.golden';
 
 test('E2E-02-001 · email already used: refused with "Sign in instead?", everything typed kept, no second account, no email', { tag: '@env:all' }, async ({ page, actor, saved }) => {
   const owner = await saved.customer();
-  const values = { ...newCustomer().values, email: { type: 'text', text: owner.email } } as const;
+  // somebody else's name and password, so that overwriting the owner's account would show
+  const values: Record<string, FieldValue> = {
+    ...newCustomer().values,
+    name: { type: 'text', text: 'Robin Vale' },
+    password: { type: 'text', text: 'another-pass-2' },
+    email: { type: 'text', text: owner.email },
+  };
   const form = new SignUpPage(page);
 
   await test.step('SUBJECT — sign up with an email that already has an account', async () => {
@@ -29,15 +36,19 @@ test('E2E-02-001 · email already used: refused with "Sign in instead?", everyth
 
   await test.step('SUBJECT — still on the form, everything typed is kept', async () => {
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
-    for (const field of ['name', 'email', 'phone', 'password'] as const) await expect(form.input(field)).toHaveValue(textOf(values, field));
-    await expect(form.input('terms')).toBeChecked();
+    await expectKept((field) => form.input(field), values);
   });
 
-  await test.step('AFFECTED — customer: no new email, only the two from their own sign-up', async () => {
+  await test.step('AFFECTED — customer: no email of any kind, only the two from their own sign-up', async () => {
     const inbox = new InboxPage(page);
     await inbox.openFor(owner.email);
     await expect(inbox.email('Welcome to Forkful')).toHaveCount(1); // the list has loaded
     await expect(inbox.email('Verify your Forkful email')).toHaveCount(1);
+    await expect(inbox.toRecipient).toHaveCount(2);
+  });
+
+  await test.step('AFFECTED — customer: their account is untouched, their own password still works', async () => {
+    await new SignInPage(await actor('customer')).signIn(owner);
   });
 
   await test.step('AFFECTED — admin: still one customer with this email, still Verified', async () => {
@@ -45,5 +56,6 @@ test('E2E-02-001 · email already used: refused with "Sign in instead?", everyth
     await customers.open();
     await expect(customers.row(owner.email)).toHaveCount(1);
     await expect(customers.row(owner.email)).not.toContainText('Not verified');
+    await expect(customers.row(owner.email)).not.toContainText('Robin Vale');
   });
 });

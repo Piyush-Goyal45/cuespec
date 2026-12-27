@@ -7,6 +7,7 @@
  *            other two make a fresh one with the reacher buildRestaurantInReview — never seeded
  *            · admin-login (PROVIDED by the environment: specs/_store/platform-admin.provided.ts)
  * Produces:  approved-restaurant (1.1) · rejected-restaurant (1.2) · nothing (1.3)
+ * Goes on:   E2E-04-002 passes the rejected restaurant to E2E-05-001
  * Saves:     E2E-04-001 saves the approved restaurant (specs/_store/saved-accounts.store.ts)
  * Roles:     admin (actor) · restaurant (the applicant) · restaurant-other (another applicant: must see nothing)
  * Tests:     ar-approve → E2E-04-001 · ar-reject → E2E-04-002 · ar-noreason → E2E-04-003
@@ -15,6 +16,7 @@
  */
 import { expect, test } from '../../../fixtures';
 import { expectAbsentAfterLoad } from '../../../helpers/checks';
+import { passOn } from '../../../helpers/relay';
 import { openAs } from '../../../helpers/session';
 import { setupLabel } from '../../../helpers/setup-mode';
 import { startFrom } from '../../../helpers/start';
@@ -25,8 +27,8 @@ import { NotificationsPage } from '../../../pages/NotificationsPage';
 import { RestaurantHomePage } from '../../../pages/RestaurantHomePage';
 import { getPlatformAdmin } from '../../_store/platform-admin.provided';
 import { saveRestaurant } from '../../_store/saved-accounts.store';
-import { buildRestaurantInReview } from './accounts.reach';
-import { approveRestaurant } from './admin-review.golden';
+import { REJECT_REASON, buildRestaurantInReview } from './accounts.reach';
+import { approveRestaurant, rejectRestaurant } from './admin-review.golden';
 
 test('E2E-04-001 · approved: leaves the queue, restaurant told and its menu unlocked, restaurant-other sees nothing', { tag: '@env:all' }, async ({ page, actor }) => {
   const applicant = await startFrom<RestaurantLogin>(
@@ -76,20 +78,21 @@ test('E2E-04-001 · approved: leaves the queue, restaurant told and its menu unl
 });
 
 test('E2E-04-002 · rejected with a reason: listed as Rejected, the reason reaches the restaurant word for word, it can resubmit', { tag: '@env:all' }, async ({ page, actor }) => {
-  const reason = 'The licence photo is unreadable';
+  const reason = REJECT_REASON;
   const applicant = await test.step(`${setupLabel()} — a fresh restaurant held for review`, async () => buildRestaurantInReview(page));
   const admin = await actor('admin', getPlatformAdmin());
   const partners = new AdminPartnersPage(admin);
 
   await test.step('SUBJECT — the admin rejects it with a reason', async () => {
-    await partners.openFromQueue(applicant.restaurantName);
-    await new AdminPartnerPage(admin).reject(reason);
+    await rejectRestaurant(admin, applicant.restaurantName, reason);
   });
 
-  await test.step('SUBJECT — admin: Rejected, with the reason, under All partners', async () => {
+  await test.step('SUBJECT — admin: Rejected, with the reason, under All partners; gone from the queue', async () => {
     const row = partners.row('All partners', applicant.restaurantName);
     await expect(row).toContainText('Rejected');
     await expect(row).toContainText(reason);
+    await partners.openTab('Review queue', applicant.restaurantName);
+    await expectAbsentAfterLoad(partners.list('Review queue'), partners.row('Review queue', applicant.restaurantName));
   });
 
   await test.step('AFFECTED — restaurant: email + notice carry the reason, menu still locked, can resubmit', async () => {
@@ -106,6 +109,8 @@ test('E2E-04-002 · rejected with a reason: listed as Rejected, the reason reach
     await inbox.openFor(applicant.email);
     await expect(inbox.email('Your Forkful application')).toContainText(text);
   });
+
+  passOn('rejected-restaurant', applicant);
 });
 
 test('E2E-04-003 · reject without a reason: refused in place "Tell the restaurant why.", still in the queue', { tag: '@env:all' }, async ({ page, actor }) => {

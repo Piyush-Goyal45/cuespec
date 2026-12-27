@@ -16,7 +16,7 @@ import { RestaurantHomePage } from '../../../pages/RestaurantHomePage';
 export const APPLY_SHEET = readSheet('accounts', 'sheets/restaurant-apply.csv');
 
 /** What the registry's stand-in answers to each licence number. */
-const LICENCES = { valid: 'FL-100200', expired: 'FL-900300', unreachable: 'FL-000400' } as const;
+export const LICENCES = { valid: 'FL-100200', expired: 'FL-900300', unreachable: 'FL-000400' } as const;
 export type Licence = keyof typeof LICENCES;
 
 /** Who this application makes an account for. */

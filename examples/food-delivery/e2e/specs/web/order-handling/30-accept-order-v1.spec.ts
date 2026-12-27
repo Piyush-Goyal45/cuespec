@@ -7,8 +7,9 @@
  *            buildPlacedOrder (orders are consumable). E2E_SETUP=api builds it through the app's own API, E2E_SETUP=ui
  *            through the screens.
  * Produces:  accepted-order (1.1) · rejected-order (1.2) · nothing (1.3)
- * Roles:     restaurant (actor) · customer (told) · courier (never offered a rejected order: Courier App canvas)
+ * Roles:     restaurant (actor) · customer (told) · courier (never offered a rejected order: NOT covered, it needs a phone)
  * Tests:     oa-accept → E2E-30-001 · oa-reject → E2E-30-002 · oa-noreason → E2E-30-003
+ * Goes on:   E2E-30-001 passes the accepted order to E2E-31-001
  * Reach:     oa-open (Orders → Incoming → click the order) is driven inside every test.
  * Known bugs held red: none.
  *
@@ -16,6 +17,7 @@
  */
 import { expect, test } from '../../../fixtures';
 import { expectAbsentAfterLoad } from '../../../helpers/checks';
+import { passOn } from '../../../helpers/relay';
 import { openAs } from '../../../helpers/session';
 import { setupLabel } from '../../../helpers/setup-mode';
 import { startFrom } from '../../../helpers/start';
@@ -40,6 +42,9 @@ test('E2E-30-001 · accepted with 20 min: moves Incoming → Preparing, the cust
 
   await test.step('SUBJECT — the restaurant opens the order from Incoming and accepts it with 20 minutes', async () => {
     await kitchen.openIncoming(order.number);
+    await expect(kitchen.detail).toContainText('2 × Pad Thai');
+    await expect(kitchen.detail).toContainText('1 × Spring rolls');
+    await expect(kitchen.detail).toContainText(`Note: ${order.note}`);
     await kitchen.accept(20);
   });
 
@@ -57,11 +62,13 @@ test('E2E-30-001 · accepted with 20 min: moves Incoming → Preparing, the cust
     await notices.open();
     await expect(notices.notice(`The restaurant accepted your order ${order.number}`)).toHaveCount(1);
   });
+
+  passOn('accepted-order', order);
 });
 
 test('E2E-30-002 · rejected "Out of rice noodles": in History as Rejected, the customer sees the reason and the $36.49 refund', {
   tag: '@env:all',
-  annotation: { type: 'covered-elsewhere', description: 'courier: never offered a rejected order — proven on the Courier App canvas (Dispatch)' },
+  annotation: { type: 'not-covered', description: 'courier: "is never offered the order" — no test proves it. It needs a phone that is online meanwhile' },
 }, async ({ page, actor, saved }) => {
   const reason = 'Out of rice noodles';
   const kitchenPage = await actor('restaurant');
@@ -74,8 +81,10 @@ test('E2E-30-002 · rejected "Out of rice noodles": in History as Rejected, the 
     await kitchen.reject(reason);
   });
 
-  await test.step('SUBJECT — restaurant: the order is in History as Rejected', async () => {
+  await test.step('SUBJECT — restaurant: moved from Incoming to History, as Rejected', async () => {
     await expect(kitchen.row('History', order.number)).toContainText('Rejected');
+    await kitchen.openTab('Incoming');
+    await expect(kitchen.list('Incoming')).toHaveText('No orders here yet.'); // a fresh restaurant: this was its only order
   });
 
   await test.step('AFFECTED — customer: Rejected, the reason word for word, the exact amount paid refunded', async () => {

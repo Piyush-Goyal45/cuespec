@@ -161,6 +161,10 @@ It reads the order from the canvas, so nobody writes it down twice:
   canvas waits for a Store only if its workflow `requires` it.
 - **A gate is red for a bug you already know?** `--past E2E-21-006` runs what is below it. The gate still counts as red.
 
+**What is missing says itself.** After a full run the runner lists the flows that have no test yet, and the lines on which no
+test passes its result on. `node e2e/cuespec.cjs validate` says the same after a change to the map. And while the tests run, an
+open canvas shows it: [Watching tests run](canvas.md#watching-tests-run).
+
 Playwright still runs every test; the runner only decides **when** each one starts. The result is one normal HTML
 report, plus one ledger line per spec file, with `BLOCKED` where nothing ran ([08](08-run-ledger-and-triage.md)). When
 the run was slower than usual, the runner says whether to suspect the machine or a few tests

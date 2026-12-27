@@ -8,6 +8,7 @@ import { useGraphStore } from '../store/graphStore';
 import { groupsOf, sectionKey, splitId } from '../store/edits';
 import { boxName, isBox, sectionsOn } from '../store/view';
 import { HOSTED } from '../lib/api';
+import { LiveResults } from '../live/LiveLayer';
 import { NODE_TYPE_META, nodeHeadline } from '../lib/nodeMeta';
 import type { FieldProps, SelectProps, ExpectedEditorProps } from './types';
 
@@ -297,6 +298,8 @@ export function Inspector() {
         <code className="text-xs text-muted-foreground">{node.id}</code>
         <DeleteButton onClick={() => void deleteSelected()} />
       </div>
+
+      <LiveResults id={selectedId} />
 
       {node.review && (
         <div data-tour="review" className="border border-amber-500 bg-warn p-2 text-xs">

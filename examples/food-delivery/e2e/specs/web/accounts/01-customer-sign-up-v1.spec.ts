@@ -13,6 +13,7 @@
  * with ONE field changed, and each row is its own test: one red row never hides the others.
  */
 import { expect, test } from '../../../fixtures';
+import { expectKept } from '../../../helpers/checks';
 import { passOn } from '../../../helpers/relay';
 import { textOf, valuesFor } from '../../../helpers/sheet';
 import { startFrom } from '../../../helpers/start';
@@ -20,6 +21,7 @@ import type { Login } from '../../../helpers/types';
 import { AdminCustomersPage } from '../../../pages/AdminPages';
 import { HomePage } from '../../../pages/HomePage';
 import { InboxPage } from '../../../pages/InboxPage';
+import { SignInPage } from '../../../pages/SignInPage';
 import { SignUpPage } from '../../../pages/SignUpPage';
 import { getPlatformAdmin } from '../../_store/platform-admin.provided';
 import { saveCustomer } from '../../_store/saved-accounts.store';
@@ -52,9 +54,8 @@ SIGN_UP_SHEET.cases.forEach((c, i) => {
       await test.step('SUBJECT — refused next to the field, nothing typed is lost', async () => {
         await expect(form.input(c.field)).toHaveAccessibleDescription(c.expectedMessage);
         await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible(); // still on the form
-        for (const [field, v] of Object.entries(values)) {
-          if (field !== c.field && v.type === 'text') await expect(form.input(field)).toHaveValue(v.text);
-        }
+        await expectKept((field) => form.input(field), values);
+        await expect(page.getByRole('link', { name: 'Terms of use (version 3)' })).toBeVisible();
       });
     }
 
@@ -99,6 +100,12 @@ test('E2E-01-009 · verified: lands signed in with the first name, "Welcome" ema
     await customers.open();
     await expect(customers.row(login.email)).toContainText('Verified');
     await expect(customers.row(login.email)).not.toContainText('Not verified');
+  });
+
+  await test.step('SUBJECT — the new account works: sign in through the screen, in another browser', async () => {
+    const elsewhere = await actor('the same customer, new browser');
+    await new SignInPage(elsewhere).signIn(login);
+    await expect(elsewhere.getByRole('heading', { level: 1 })).toHaveText('Hungry, Sam?');
   });
 
   saveCustomer(login);

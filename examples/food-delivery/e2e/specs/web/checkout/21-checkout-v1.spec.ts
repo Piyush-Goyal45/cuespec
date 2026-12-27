@@ -7,7 +7,7 @@
  *            the saved customer fills the cart through the UI (FILL CART v1.1 golden)
  * Produces:  placed-order (1.1) · returned-to-cart (1.2)
  * Roles:     customer (actor) · restaurant (receives the order) · restaurant-other (must see nothing)
- *            · courier (nothing yet: proven on the Courier App canvas, Dispatch)
+ *            · courier (nothing yet: NOT covered, it needs a phone that is online meanwhile)
  * Tests:     co-address (looper, sheets/delivery-address.csv) → E2E-21-001…005 · co-pay → E2E-21-006
  *            · co-declined → E2E-21-007
  * Known bugs held red: none.
@@ -15,10 +15,10 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../../fixtures';
-import { expectAbsentAfterLoad, expectCleanMessage } from '../../../helpers/checks';
+import { expectAbsentAfterLoad, expectCleanMessage, expectKept } from '../../../helpers/checks';
 import { passOn } from '../../../helpers/relay';
 import { openAs, openTab, tabState } from '../../../helpers/session';
-import { textOf, valuesFor } from '../../../helpers/sheet';
+import { valuesFor } from '../../../helpers/sheet';
 import { setupLabel } from '../../../helpers/setup-mode';
 import { startFrom } from '../../../helpers/start';
 import type { Login } from '../../../helpers/types';
@@ -33,7 +33,7 @@ import { buildLiveMenu } from '../menu/menu.reach';
 import { ADDRESS_SHEET, KITCHEN_NOTE, fillCart, payForCart, type FilledCart } from './checkout.golden';
 import type { BuiltOrder } from './checkout.reach';
 
-const COURIER = { type: 'covered-elsewhere', description: 'courier: not offered anything yet — proven on the phone (Courier App canvas, Dispatch)' };
+const COURIER = { type: 'not-covered', description: 'courier: "is not offered anything yet" — no test proves it. It needs a phone that is online while the order waits' };
 
 /** SETUP: the customer (`page`) with a filled cart, and the restaurant (`kitchen`) signed in. Always a fresh one. */
 async function freshCart(page: Page, kitchen: Page, customer: Login): Promise<FilledCart> {
@@ -89,9 +89,7 @@ ADDRESS_SHEET.cases.forEach((c, i) => {
     } else {
       await test.step('SUBJECT — refused next to the field, the rest of the address kept, Pay disabled', async () => {
         await expect(checkout.input(c.field)).toHaveAccessibleDescription(c.expectedMessage);
-        for (const field of ['street', 'city', 'zip'].filter((f) => f !== c.field)) {
-          await expect(checkout.input(field)).toHaveValue(textOf(values, field));
-        }
+        await expectKept((field) => checkout.input(field), values);
         await expect(checkout.payButton).toBeDisabled();
       });
     }
@@ -140,17 +138,28 @@ test('E2E-21-007 · card declined: refused in place, cart and address kept, no o
   await test.step(`${setupLabel()} — a fresh filled cart`, async () => freshCart(page, kitchenPage, customer));
   const checkout = new CheckoutPage(page);
 
+  const address = valuesFor(ADDRESS_SHEET, ADDRESS_SHEET.cases[0], '21');
+
   await test.step('SUBJECT — the baseline address, then the card the bank always declines', async () => {
     await new RestaurantPage(page).checkout();
-    await checkout.enterAddress(valuesFor(ADDRESS_SHEET, ADDRESS_SHEET.cases[0], '21'));
+    await checkout.enterAddress(address);
     await checkout.payWith(TEST_CARDS.declined);
   });
 
-  await test.step('SUBJECT — "Your card was declined. Try another card." and nothing is lost', async () => {
+  await test.step('SUBJECT — "Your card was declined. Try another card.", still on the checkout, the address kept', async () => {
     await expectCleanMessage(checkout.banner, 'Your card was declined. Try another card.');
-    await expect(checkout.input('street')).toHaveValue('12 Elm St'); // the address is kept
-    await expect(new SiteHeader(page).cartCount).toHaveText('3'); // the cart is kept (returned-to-cart)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checkout'); // still here, no confirmation
+    await expectKept((field) => checkout.input(field), address);
+  });
+
+  await test.step('SUBJECT — the cart is kept: open it, everything is still in it (returned-to-cart)', async () => {
+    // Opened, not read from the header: the number there was drawn before the card was declined and proves nothing.
+    await new SiteHeader(page).openCart();
+    const shop = new RestaurantPage(page);
+    await expect(shop.cart).toContainText('2 × Pad Thai');
+    await expect(shop.cart).toContainText('1 × Spring rolls');
+    await expect(shop.subtotal).toHaveText('Subtotal $31.00');
+    await expect(shop.noteInput).toHaveValue(KITCHEN_NOTE);
   });
 
   await test.step('AFFECTED — restaurant: Incoming is empty (the list loaded, and there is no order)', async () => {

@@ -79,7 +79,7 @@ function findCueSpec() {
 }
 
 /**
- * For playwright.config.ts: the run history and the BROKEN / VERDICT summary. The tests themselves don't need CueSpec,
+ * For playwright.config.ts: the run history, the BROKEN / VERDICT summary, and the live view on an open canvas. The tests themselves don't need CueSpec,
  * so without it they still run, and it says once that the run isn't recorded.
  * @returns {[string][]}
  */

@@ -1,15 +1,11 @@
 import { BaseEdge, EdgeLabelRenderer, Position, getSmoothStepPath, useInternalNode, type EdgeProps, type InternalNode, type Node } from '@xyflow/react';
 import { useMemo, type CSSProperties } from 'react';
 import type { PmEdge, XY } from './types';
-import { LIVE } from '../live/live';
-import { lineColour, useLiveLine } from '../live/LiveLayer';
 import { orthogonalRoute, routeAroundNodes, toSvgPath, type Axis, type Rect, type Side } from './edgePath';
 
 const axisOf = (p: Position): Axis => (p === Position.Left || p === Position.Right ? 'h' : 'v');
 const sideOf = (p: Position): Side =>
   p === Position.Top ? 'top' : p === Position.Bottom ? 'bottom' : p === Position.Left ? 'left' : 'right';
-
-const useLine = LIVE ? useLiveLine : () => undefined;
 
 /** Absolute rect of a node, once React Flow has measured it. */
 function rectOf(node: InternalNode<Node> | undefined): Rect | null {
@@ -40,7 +36,6 @@ export function FlowEdge({
   data,
   selected,
 }: EdgeProps<PmEdge>) {
-  const live = useLine(target);
   const sRect = rectOf(useInternalNode(source));
   const tRect = rectOf(useInternalNode(target));
   const sAxis = axisOf(sourcePosition);
@@ -94,7 +89,7 @@ export function FlowEdge({
   // so two edges sharing a handle stop reading as one, and the motion traces the picked path.
   const resolved: CSSProperties = selected
     ? { ...style, stroke: 'var(--line-selected)', strokeWidth: 2.75 }
-    : { strokeWidth: 1.5, ...style, ...(live === 'blocked' ? { stroke: lineColour(live), strokeDasharray: '4 6' } : {}) };
+    : { strokeWidth: 1.5, ...style };
 
   return (
     <>
@@ -105,8 +100,6 @@ export function FlowEdge({
         interactionWidth={26}
         className={selected ? 'pm-edge-selected' : undefined}
       />
-      {live && live !== 'waiting' && live !== 'blocked' && <path d={path} fill="none" stroke={lineColour(live)} strokeWidth={4} />}
-      {live === 'running' && <path d={path} className="live-flow" fill="none" />}
       {label && (
         <EdgeLabelRenderer>
           <div

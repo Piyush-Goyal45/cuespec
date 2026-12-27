@@ -36,6 +36,10 @@ export class KitchenOrdersPage {
     return this.page.getByLabel('Order status');
   }
 
+  get detail(): Locator {
+    return this.page.getByRole('main');
+  }
+
   get banner(): Locator {
     return this.page.getByRole('alert');
   }

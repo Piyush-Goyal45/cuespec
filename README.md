@@ -67,10 +67,10 @@ That project's own tests are private and not part of this repo.
 
 | Part | What it is |
 | --- | --- |
-| **CueSpec Canvas** ([`packages/`](packages)) | A web app that shows your flows as a map: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Edit it by hand with undo, and compare two branches on the map. In your project the flows are plain JSON in your repo. [Features](docs/canvas.md) |
+| **CueSpec Canvas** ([`packages/`](packages)) | A web app that shows your flows as a map: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Edit it by hand with undo, compare two branches on the map, and watch your tests run on it. In your project the flows are plain JSON in your repo. [Features](docs/canvas.md) |
 | **CueSpec QA:** the method ([`docs/`](docs)) | How to do flow-first, never-seed, assert-what-should-happen E2E with agents, and the reasons behind every rule. |
 | **CueSpec QA:** the instructions ([`templates/`](templates)) | Ready-to-adapt `AGENTS.md` files and QA contracts that give every agent conversation the full context, plus constraint, decision and progress templates. |
-| **CueSpec QA:** the tools ([`tools/`](tools), [`harness/`](harness)) | Web + phone **co-run engine** (one test, two devices), **change tracking** (change cards → sealed prediction → related tests → score), a **parallel runner** that proves a parent flow once and then runs everything below it together, a durable **run ledger**, a **triage** reporter, a **flow checker**. |
+| **CueSpec QA:** the tools ([`tools/`](tools), [`harness/`](harness)) | Web + phone **co-run engine** (one test, two devices), **change tracking** (change cards → sealed prediction → related tests → score), a **parallel runner** that proves a parent flow once and then runs everything below it together, a durable **run ledger**, a **triage** reporter, a **flow checker** that also names the flows without a test. |
 | **Both:** the skills ([`skills/`](skills), [`agents/`](agents)) | Instructions any AI coding agent can follow: start, set up, draft a flow, write tests, triage, track a change, resume. Two more are for a second agent with a fresh view: the test reviewer and the impact predictor. |
 | **Both:** the example ([`examples/food-delivery`](examples/food-delivery)) | *Forkful*, a made-up food-delivery app: 123 cards on a web canvas and a courier-app canvas, plus worked test samples. |
 

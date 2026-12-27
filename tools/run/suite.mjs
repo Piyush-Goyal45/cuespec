@@ -52,7 +52,8 @@ export async function listTests(cfg, env) {
         const id = idRe.exec(spec.title)?.[0] ?? null;
         if (isPhoneHalf(file)) {
           phoneHalves.add(file);
-          if (id) phoneIds.add(id);
+          // their ids look different from the web ones (E2E-DP-001), so take everything that looks like an id
+          for (const x of spec.title.match(/\b[A-Z0-9]+(?:-[A-Z0-9]+)+\b/g) ?? []) phoneIds.add(x);
           continue;
         }
         const where = [...describes, spec.title].join(' › '); // two describes may each hold a test called "saves"

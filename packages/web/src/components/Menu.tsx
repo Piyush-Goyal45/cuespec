@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BookOpen, CircleHelp, Download, ExternalLink, GraduationCap, Lightbulb, MoreHorizontal, Sparkles, Upload } from 'lucide-react';
+import { Activity, BookOpen, CircleHelp, Download, ExternalLink, GraduationCap, Lightbulb, MoreHorizontal, Sparkles, Upload } from 'lucide-react';
 import { DOCS, GITHUB, HOSTED, IN_BROWSER, WEBSITE } from '../lib/api';
 import { useSpaces } from '../store/spaces';
+import { useLive } from '../live/live';
 import { cn } from '../utilities/cn';
 import { STEPS_IN } from './tourSteps';
 
@@ -87,6 +88,7 @@ function pickFile(): void {
 /** What one needs now and then. New things go here, so that the bar stays calm. */
 export function MoreMenu() {
   const { download } = useSpaces.getState();
+  const lastRun = useLive((s) => !HOSTED && s.run !== null && !s.open);
   return (
     <Menu
       name="More"
@@ -94,6 +96,7 @@ export function MoreMenu() {
       items={[
         { icon: <Download size={14} />, label: 'Download', about: 'All flows as one file', go: () => void download() },
         { icon: <Upload size={14} />, label: 'Upload a file', about: HOSTED ? 'Look at flows somebody sent you' : 'Adds its sections beside yours', go: pickFile },
+        ...(lastRun ? [{ icon: <Activity size={14} />, label: 'Last test run', about: 'Show on the map what passed and what didn\'t', go: () => useLive.getState().show() }] : []),
       ]}
     />
   );

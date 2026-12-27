@@ -14,7 +14,7 @@ export type TabState = Readonly<Record<string, string>>;
 /**
  * API-setup mode: open the browser already signed in, the way Playwright's storageState does for a cookie. The account
  * was signed in through the API (AccountsApi.signIn), so the login RULES still ran; only the clicks are skipped. The
- * sign-in screen keeps its own UI test.
+ * sign-in screen itself is tested in E2E-01-009 (a customer) and E2E-03-001 (a restaurant).
  */
 export async function openSignedIn(page: Page, session: SessionId, firstName: string): Promise<void> {
   if (session) await openTab(page, { 'forkful-session': session }, firstName);

@@ -14,6 +14,7 @@
  *   WARN   two Stores producing the same handle      (the DFS would pick one by coin-flip)
  *   WARN   a case step with no kind                  (golden / variant missing; reach steps say "Reach" in notes)
  *   WARN   a feature file (e2e/docs/features/) named after no section, or an entry in the wrong file or with a used id
+ *   INFO   workflows with no test yet, and straight lines on which no test passes its result on
  *   INFO   nodes flagged for review                  (not approved: do not script them yet)
  *
  * Exit code 1 when there is any ERROR.
@@ -22,6 +23,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { LOOSE_SECTION, describeProblems, graphSchema, manifestSchema, parseJsonFile, validateWorkflowVersioning } from '@cuespec/schema';
 import type { Graph } from '@cuespec/schema';
+import { flowsWithoutTests, linesNotPassedOn } from './gaps.mjs';
 
 const args = process.argv.slice(2);
 const dataArg = args[args.lastIndexOf('--data') + 1]; // the last one wins: cuespec.cjs passes the project's folder first
@@ -164,6 +166,22 @@ if (existsSync(featuresDir)) {
       if (home.has(id)) add('WARN', file, `${id} is already used in ${home.get(id)}`);
       home.set(id, file);
     }
+  }
+}
+
+// ---- what the map has and the tests don't ----
+{
+  const all = graphs.filter((g) => g.id !== LOOSE_SECTION).map((g) => ({ canvas: g.canvas, section: g.id, graph: g.graph }));
+  const isTested = (n: { status?: string; specRef?: string }) => n.status === 'coded' && Boolean(n.specRef);
+  const missing = flowsWithoutTests(all, isTested);
+  if (missing.length) add('INFO', 'no test yet', missing.map((m) => `${m.canvas}/${m.section} ${m.flow}${m.all ? '' : ' (partly)'}`).join(' · '));
+  // the tests: beside the flows (e2e/data + e2e/specs), or in the e2e folder next to them
+  const specs = [join(dataDir, '../specs'), join(dataDir, '../e2e/specs')].find((d) => existsSync(d));
+  if (specs) {
+    const text = (readdirSync(specs, { recursive: true }) as string[]).filter((f) => /\.(ts|js|mjs)$/.test(f)).map((f) => readFileSync(join(specs, f), 'utf8')).join('\n');
+    // web + phone tests don't pass results on, so a canvas counts only when one of its own tests does
+    for (const l of linesNotPassedOn(all.filter((g) => existsSync(join(specs, g.canvas)) && !/orch\.mjs/.test((readdirSync(join(specs, g.canvas), { recursive: true }) as string[]).join())), isTested, text))
+      add('INFO', l.line, `nothing is passed on along this line (from ${l.from}), so the test below makes the same thing again`);
   }
 }
 

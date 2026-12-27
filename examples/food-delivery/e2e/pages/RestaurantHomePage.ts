@@ -25,4 +25,9 @@ export class RestaurantHomePage {
   get resubmitButton(): Locator {
     return this.page.getByRole('button', { name: 'Resubmit application' });
   }
+
+  async resubmit(licenceNumber: string): Promise<void> {
+    await this.page.getByLabel('Food licence number').fill(licenceNumber);
+    await this.resubmitButton.click();
+  }
 }

@@ -123,8 +123,10 @@
       "version": "1",
       "feature": "sold-out",
       "requires": [
-        "active-menu"
-      ]
+        "active-menu",
+        "store-customer"
+      ],
+      "review": "CHANGED: also needs the saved customer, because the expected result talks about a customer who already has the dish in the cart."
     },
     {
       "id": "ms-do",
@@ -136,9 +138,8 @@
         "customer": "The dish shows 'Sold out' and its Add button is disabled. A cart that already holds it shows 'One item is no longer available' and Checkout is blocked until it is removed."
       },
       "kind": "golden",
-      "status": "refined",
-      "specRef": "E2E-12-001",
-      "review": "NEW step — product change added the cart warning for sold-out items; please check the expected result."
+      "status": "coded",
+      "specRef": "E2E-12-001"
     },
     {
       "id": "ms-end",

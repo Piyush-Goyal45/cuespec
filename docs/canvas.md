@@ -132,6 +132,23 @@ is on the canvas now with your unsaved edits. It starts with the last commit and
 
 On the website there is no Git. There, the example comes with a second version, with gift cards.
 
+## Watching tests run
+
+While tests run on this computer, an open canvas shows it. There is nothing to switch on: it works with the parallel runner,
+with a plain `npx playwright test`, and with Playwright's own window (`--ui`). The canvas only watches. The tests, their
+results, reports and history are exactly the same without it.
+
+- **On the map:** a green light goes round the flow and the card whose test is running. Done and passed is green, failed is
+  red. A dashed grey card is **blocked**: it didn't run, because a test above it failed. A data-sheet card counts its rows
+  ("3 of 7"). A saved account says **Saved** when the test that proves it has passed.
+- **Dim cards** wait, or aren't part of this run. **No test yet** marks a step that is designed, but has no test.
+- **The bar** under the top bar has the numbers. **Follow** lets the map glide to the flow that is running, until you move the map
+  yourself. **✕** closes the view; the tests go on.
+- **Click a card** to see its tests on the right: passed or failed, how long it took, and the error.
+- The result stays for ten minutes after a run. Later: **⋯ → Last test run**.
+
+Web + phone tests, which run through the engine, aren't shown yet.
+
 ## Download and upload
 
 The **⋯** menu (top right) has both. **Download** puts all sections of all maps into one `.cuespec.json` file, also what is not

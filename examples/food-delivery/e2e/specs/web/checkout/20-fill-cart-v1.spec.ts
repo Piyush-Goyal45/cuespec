@@ -27,6 +27,14 @@ test('E2E-20-001 · 2 × Pad Thai + 1 × Spring rolls: 3 items, Subtotal $31.00,
   const restaurant = await startFrom<RestaurantLogin>('active-menu', 'a restaurant with a live menu', async () => buildLiveMenu(await actor('restaurant (new)')));
   await test.step('SETUP — in as the saved customer', async () => openAs(page, customer));
 
+  await test.step('SUBJECT — search it and open it: Open, with an empty cart', async () => {
+    const shop = new RestaurantPage(page);
+    await new HomePage(page).openRestaurant(restaurant.restaurantName);
+    await expect(shop.status).toBeVisible();
+    await expect(shop.cart).toContainText('Your cart is empty.');
+    await expect(shop.checkoutButton).toBeDisabled();
+  });
+
   await test.step('SUBJECT — search it, open it, add the dishes and a note', async () => {
     await fillCart(page, restaurant.restaurantName, KITCHEN_NOTE);
   });

@@ -8,20 +8,42 @@
  * `test-results/`, which gets wiped. The tracking tools pick tests to run after a product change,
  * so "which code did this pass on?" has to be answerable for web runs too.
  *
+ * It also tells an open canvas what is running right now (tools/run/live-file.mjs), so the map lights up during a plain run
+ * and in Playwright's own window (--ui) too.
+ *
  * Skipped when BATON_URL is set (that is the web half of a cross-device run — the engine records the whole flow)
  * and when E2E_LEDGER=off. Never fails the run: appendRun() swallows its own errors.
  */
 import path from 'node:path';
+import { abs, loadConfig } from '../config.mjs';
+import { tellLive } from '../run/live-file.mjs';
+import { verdict } from '../run/live-reporter.mjs';
 import { appendRun, wrongAppWarning } from '../run-ledger/ledger.mjs';
+
+const cfg = await loadConfig();
+const idRe = new RegExp(cfg.tests.webId.replace(/^\^|\$$/g, ''));
+const idOf = (test) => idRe.exec(test.title)?.[0] ?? test.title;
 
 export default class LedgerReporter {
   constructor() {
     this.startedAt = new Date().toISOString();
     this.byFile = new Map();
-    this.off = Boolean(process.env.BATON_URL) || process.env.E2E_LEDGER === 'off';
+    this.phone = Boolean(process.env.BATON_URL);
+    this.off = this.phone || process.env.E2E_LEDGER === 'off';
+  }
+
+  onBegin(_config, suite) {
+    if (!this.phone) this.live = tellLive(abs(cfg, cfg.flowData), { by: 'playwright', tests: suite.allTests().map(idOf) });
+  }
+
+  onTestBegin(test) {
+    this.live?.start(idOf(test));
   }
 
   onTestEnd(test, result) {
+    const v = verdict({ status: result.status, expected: test.expectedStatus, retry: result.retry, retries: test.retries });
+    if (v === 'notrun') this.live?.blocked(idOf(test), null);
+    else if (v) this.live?.end(idOf(test), { status: v === 'pinned' ? 'failed' : v, known: v === 'pinned', ms: result.duration, error: result.errors?.[0]?.message ?? null });
     if (this.off) return;
     const file = path.relative(process.cwd(), test.location.file).replace(/\\/g, '/');
     if (!this.byFile.has(file)) this.byFile.set(file, []);
@@ -39,6 +61,7 @@ export default class LedgerReporter {
   }
 
   onEnd() {
+    this.live?.done();
     if (this.off) return;
     let warning = null;
     for (const [file, cases] of this.byFile) {

@@ -117,9 +117,8 @@
         "courier": "Couriers who are online nearby get a delivery offer for it (proven on the phone in the Dispatch section)."
       },
       "kind": "golden",
-      "status": "refined",
-      "specRef": "E2E-31-001",
-      "review": "CHANGED expected result — product change: the customer now sees \"finding a courier\". Status coded -> needs re-check."
+      "status": "coded",
+      "specRef": "E2E-31-001"
     },
     {
       "id": "or-end",
@@ -154,7 +153,7 @@
         "restaurant": "The order disappears from Incoming (anchored on a second order that is still shown) and appears in History as Cancelled by customer."
       },
       "kind": "golden",
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-32-001"
     },
     {
@@ -187,9 +186,8 @@
         "restaurant": "The order moves from Preparing to History as Cancelled — kitchen paid $31.00."
       },
       "kind": "golden",
-      "status": "refined",
-      "specRef": "E2E-32-002",
-      "review": "CHANGED: refund $4.99 → $5.49. The kitchen keeps $31.00 of the $36.49 paid, so \"fees only\" is $3.99 delivery + $1.50 service = $5.49; $4.99 did not add up."
+      "status": "coded",
+      "specRef": "E2E-32-002"
     },
     {
       "id": "cx2-end",
@@ -222,7 +220,7 @@
       },
       "kind": "golden",
       "negative": true,
-      "status": "refined",
+      "status": "coded",
       "specRef": "E2E-32-003"
     },
     {

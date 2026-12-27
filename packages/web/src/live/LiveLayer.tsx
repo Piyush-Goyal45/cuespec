@@ -1,31 +1,31 @@
-/** PROTOTYPE: what the three looks draw. See live.ts */
-import { useEffect, useRef } from 'react';
+/** LIVE TESTS, the part one sees: a light round the flow and the card whose test runs, and a bar with the numbers. */
+import { useEffect, useRef, useState } from 'react';
 import { ViewportPortal, useReactFlow, useStore } from '@xyflow/react';
-import { Ban, Check, LocateFixed, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { Ban, Check, LocateFixed, PenLine, X } from 'lucide-react';
 import { useGraphStore } from '../store/graphStore';
 import { absolute, sizeOf } from '../store/view';
 import type { CanvasNode } from '../flow/types';
 import { cn } from '../utilities/cn';
-import { LENGTH, useLive } from './live';
-import type { Look, Mark, State } from './live';
+import { useLive, watchTests } from './live';
+import { totals } from './marks';
+import type { Mark, State } from './marks';
 
-const COLOUR: Record<State, string> = { waiting: 'var(--line-alternative)', running: 'var(--mark-new)', passed: 'var(--mark-new)', failed: 'var(--mark-removed)', blocked: 'var(--field-border)' };
-const WORD: Record<State, string> = { waiting: 'Waiting', running: 'Running', passed: 'Passed', failed: 'Failed', blocked: 'Blocked' };
+const COLOUR: Record<State, string> = {
+  waiting: 'var(--muted-foreground)', running: 'var(--mark-new)', passed: 'var(--mark-new)', failed: 'var(--mark-removed)', blocked: 'var(--muted-foreground)', out: 'var(--muted-foreground)', none: 'var(--muted-foreground)',
+};
+const WORD: Record<State, string> = { waiting: 'Waiting', running: 'Running', passed: 'Passed', failed: 'Failed', blocked: 'Blocked', out: '', none: 'No test yet' };
 
 /** Zoomed out, lines and labels get thicker, so that the whole map can be followed. In steps: not every zoom redraws. */
 const useGrow = () => useStore((s) => Math.round(Math.min(3.5, Math.max(1, 0.8 / s.transform[2])) * 4) / 4);
-
 /** So far out that no text can be read: only colours then. */
 const FAR = 2.5;
 
-/** A light that runs round a card or a flow. */
+/** An outline; while a test runs, a light goes round it. */
 function Ring({ mark, radius, line }: { mark: Mark; radius: number; line: number }) {
-  const running = mark.s === 'running';
-  const out = line / 2 + 1;
-  const box = { x: line / 2, y: line / 2, rx: radius + out, width: `calc(100% - ${line}px)`, height: `calc(100% - ${line}px)`, fill: 'none', pathLength: 100 };
+  const box = { x: line / 2, y: line / 2, rx: radius + line / 2 + 1, width: `calc(100% - ${line}px)`, height: `calc(100% - ${line}px)`, fill: 'none', pathLength: 100 };
   return (
     <svg className="pointer-events-none absolute" style={{ left: -line - 1, top: -line - 1, width: `calc(100% + ${2 * line + 2}px)`, height: `calc(100% + ${2 * line + 2}px)`, overflow: 'visible' }}>
-      <rect {...box} stroke={COLOUR[mark.s]} strokeWidth={line} opacity={running ? 0.25 : 1} {...(mark.s === 'blocked' ? { strokeDasharray: '1.2 1.2' } : {})} />
+      <rect {...box} stroke={COLOUR[mark.s]} strokeWidth={line} opacity={mark.s === 'running' ? 0.3 : 1} {...(mark.s === 'blocked' ? { strokeDasharray: '1.2 1.2' } : {})} />
       {mark.now && <rect {...box} className="live-run" stroke={COLOUR.running} strokeWidth={line * 1.25} strokeLinecap="round" />}
     </svg>
   );
@@ -34,39 +34,29 @@ function Ring({ mark, radius, line }: { mark: Mark; radius: number; line: number
 /** "3 of 7", or for a red one how many failed. */
 const told = (m: Mark) => (m.total < 2 || m.s === 'blocked' ? null : m.s === 'failed' ? `${m.failed} of ${m.total} failed` : `${m.done} of ${m.total}`);
 
-function Tag({ mark, grow, className }: { mark: Mark; grow: number; className?: string }) {
-  const Icon = mark.s === 'passed' ? Check : mark.s === 'failed' ? X : mark.s === 'blocked' ? Ban : null;
-  return (
-    <span
-      className={cn('pointer-events-none absolute z-10 flex items-center gap-0.5 whitespace-nowrap px-1.5 py-0.5 text-[10px] font-bold', className)}
-      style={{ color: 'var(--on-mark)', background: mark.s === 'blocked' ? 'var(--muted-foreground)' : COLOUR[mark.s], transform: `scale(${grow})` }}
-    >
-      {Icon && <Icon size={11} strokeWidth={3} />}
-      {told(mark) ?? (mark.s === 'passed' ? null : WORD[mark.s])}
-    </span>
-  );
-}
-
-/** On a card. Which parts are drawn depends on the look. */
+/** On a card. Drawn inside it, so it moves with it. */
 export function LiveCard({ id }: { id: string }) {
-  const look = useLive((s) => s.look);
-  const mark = useLive((s) => s.cards[id]);
+  const mark = useLive((s) => (s.open ? s.cards[id] : undefined));
   const grow = useGrow();
-  if (!mark || mark.s === 'waiting') return null;
+  if (!mark || mark.s === 'waiting' || mark.s === 'out') return null;
   const far = grow >= FAR;
-  const tint = mark.s === 'blocked' ? null : <div className="live-tint pointer-events-none absolute inset-0" style={{ background: COLOUR[mark.s], opacity: far ? 0.45 : mark.s === 'running' ? 0.16 : 0.1, borderRadius: 12 }} />;
-  if (look === 'flow')
-    return (
-      <>
-        {tint}
-        {!far && <Tag mark={mark} grow={Math.min(grow, 1.5)} className="-top-2.5 right-2 origin-top-right" />}
-      </>
-    );
+  const coloured = mark.s === 'running' || mark.s === 'passed' || mark.s === 'failed';
+  const Icon = mark.s === 'passed' ? Check : mark.s === 'failed' ? X : mark.s === 'blocked' ? Ban : mark.s === 'none' ? PenLine : null;
+  const word = mark.saved ? 'Saved' : told(mark) ?? (mark.s === 'passed' ? null : WORD[mark.s]);
   return (
     <>
-      {tint}
-      {(look === 'card' || mark.s !== 'running') && <Ring mark={mark} radius={12} line={3 * grow} />}
-      {!far && <Tag mark={mark} grow={Math.min(grow, 1.5)} className="-top-2.5 right-2 origin-top-right" />}
+      {coloured && <div className="live-tint pointer-events-none absolute inset-0" style={{ background: COLOUR[mark.s], opacity: far ? 0.45 : mark.s === 'running' ? 0.16 : 0.1 }} />}
+      {(coloured || mark.s === 'blocked') && <Ring mark={mark} radius={12} line={(mark.way ? 1.5 : 3) * grow} />}
+      {!far && !(mark.way && !mark.saved) && (Icon || word) && (
+        <span
+          data-live-tag={mark.s}
+          className="pointer-events-none absolute -top-2.5 right-2 z-10 flex origin-top-right items-center gap-0.5 whitespace-nowrap px-1.5 py-0.5 text-[10px] font-bold"
+          style={{ color: 'var(--on-mark)', background: COLOUR[mark.s], transform: `scale(${Math.min(grow, 1.5)})` }}
+        >
+          {Icon && <Icon size={11} strokeWidth={3} />}
+          {word}
+        </span>
+      )}
     </>
   );
 }
@@ -74,26 +64,26 @@ export function LiveCard({ id }: { id: string }) {
 /** Cards fade while they wait or can't run, so that the eye goes to what happens now. */
 export const useLiveFade = (id: string) =>
   useLive((s) => {
-    const mark = s.cards[id] ?? s.passing[id];
-    return !mark ? 'opacity-50' : mark.s === 'waiting' ? 'opacity-60' : mark.s === 'blocked' ? 'opacity-60 grayscale' : '';
+    if (!s.open) return '';
+    const state = s.cards[id]?.s;
+    return state === 'running' || state === 'passed' || state === 'failed' ? '' : state === 'blocked' || state === 'none' ? 'opacity-60 grayscale' : 'opacity-60';
   });
 
-/** Look 3: the state of the card a line leads to is the state of the line. */
-export const useLiveLine = (target: string) => useLive((s) => (s.look === 'line' ? (s.cards[target] ?? s.passing[target])?.s : undefined));
-export const lineColour = (s: State) => COLOUR[s];
-
-/** The smallest box round these cards. */
+/** The smallest box round these cards, of those that are on the screen. */
 function around(nodes: CanvasNode[], cards: string[], space: number) {
   const at = nodes.filter((n) => cards.includes(n.id)).map((n) => ({ ...absolute(nodes, n.id), ...sizeOf(n) }));
+  if (!at.length) return null;
   const x = Math.min(...at.map((c) => c.x)) - space;
   const y = Math.min(...at.map((c) => c.y)) - space;
   return { x, y, width: Math.max(...at.map((c) => c.x + c.width)) + space - x, height: Math.max(...at.map((c) => c.y + c.height)) + space - y };
 }
 
-/** Failures the view has been to in this replay. */
-const seen = new Set<string>();
-
-function FlowBoxes() {
+/** Round every flow that has tests in this run. */
+export function LiveFlows() {
+  const open = useLive((s) => s.open);
+  return open ? <Boxes /> : null;
+}
+function Boxes() {
   const nodes = useGraphStore((s) => s.nodes);
   const shape = useLive((s) => s.shape);
   const flows = useLive((s) => s.flows);
@@ -103,22 +93,20 @@ function FlowBoxes() {
     <ViewportPortal>
       {shape.flows.map((f) => {
         const mark = flows[f.id];
-        if (!mark || !f.cards.length) return null;
-        const { x: left, y: top, width, height } = around(nodes, f.cards, 20);
+        const box = mark && mark.s !== 'out' && mark.s !== 'waiting' ? around(nodes, f.cards, 20) : null;
+        if (!mark || !box) return null;
         return (
-          <div key={f.id} data-live-flow={mark.s} className="pointer-events-none absolute" style={{ transform: `translate(${left}px, ${top}px)`, width, height, zIndex: 5 }}>
-            {mark.s !== 'waiting' && (
-              <>
-                <div className="absolute inset-0" style={{ background: COLOUR[mark.s], opacity: mark.s === 'running' ? 0.1 : 0.05 }} />
-                <Ring mark={mark} radius={0} line={4 * grow} />
-              </>
+          <div key={f.id} data-live-flow={mark.s} className="pointer-events-none absolute" style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.width, height: box.height, zIndex: 1 }}>
+            {mark.s !== 'blocked' && <div className="absolute inset-0" style={{ background: COLOUR[mark.s], opacity: mark.s === 'running' ? 0.1 : 0.05 }} />}
+            <Ring mark={mark} radius={0} line={3 * grow} />
+            {grow < FAR && (
+              <span
+                className="absolute left-0 top-0 flex origin-bottom-left items-center gap-1 whitespace-nowrap px-2 py-0.5 text-[11px] font-bold"
+                style={{ color: 'var(--on-mark)', background: COLOUR[mark.s], transform: `translateY(-100%) scale(${Math.min(grow, 1.5)})` }}
+              >
+                {f.title} · {told(mark) ?? WORD[mark.s].toLowerCase()}
+              </span>
             )}
-            {grow < FAR && <span
-              className="absolute left-0 top-0 flex origin-bottom-left items-center gap-1 whitespace-nowrap px-2 py-0.5 text-[11px] font-bold"
-              style={{ color: 'var(--on-mark)', background: mark.s === 'waiting' || mark.s === 'blocked' ? 'var(--muted-foreground)' : COLOUR[mark.s], transform: `translateY(-100%) scale(${grow})` }}
-            >
-              {f.title} · {mark.s === 'waiting' || mark.s === 'blocked' ? WORD[mark.s].toLowerCase() : (told(mark) ?? WORD[mark.s].toLowerCase())}
-            </span>}
           </div>
         );
       })}
@@ -126,121 +114,110 @@ function FlowBoxes() {
   );
 }
 
-export function LiveOnMap() {
-  const look = useLive((s) => s.look);
-  return look === 'flow' ? <FlowBoxes /> : null;
-}
-
-const LOOKS: { id: Look; name: string }[] = [
-  { id: 'card', name: '1. Round each card' },
-  { id: 'flow', name: '2. Round the whole flow' },
-  { id: 'line', name: '3. Along the lines' },
-];
-
-/** The view glides to a flow whose tests run, and stays there while they do. Moving the map by hand ends it. */
+/** The map glides to a flow whose tests run, and stays there while they do. Moving the map by hand ends it. */
 function useFollow() {
-  const follow = useLive((s) => s.follow);
+  const on = useLive((s) => s.open && s.follow);
   const flows = useLive((s) => s.flows);
-  const flow = useReactFlow();
+  const runId = useLive((s) => s.run?.id);
+  const map = useReactFlow();
   const there = useRef<string | null>(null);
+  const seen = useRef(new Set<string>());
   useEffect(() => {
-    if (!follow) return void (there.current = null);
-    const { shape, started } = useLive.getState();
-    if (!started || !shape || (there.current && flows[there.current]?.s === 'running')) return;
-    // a failure is worth a look first; then whatever runs, lowest on the map
-    const red = shape.flows.find((f) => flows[f.id]?.s === 'failed' && !seen.has(f.id));
-    const to = red ?? [...shape.flows].reverse().find((f) => flows[f.id]?.s === 'running');
-    if (!to) return;
-    if (red) seen.add(red.id);
+    seen.current.clear();
+    there.current = null;
+  }, [runId]);
+  useEffect(() => {
+    if (!on) return void (there.current = null);
+    const { shape } = useLive.getState();
+    if (!shape || (there.current && flows[there.current]?.now)) return;
+    // a new red is worth a look first; then whatever runs, lowest on the map
+    const red = shape.flows.find((f) => flows[f.id]?.s === 'failed' && !seen.current.has(f.id));
+    const to = red ?? [...shape.flows].reverse().find((f) => flows[f.id]?.now);
+    const box = to && around(useGraphStore.getState().nodes, to.cards, 50);
+    if (!to || !box) return;
+    if (red) seen.current.add(red.id);
     there.current = to.id;
-    const nodes = useGraphStore.getState().nodes;
-    void flow.fitBounds(around(nodes, to.cards, 40), { duration: 700 });
-  }, [flows, follow, flow]);
+    void map.fitBounds(box, { duration: 700 });
+  }, [flows, on, map]);
   useEffect(() => {
-    if (!follow) return;
-    const byHand = (e: Event) => e.target instanceof Element && e.target.closest('.react-flow') && useLive.getState().set({ follow: false });
+    if (!on) return;
+    const byHand = (e: Event) => e.target instanceof Element && e.target.closest('.react-flow') && useLive.getState().setFollow(false);
     window.addEventListener('pointerdown', byHand, true);
     window.addEventListener('wheel', byHand, { capture: true, passive: true });
     return () => {
       window.removeEventListener('pointerdown', byHand, true);
       window.removeEventListener('wheel', byHand, true);
     };
-  }, [follow]);
+  }, [on]);
 }
 
+const seconds = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`);
+
+/** Always there and watching; to be seen only while tests run, or right after. */
 export function LiveBar() {
+  const { run, open, follow, cards } = useLive();
+  const { close, setFollow } = useLive.getState();
+  const [now, setNow] = useState(Date.now());
+  useEffect(watchTests, []);
   useFollow();
-  const { look, broken, at, playing, follow, total, set } = useLive();
-  const ready = useGraphStore((s) => s.content !== null);
-  const nodes = useGraphStore((s) => s.nodes);
-  const edges = useGraphStore((s) => s.edges);
-
+  const running = open && run !== null && run.endedAt === null;
   useEffect(() => {
-    if (ready) void useGraphStore.getState().setViewMode('all');
-  }, [ready]);
-  // the replay starts when the whole map is on the screen
-  const drawn = useGraphStore((s) => s.viewMode === 'all' && !s.loading && s.nodes.length > 0);
-  const started = useLive((s) => s.started);
-  useEffect(() => {
-    if (!drawn || started) return;
-    const timer = window.setTimeout(() => useLive.getState().set({ started: true, playing: true }), 900);
-    return () => window.clearTimeout(timer);
-  }, [drawn, started]);
-  useEffect(() => {
-    if (at === 0) seen.clear();
-  }, [at]);
-  useEffect(() => {
-    if (nodes.length) useLive.getState().draw(nodes, edges);
-  }, [nodes, edges, at, broken]);
-  useEffect(() => {
-    if (!playing) return;
-    let last = performance.now();
-    const timer = window.setInterval(() => {
-      const now = performance.now();
-      const next = useLive.getState().at + (now - last) / 1000;
-      last = now;
-      useLive.getState().set(next >= LENGTH ? { at: LENGTH, playing: false } : { at: next });
-    }, 150);
+    if (!running) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(timer);
-  }, [playing]);
-
-  const pick = (on: boolean) => cn('border-l border-border px-2 py-1 first:border-l-0', on ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted');
-  const tool = 'flex items-center gap-1 border border-border bg-surface px-2 py-1 hover:bg-muted';
-  const over = at >= LENGTH;
+  }, [running]);
+  if (!open || !run) return null;
+  const t = totals(run);
+  const none = Object.values(cards).filter((m) => m.s === 'none').length;
+  const what = running ? 'Tests are running' : run.stopped ? 'The tests were stopped' : t.failed ? 'Tests finished, not all passed' : 'All tests finished';
   return (
-    <div data-live="bar" className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-bar px-4 py-1.5 text-xs">
-      <b>Live tests</b>
-      <div className="flex border border-border">
-        {LOOKS.map((l) => (
-          <button key={l.id} onClick={() => set({ look: l.id })} className={pick(look === l.id)}>
-            {l.name}
-          </button>
-        ))}
-      </div>
-      <div className="flex border border-border">
-        <button onClick={() => set({ broken: false, at: 0, playing: true })} className={pick(!broken)}>
-          All pass
-        </button>
-        <button onClick={() => set({ broken: true, at: 0, playing: true })} className={pick(broken)}>
-          One fails
-        </button>
-      </div>
-      <button onClick={() => set(over ? { at: 0, playing: true } : { playing: !playing })} className={tool}>
-        {over ? <RotateCcw size={12} /> : playing ? <Pause size={12} /> : <Play size={12} />} {over ? 'Play again' : playing ? 'Pause' : 'Go on'}
-      </button>
-      <button onClick={() => set({ follow: !follow })} title="The view glides to the section where tests are running" className={cn(tool, follow && 'bg-primary text-primary-foreground hover:bg-primary')}>
-        <LocateFixed size={12} /> Follow
-      </button>
-      <input aria-label="Moment in the run" type="range" min={0} max={LENGTH} step={0.1} value={at} onChange={(e) => set({ at: Number(e.target.value), playing: false })} className="w-24" />
-      <span data-live="total" className="flex gap-2 tabular-nums">
-        <span>{String(Math.floor(at)).padStart(2, '0')} s</span>
-        <span style={{ color: COLOUR.passed }}>{total.running} running</span>
-        <b style={{ color: COLOUR.passed }}>{total.passed} passed</b>
-        {total.failed > 0 && <b style={{ color: COLOUR.failed }}>{total.failed} failed</b>}
-        {total.blocked > 0 && <span className="text-muted-foreground">{total.blocked} blocked</span>}
-        <span className="text-muted-foreground">{total.waiting} waiting</span>
+    <div data-live="bar" role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-bar px-4 py-1.5 text-xs">
+      <b className="flex items-center gap-1.5">
+        {running && <span className="live-dot inline-block h-2 w-2" style={{ background: COLOUR.running }} />}
+        {what}
+      </b>
+      <span data-live="total" className="flex flex-wrap gap-x-3 tabular-nums">
+        <span>{seconds(Math.max(0, (run.endedAt ?? now) - run.startedAt))}</span>
+        {t.running > 0 && <span style={{ color: COLOUR.passed }}>{t.running} running</span>}
+        <b style={{ color: COLOUR.passed }}>{t.passed} passed</b>
+        {t.failed > 0 && <b style={{ color: COLOUR.failed }}>{t.failed} failed</b>}
+        {t.blocked > 0 && <span title="They didn't run, because a test above them failed">{t.blocked} blocked</span>}
+        {t.waiting > 0 && <span className="text-muted-foreground">{running ? `${t.waiting} waiting` : `${t.waiting} not run`}</span>}
+        {none > 0 && <span className="text-muted-foreground">{none} {none === 1 ? 'step has' : 'steps have'} no test yet</span>}
       </span>
-      <span className="ml-auto text-muted-foreground">{broken ? 'Replay, with a pretend failure' : 'Replay of a real run'}</span>
+      <span className="ml-auto flex items-center gap-1.5">
+        <button onClick={() => setFollow(!follow)} aria-pressed={follow} title="The map glides to the tests that are running" className={cn('flex items-center gap-1 border border-border px-2 py-1', follow ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted')}>
+          <LocateFixed size={12} /> Follow
+        </button>
+        <button onClick={close} aria-label="Close the test view" title="Back to the normal map. The tests go on." className="border border-border bg-surface p-1.5 hover:bg-muted">
+          <X size={12} />
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** For the inspector: what the tests of this card said. */
+export function LiveResults({ id }: { id: string }) {
+  const run = useLive((s) => (s.open ? s.run : null));
+  const tests = useLive((s) => s.shape?.own.get(id));
+  const list = run && tests ? tests.flatMap((t) => (run.tests[t] ? [{ id: t, ...run.tests[t] }] : [])) : [];
+  if (!list.length) return null;
+  return (
+    <div data-live="results" className="space-y-1 border border-border bg-bar p-2 text-xs">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">This test run</span>
+      {list.map((t) => (
+        <div key={t.id}>
+          <div className="flex gap-2">
+            <span className="font-mono">{t.id}</span>
+            <b className="ml-auto" style={{ color: t.s === 'passed' || t.s === 'running' ? COLOUR.passed : t.s === 'failed' ? COLOUR.failed : undefined }}>
+              {t.s === 'blocked' ? (t.cause ? `didn't run: ${t.cause} failed` : "didn't run") : t.known ? 'known bug' : t.s}
+            </b>
+            {t.ms ? <span className="tabular-nums text-muted-foreground">{(t.ms / 1000).toFixed(1)} s</span> : null}
+          </div>
+          {t.error && !t.known && <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap border-l-2 pl-2 text-[11px]" style={{ borderColor: COLOUR.failed }}>{t.error}</pre>}
+        </div>
+      ))}
     </div>
   );
 }

@@ -18,15 +18,29 @@ export class RestaurantsApi {
 
   /** = Partners → Review queue → the restaurant → Approve. Call it on a client acting as the admin. */
   async approve(name: string): Promise<void> {
+    await this.review(name, { decision: 'approve' });
+  }
+
+  /** = the same, → Reject → the reason → Confirm reject. */
+  async reject(name: string, reason: string): Promise<void> {
+    await this.review(name, { decision: 'reject', reason });
+  }
+
+  private async review(name: string, answer: { decision: 'approve' | 'reject'; reason?: string }): Promise<void> {
     const partners = await this.api.call<{ id: string; name: string }[]>('adminPartners');
     const hit = partners.find((p) => p.name === name);
     if (!hit) throw new Error(`API setup: "${name}" is not among the partners`);
-    await this.api.call('reviewRestaurant', { id: hit.id, decision: 'approve' });
+    await this.api.call('reviewRestaurant', { id: hit.id, ...answer });
   }
 
   /** = Menu → Add dish → Save dish. Call it on a client acting as the restaurant. */
   async addDish(dish: { name: string; price: string; category: string }): Promise<void> {
     await this.api.call('addDish', { ...dish, description: '', allergens: '', photoBytes: 0 });
+  }
+
+  /** = Menu: how many dishes are on it, drafts and live ones. */
+  async dishCount(): Promise<number> {
+    return (await this.api.call<{ dishes: unknown[] }>('myRestaurant')).dishes.length;
   }
 
   /** = Menu → Publish menu. */

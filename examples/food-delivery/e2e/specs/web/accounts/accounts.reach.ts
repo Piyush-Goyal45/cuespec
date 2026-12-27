@@ -4,7 +4,8 @@
  *
  * Parity (API mode), the UI tests that prove each replaced step through the screens. In the parallel runner they have
  * passed before anything below them asks for a fresh account:
- *   sign up → E2E-01-001 · verify the email → E2E-01-009 · apply, held for review → E2E-03-011 · approve → E2E-04-001
+ *   sign in → E2E-01-009, E2E-03-001 · sign up → E2E-01-001 · verify the email → E2E-01-009 · apply, held for review → E2E-03-011 · approve → E2E-04-001 ·
+ *   reject → E2E-04-002
  */
 import type { Page } from '@playwright/test';
 import { AccountsApi } from '../../../api/AccountsApi';
@@ -14,7 +15,7 @@ import { openAs, openSignedIn } from '../../../helpers/session';
 import { setupMode } from '../../../helpers/setup-mode';
 import type { Login, RestaurantLogin } from '../../../helpers/types';
 import { getPlatformAdmin } from '../../_store/platform-admin.provided';
-import { approveRestaurant } from './admin-review.golden';
+import { approveRestaurant, rejectRestaurant } from './admin-review.golden';
 import { newCustomer, signUpCustomer, verifyEmail } from './customer-sign-up.golden';
 import { applyRestaurantHeldForReview, newApplication } from './restaurant-apply.golden';
 
@@ -41,18 +42,30 @@ export async function buildRestaurantInReview(page: Page): Promise<RestaurantLog
   return login;
 }
 
+/** The reason every rejected restaurant is given. */
+export const REJECT_REASON = 'The licence photo is unreadable';
+
 /** Applied, then approved by the admin. */
 export async function buildApprovedRestaurant(page: Page): Promise<RestaurantLogin> {
+  return answered(page, async (admin, name) => approveRestaurant(admin, name), async (api, name) => api.approve(name));
+}
+
+/** Applied, then rejected by the admin with REJECT_REASON. */
+export async function buildRejectedRestaurant(page: Page): Promise<RestaurantLogin> {
+  return answered(page, async (admin, name) => rejectRestaurant(admin, name, REJECT_REASON), async (api, name) => api.reject(name, REJECT_REASON));
+}
+
+async function answered(page: Page, onScreen: (admin: Page, name: string) => Promise<void>, viaApi: (api: RestaurantsApi, name: string) => Promise<void>): Promise<RestaurantLogin> {
   const login = await buildRestaurantInReview(page);
   if (setupMode() === 'ui') {
     const context = await page.context().browser()!.newContext({ baseURL: process.env.E2E_BASE_URL });
     const admin = await context.newPage();
     await openAs(admin, getPlatformAdmin());
-    await approveRestaurant(admin, login.restaurantName);
+    await onScreen(admin, login.restaurantName);
     await context.close();
   } else {
     const api = new ForkfulApi(page.request);
-    await new RestaurantsApi(api.as(await new AccountsApi(api).signIn(getPlatformAdmin()))).approve(login.restaurantName);
+    await viaApi(new RestaurantsApi(api.as(await new AccountsApi(api).signIn(getPlatformAdmin()))), login.restaurantName);
   }
   await page.reload(); // the header still shows a restaurant that waits
   return login;

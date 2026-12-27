@@ -234,7 +234,8 @@
         "admin": "The application opens with the registry's reason, the documents and Approve / Reject buttons."
       },
       "notes": "Reach step: the queue, the search and the row click are part of what is tested.",
-      "status": "coded"
+      "status": "coded",
+      "review": "QUESTION: this card says the admin sees the documents, but the site only shows the licence number and what the registry says. Should the site show the uploaded licence, or should the card say what is there now? No test checks it until this is decided."
     },
     {
       "id": "ar-approve",
@@ -335,7 +336,8 @@
       },
       "kind": "golden",
       "notes": "A second pass is its own state with its own differences (history, the Resubmitted marker) — never a re-run of the first pass.",
-      "status": "refined"
+      "status": "coded",
+      "specRef": "E2E-05-001"
     },
     {
       "id": "ar2-end",
