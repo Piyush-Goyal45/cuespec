@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import { AlertTriangle, CircleHelp, GitCompare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, Redo2, Save, Undo2, X } from 'lucide-react';
+import { AlertTriangle, CircleHelp, GitCompare, Moon, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, Redo2, Save, Sun, Undo2, X } from 'lucide-react';
 import { LOOSE_SECTION } from '@cuespec/schema';
 import { hasUnsaved, useGraphStore } from './store/graphStore';
 import { isDirty, isNote, sectionKey } from './store/edits';
 import { sectionsOn } from './store/view';
+import { switchTheme, useTheme } from './store/theme';
 import { AddMenu } from './components/AddMenu';
 import { Canvas } from './components/Canvas';
 import { HelpBox } from './components/HelpBox';
@@ -60,6 +61,7 @@ export function App() {
   const [rightCollapsed, setRightCollapsed] = useState(false);
   const [help, setHelp] = useHelp();
   const comparing = useCompareStore((s) => s.open);
+  const theme = useTheme((s) => s.theme);
 
   // Canvas grouping: the switcher lists manifest.canvases; the section rail shows only the active
   // canvas's sections. A manifest with no canvases falls back to a single implicit list.
@@ -99,8 +101,8 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [save, undo, redo]);
 
-  const tool = 'border border-border p-1.5 hover:bg-muted disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-white';
-  const answer = 'border border-amber-600 bg-white px-2 py-1 font-medium hover:bg-amber-100';
+  const tool = 'border border-border p-1.5 hover:bg-muted disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-background';
+  const answer = 'border border-amber-600 bg-surface px-2 py-1 font-medium hover:bg-warn-hover';
 
   return (
     <ReactFlowProvider>
@@ -145,6 +147,9 @@ export function App() {
               <CircleHelp size={14} />
             </button>
           </div>
+          <button onClick={switchTheme} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'} className={cn(tool, comparing && 'ml-auto')}>
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
         </header>
 
         {DEMO && (
@@ -156,8 +161,8 @@ export function App() {
         {comparing && <CompareView />}
 
         {!comparing && conflict && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-amber-500 bg-amber-50 px-4 py-2 text-xs">
-            <AlertTriangle size={14} className="shrink-0 text-amber-800" />
+          <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-amber-500 bg-warn px-4 py-2 text-xs">
+            <AlertTriangle size={14} className="shrink-0 text-warn-text" />
             <span className="mr-auto">{conflict.message}.</span>
             <button onClick={() => void takeTheirs()} className={answer}>
               Show the new version (drops my edits)
@@ -169,7 +174,7 @@ export function App() {
         )}
 
         {!comparing && notice && (
-          <div role="status" className="flex items-center gap-2 border-b border-border bg-sky-50 px-4 py-1.5 text-xs">
+          <div role="status" className="flex items-center gap-2 border-b border-border bg-info px-4 py-1.5 text-xs">
             <span className="mr-auto">{notice}</span>
             <button onClick={dismissNotice} aria-label="Close this remark" className="p-0.5 text-muted-foreground hover:text-foreground">
               <X size={13} />
@@ -234,7 +239,7 @@ export function App() {
                       className={cn('block w-full border-b border-border px-3 py-2 text-left hover:bg-muted', section.id === activeId && viewMode === 'single' && 'bg-muted')}
                     >
                       <div className="text-sm font-medium">{section.title}</div>
-                      {section.problem && <div className="text-xs text-red-700">Can&apos;t be shown: {section.problem}</div>}
+                      {section.problem && <div className="text-xs text-danger-text">Can&apos;t be shown: {section.problem}</div>}
                       <div className="text-xs text-muted-foreground">
                         {section.problem ? null : `${count} ${count === 1 ? 'card' : 'cards'}`}
                         {doc && isDirty(doc) ? <span className="ml-2 font-semibold text-foreground">unsaved</span> : null}

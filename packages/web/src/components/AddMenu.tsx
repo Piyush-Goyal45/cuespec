@@ -72,7 +72,7 @@ export function AddMenu() {
         <Plus size={14} /> Add <ChevronDown size={12} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-1 w-72 border border-border bg-white py-1 shadow-lg">
+        <div role="menu" className="absolute right-0 top-full z-50 mt-1 w-72 border border-border bg-surface py-1 shadow-lg">
           <div className="border-b border-border px-3 py-1.5 text-[11px] text-muted-foreground">
             Goes to: <span className="font-medium text-foreground">{where}</span>
           </div>

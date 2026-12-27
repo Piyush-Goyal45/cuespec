@@ -88,7 +88,7 @@ export function FlowEdge({
   // marching-ants dash (pm-edge-selected) lets the sibling underneath show through the gaps,
   // so two edges sharing a handle stop reading as one, and the motion traces the picked path.
   const resolved: CSSProperties = selected
-    ? { ...style, stroke: '#2563eb', strokeWidth: 2.75 }
+    ? { ...style, stroke: 'var(--line-selected)', strokeWidth: 2.75 }
     : { strokeWidth: 1.5, ...style };
 
   return (
@@ -103,7 +103,7 @@ export function FlowEdge({
       {label && (
         <EdgeLabelRenderer>
           <div
-            className={`nodrag nopan absolute border bg-white px-1 text-[10px] ${selected ? 'border-[#2563eb] text-[#2563eb]' : 'border-border text-muted-foreground'}`}
+            className={`nodrag nopan absolute border bg-surface px-1 text-[10px] ${selected ? 'border-[var(--line-selected)] text-[var(--line-selected)]' : 'border-border text-muted-foreground'}`}
             style={{ transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)` }}
           >
             {label}

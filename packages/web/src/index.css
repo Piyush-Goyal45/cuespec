@@ -2,7 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Every colour has a name here, once for light and once for dark. Components use only the names. */
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #111827;
   --muted: #f1f5f9;
@@ -10,6 +12,123 @@
   --border: #e5e7eb;
   --primary: #111827;
   --primary-foreground: #ffffff;
+  --surface: #ffffff; /* cards, menus, boxes and buttons */
+  --bar: #f8fafc; /* the Compare bar */
+  --field-border: #94a3b8;
+  --field-border-strong: #334155;
+  --picked: #e2e8f0; /* the chosen row in a list */
+  --faint: #cbd5e1; /* switched-off buttons */
+  --check: #1e293b;
+  --warn: #fffbeb; /* "needs your review" and warnings */
+  --warn-hover: #fef3c7;
+  --warn-text: #92400e;
+  --info: #f0f9ff;
+  --danger-text: #b91c1c;
+
+  --mark-new: #16a34a; /* Compare: new, changed, removed */
+  --mark-changed: #2563eb;
+  --mark-removed: #dc2626;
+  --on-mark: #ffffff; /* text on those three */
+  --text-before: #fecaca; /* words that differ */
+  --text-after: #bbf7d0;
+
+  --map-dots: #e5e7eb; /* the map */
+  --map-box: rgba(241, 245, 249, 0.4);
+  --map-box-nested: rgba(226, 232, 240, 0.5);
+  --map-overview: #e2e8f0;
+  --handle-ring: rgba(15, 23, 42, 0.18);
+  --flow-light: 45%; /* lightness of a flow's own colour on borders */
+
+  --line-flow: #64748b; /* lines */
+  --line-reference: #9c36b5;
+  --line-comment: #2f9e44;
+  --line-handoff: #4f46e5;
+  --line-alternative: #94a3b8;
+  --line-between-sections: #e03131;
+  --line-selected: #2563eb;
+
+  --card-start: #1971c2; /* kinds of cards */
+  --card-end: #1864ab;
+  --card-step: #495057;
+  --card-sheet: #f08c00;
+  --card-link: #9c36b5;
+  --card-note: #2f9e44;
+  --card-state: #0c8599;
+  --card-account: #c2255c;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #16181d;
+  --foreground: #e6e8ec;
+  --muted: #2a2f38;
+  --muted-foreground: #a8b0bd;
+  --border: #3a414d;
+  --primary: #e6e8ec;
+  --primary-foreground: #16181d;
+  --surface: #20242b;
+  --bar: #1b1e24;
+  --field-border: #66707f;
+  --field-border-strong: #a3abb8;
+  --picked: #39414e;
+  --faint: #565f6d;
+  --check: #9fb0c8;
+  --warn: #352a10;
+  --warn-hover: #4a3a14;
+  --warn-text: #fbbf24;
+  --info: #162a3b;
+  --danger-text: #fca5a5;
+
+  --mark-new: #4ade80;
+  --mark-changed: #60a5fa;
+  --mark-removed: #f87171;
+  --on-mark: #0f1115;
+  --text-before: #7f1d1d;
+  --text-after: #14532d;
+
+  --map-dots: #2f353f;
+  --map-box: rgba(255, 255, 255, 0.025);
+  --map-box-nested: rgba(255, 255, 255, 0.045);
+  --map-overview: #39414e;
+  --handle-ring: rgba(255, 255, 255, 0.25);
+  --flow-light: 64%;
+
+  --line-flow: #8d99ab;
+  --line-reference: #cf7ee6;
+  --line-comment: #51cf66;
+  --line-handoff: #918dff;
+  --line-alternative: #66707f;
+  --line-between-sections: #ff7b7b;
+  --line-selected: #60a5fa;
+
+  --card-start: #1c7ed6;
+  --card-end: #1971c2;
+  --card-step: #6b7684;
+  --card-sheet: #f08c00;
+  --card-link: #ae4ac8;
+  --card-note: #2f9e44;
+  --card-state: #0c8599;
+  --card-account: #d6336c;
+}
+
+/* The map library brings its own dark colours; these make it match. */
+.react-flow.dark {
+  --xy-background-color: var(--background);
+  --xy-minimap-background-color: var(--surface);
+  --xy-minimap-mask-background-color: rgba(10, 12, 15, 0.55);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--muted);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+}
+
+@layer base {
+  input:not([type='checkbox']),
+  textarea,
+  select {
+    background-color: var(--surface);
+  }
 }
 
 /* Sharp corners by default (the house style)... */
@@ -57,8 +176,8 @@ body {
 .pm-handle.react-flow__handle {
   width: 6px;
   height: 6px;
-  border: 1px solid #fff;
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+  border: 1px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--handle-ring);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
   /* sit above the card header/content so a mousedown always lands on the handle, not the card */
   z-index: 5;

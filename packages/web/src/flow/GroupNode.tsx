@@ -16,10 +16,10 @@ export function GroupNode({ data, selected }: NodeProps<PmGroupNode>) {
       <NodeResizer minWidth={nested ? 180 : 240} minHeight={nested ? 100 : 140} isVisible={selected} />
       <div
         className="pointer-events-none h-full w-full border border-dashed border-border"
-        style={{ backgroundColor: nested ? 'rgba(226, 232, 240, 0.5)' : 'rgba(241, 245, 249, 0.4)' }}
+        style={{ backgroundColor: nested ? 'var(--map-box-nested)' : 'var(--map-box)' }}
       >
         <div
-          className={`pm-group-header pointer-events-auto flex cursor-move items-center gap-1 border-b border-border bg-white font-semibold uppercase tracking-wide text-muted-foreground ${
+          className={`pm-group-header pointer-events-auto flex cursor-move items-center gap-1 border-b border-border bg-surface font-semibold uppercase tracking-wide text-muted-foreground ${
             nested ? 'px-2 py-0.5 text-[10px]' : 'px-2 py-1 text-[11px]'
           }`}
         >

@@ -106,6 +106,8 @@ You can edit in one section and on the whole map (**All sections**) alike. **Dou
   canvas; its file stays on disk.
 - **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y) cover all of this, also after a save.
 - **Auto-layout** arranges everything again and forgets the places you chose.
+- **Moon / sun** (top right) switches between light and dark, and the browser remembers it. Until you choose, the canvas
+  follows your computer.
 - **?** (top right) opens a short explanation of all of this. It also opens on your first visit.
 - Versioning problems (a duplicate version, a missing version) show in a banner as soon as they appear. They don't stop you
   from saving; the flow checker asks for them to be fixed before tests are written.

@@ -9,6 +9,7 @@ const TIPS: [string, string][] = [
   ['Review', 'A yellow card waits for you: read why on the right, then "Mark reviewed" and Save.'],
   ['Notes', 'Rules, reminders and open questions are not on the map. The Notes button above it opens them; add yours there.'],
   ['Compare', 'See what is different between two versions: a branch, a commit, the saved files or your unsaved edits. It only looks and changes nothing.'],
+  ['Light or dark', 'The moon or sun at the top right switches. Until you choose, it follows your computer.'],
   ['Undo', 'Ctrl+Z takes back any change, Ctrl+Y brings it back.'],
   ['Too crowded?', 'Every card is shown. Ask your AI agent to hide some, for example "hide the archive flows". A "Show detail" button then brings them back.'],
   ['Auto-layout', 'Arranges everything again and forgets the places you chose.'],
@@ -16,7 +17,7 @@ const TIPS: [string, string][] = [
 
 export function HelpBox({ onClose }: { onClose: () => void }) {
   return (
-    <aside aria-label="How the canvas works" className="absolute bottom-4 left-16 z-10 max-h-[70%] w-80 overflow-y-auto border border-border bg-white shadow-lg">
+    <aside aria-label="How the canvas works" className="absolute bottom-4 left-16 z-10 max-h-[70%] w-80 overflow-y-auto border border-border bg-surface shadow-lg">
       <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <span className="text-xs font-semibold">How the canvas works</span>
         <button onClick={onClose} aria-label="Close" className="p-0.5 text-muted-foreground hover:text-foreground">

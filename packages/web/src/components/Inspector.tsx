@@ -43,7 +43,7 @@ function Select({ label, value, options, names, onChange }: SelectProps) {
   return (
     <label className="block">
       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
-      <select className="mt-1 w-full border border-border bg-white px-2 py-1 text-xs" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="mt-1 w-full border border-border bg-surface px-2 py-1 text-xs" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((opt) => (
           <option key={opt} value={opt}>
             {opt === '' ? '—' : (names?.[opt] ?? opt)}
@@ -113,7 +113,7 @@ const DeleteButton = ({ onClick, label = 'Delete' }: { onClick: () => void; labe
     <Trash2 size={13} /> {label}
   </button>
 );
-const Heading = ({ children }: { children: string }) => <span className="bg-slate-500 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-white">{children}</span>;
+const Heading = ({ children }: { children: string }) => <span className="bg-bar0 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-white">{children}</span>;
 
 /** A section's or a group's box. */
 function BoxInspector({ name }: { name: string }) {
@@ -203,7 +203,7 @@ function Belongs({ shown, node }: { shown: string; node: GraphNode }) {
   const sections = sectionsOn(content.manifest, canvas).filter((s) => s.id !== LOOSE_SECTION);
   const loose = section === LOOSE_SECTION;
   const groups = groupsOf(content.docs[sectionKey(canvas, section)]?.graph);
-  const style = 'mt-1 w-full border border-border bg-white px-2 py-1 text-xs';
+  const style = 'mt-1 w-full border border-border bg-surface px-2 py-1 text-xs';
   return (
     <div className="grid grid-cols-2 gap-2">
       <label className="block min-w-0">
@@ -280,12 +280,12 @@ export function Inspector() {
       </div>
 
       {node.review && (
-        <div className="border border-amber-500 bg-amber-50 p-2 text-xs">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Needs your review</div>
+        <div className="border border-amber-500 bg-warn p-2 text-xs">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-warn-text">Needs your review</div>
           <div className="mt-1 whitespace-pre-wrap">{node.review}</div>
           <button
             onClick={() => set((n) => ({ ...n, review: undefined }) as GraphNode)}
-            className="mt-2 border border-amber-600 bg-white px-2 py-1 text-xs font-medium hover:bg-amber-100"
+            className="mt-2 border border-amber-600 bg-surface px-2 py-1 text-xs font-medium hover:bg-warn-hover"
           >
             Mark reviewed (then Save)
           </button>

@@ -18,10 +18,11 @@ const ALLOWED_SPAN = BAND_A_SPAN + (BAND_B[1] - BAND_B[0]); // 285
  * workflows land far apart and the sequence never repeats or yields a near-shade — while
  * staying clear of the red/green marker hues.
  */
-export function workflowColor(index: number): string {
+export function workflowColor(index: number): NodeColors {
   const pos = (index * ALLOWED_SPAN * 0.618034) % ALLOWED_SPAN;
   const hue = pos < BAND_A_SPAN ? BAND_A[0] + pos : BAND_B[0] + (pos - BAND_A_SPAN);
-  return `hsl(${Math.round(hue)}, 62%, 45%)`;
+  // the header carries white text, so it stays; the border and the dots get lighter on a dark map (index.css)
+  return { header: `hsl(${Math.round(hue)}, 62%, 45%)`, accent: `hsl(${Math.round(hue)}, 62%, var(--flow-light))` };
 }
 
 /**
@@ -34,7 +35,7 @@ export function workflowColor(index: number): string {
  * node component.
  */
 export function computeNodeColors(graph: Graph): Record<string, NodeColors> {
-  const colorByTitle: Record<string, string> = {};
+  const colorByTitle: Record<string, NodeColors> = {};
   let index = 0;
   for (const node of graph.nodes) {
     if (node.type !== 'workflow-start' && node.type !== 'workflow-end') continue;
@@ -44,8 +45,7 @@ export function computeNodeColors(graph: Graph): Record<string, NodeColors> {
   const result: Record<string, NodeColors> = {};
   for (const node of graph.nodes) {
     if (node.type !== 'workflow-start' && node.type !== 'workflow-end') continue;
-    const wfColor = colorByTitle[node.workflowTitle] ?? NEUTRAL;
-    result[node.id] = { header: wfColor, accent: wfColor };
+    result[node.id] = colorByTitle[node.workflowTitle] ?? { header: NEUTRAL, accent: NEUTRAL };
   }
   return result;
 }

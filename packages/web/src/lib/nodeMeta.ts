@@ -3,14 +3,14 @@ import type { NodeTypeMetaMap } from './types';
 
 export const NODE_TYPE_META: NodeTypeMetaMap = {
   // `label` is what people read; the files keep the technical word (docs/04-flow-authoring.md lists both).
-  'workflow-start': { label: 'Flow start', accent: '#1971c2', about: 'Where a flow begins' },
-  'workflow-end': { label: 'Flow end', accent: '#1864ab', about: 'Where it ends, and what it leaves behind' },
-  action: { label: 'Step', accent: '#495057', about: 'One thing a person does, and what everyone then sees' },
-  looper: { label: 'Step with data sheet', accent: '#f08c00', about: 'The same step for every row of a table' },
-  reference: { label: 'Link', accent: '#9c36b5', about: 'Points to a card in another section' },
-  comment: { label: 'Note', accent: '#2f9e44', about: 'A rule, a reminder or an open question' },
-  precondition: { label: 'Starting state', accent: '#0c8599', about: 'What must already be true before a flow' },
-  credential: { label: 'Saved account', accent: '#c2255c', about: 'A login or state that tests reuse' },
+  'workflow-start': { label: 'Flow start', accent: 'var(--card-start)', about: 'Where a flow begins' },
+  'workflow-end': { label: 'Flow end', accent: 'var(--card-end)', about: 'Where it ends, and what it leaves behind' },
+  action: { label: 'Step', accent: 'var(--card-step)', about: 'One thing a person does, and what everyone then sees' },
+  looper: { label: 'Step with data sheet', accent: 'var(--card-sheet)', about: 'The same step for every row of a table' },
+  reference: { label: 'Link', accent: 'var(--card-link)', about: 'Points to a card in another section' },
+  comment: { label: 'Note', accent: 'var(--card-note)', about: 'A rule, a reminder or an open question' },
+  precondition: { label: 'Starting state', accent: 'var(--card-state)', about: 'What must already be true before a flow' },
+  credential: { label: 'Saved account', accent: 'var(--card-account)', about: 'A login or state that tests reuse' },
 };
 
 /** One-line summary of a node for the list view, by type. */

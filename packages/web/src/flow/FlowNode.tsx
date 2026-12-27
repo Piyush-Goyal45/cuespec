@@ -6,9 +6,9 @@ import { cn } from '../utilities/cn';
 import type { PmNode } from './types';
 
 export const DIFF_MARK = {
-  new: { word: 'New', colour: '#16a34a' },
-  changed: { word: 'Changed', colour: '#2563eb' },
-  removed: { word: 'Removed', colour: '#dc2626' },
+  new: { word: 'New', colour: 'var(--mark-new)' },
+  changed: { word: 'Changed', colour: 'var(--mark-changed)' },
+  removed: { word: 'Removed', colour: 'var(--mark-removed)' },
 } as const;
 
 function metaBadges(node: GraphNode): string[] {
@@ -44,7 +44,7 @@ export function FlowNode({ data, selected }: NodeProps<PmNode>) {
 
   return (
     <div
-      className={cn('pm-card relative w-[260px] border bg-white text-foreground', dashed && 'border-dashed', diff === 'same' && 'opacity-30 grayscale', diff === 'removed' && 'opacity-80')}
+      className={cn('pm-card relative w-[260px] border bg-surface text-foreground', dashed && 'border-dashed', diff === 'same' && 'opacity-30 grayscale', diff === 'removed' && 'opacity-80')}
       style={{
         borderColor: accent,
         borderLeftWidth: 4,
@@ -63,7 +63,7 @@ export function FlowNode({ data, selected }: NodeProps<PmNode>) {
           source+target. Making all four source lets any handle be either end of an edge — so you
           can connect any handle to any handle, in either direction, and the edge always renders. */}
       {mark && (
-        <span className="absolute -top-3 right-2 z-10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: mark.colour }}>
+        <span className="absolute -top-3 right-2 z-10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-mark" style={{ backgroundColor: mark.colour }}>
           {mark.word}
         </span>
       )}

@@ -10,16 +10,16 @@ import { reducedSectionEdges } from './spine';
 const LANE_SPACING = 16;
 
 const EDGE_COLOR: Record<EdgeKind, string> = {
-  flow: '#64748b',
-  reference: '#9c36b5',
-  comment: '#2f9e44',
+  flow: 'var(--line-flow)',
+  reference: 'var(--line-reference)',
+  comment: 'var(--line-comment)',
 };
 
 /** Producer→consumer dependency lines: solid indigo default (within-section hand-off), RED DOTTED
  *  when the hand-off crosses sections (incl. feeding a credential), faint dashed alt (hidden). */
-const DEP_DEFAULT_COLOR = '#4f46e5';
-const DEP_ALT_COLOR = '#94a3b8';
-const DEP_XSECTION_COLOR = '#e03131';
+const DEP_DEFAULT_COLOR = 'var(--line-handoff)';
+const DEP_ALT_COLOR = 'var(--line-alternative)';
+const DEP_XSECTION_COLOR = 'var(--line-between-sections)';
 
 /** A hand-off crosses sections when both endpoints are section-namespaced (`sec::id`) and differ. */
 function isCrossSection(source: string, target: string): boolean {

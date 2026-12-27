@@ -48,7 +48,7 @@ function Note({ note, id }: { note: GraphNode; id: string }) {
 
   if (!editing)
     return (
-      <button onClick={() => useNotes.setState({ editing: id })} title="Read and edit" className={cn('block w-full border-l-2 px-2 py-1.5 text-left text-xs hover:bg-muted', note.review ? 'border-amber-400' : 'border-slate-300')}>
+      <button onClick={() => useNotes.setState({ editing: id })} title="Read and edit" className={cn('block w-full border-l-2 px-2 py-1.5 text-left text-xs hover:bg-muted', note.review ? 'border-amber-400' : 'border-faint')}>
         <span className="block text-[10px] text-muted-foreground">
           {kindOf(note)}
           {note.review && <span className="ml-1.5 bg-amber-400 px-1 font-semibold text-black">to review</span>}
@@ -64,7 +64,7 @@ function Note({ note, id }: { note: GraphNode; id: string }) {
             aria-label="Applies to"
             value={note.flavor}
             onChange={(e) => updateNode(id, (n) => (n.type === 'comment' ? { ...n, flavor: e.target.value as CommentFlavor } : n))}
-            className="border border-border bg-white px-1 py-0.5 text-[11px]"
+            className="border border-border bg-surface px-1 py-0.5 text-[11px]"
           >
             {Object.entries(APPLIES).map(([value, name]) => (
               <option key={value} value={value}>
@@ -86,14 +86,14 @@ function Note({ note, id }: { note: GraphNode; id: string }) {
         >
           <Trash2 size={13} />
         </button>
-        <button onClick={() => useNotes.setState({ editing: null })} className="border border-border bg-white px-2 py-0.5 text-[11px] hover:bg-slate-50">
+        <button onClick={() => useNotes.setState({ editing: null })} className="border border-border bg-surface px-2 py-0.5 text-[11px] hover:bg-bar">
           Done
         </button>
       </div>
       {note.review && (
-        <div className="mb-1 border border-amber-400 bg-amber-50 p-1.5 text-[11px]">
+        <div className="mb-1 border border-amber-400 bg-warn p-1.5 text-[11px]">
           {note.review}
-          <button onClick={() => updateNode(id, (n) => ({ ...n, review: undefined }) as GraphNode)} className="mt-1 block border border-amber-600 bg-white px-1.5 py-0.5 font-medium hover:bg-amber-100">
+          <button onClick={() => updateNode(id, (n) => ({ ...n, review: undefined }) as GraphNode)} className="mt-1 block border border-amber-600 bg-surface px-1.5 py-0.5 font-medium hover:bg-warn-hover">
             Mark reviewed
           </button>
         </div>
@@ -108,7 +108,7 @@ function Note({ note, id }: { note: GraphNode; id: string }) {
           const v = e.target.value;
           updateNode(id, (n) => (n.type === 'comment' ? { ...n, text: v } : n.type === 'precondition' ? { ...n, describes: v } : n));
         }}
-        className="max-h-60 w-full resize-y border border-slate-400 bg-white px-2 py-1 text-xs outline-none [field-sizing:content] focus:border-slate-700"
+        className="max-h-60 w-full resize-y border border-field-border bg-surface px-2 py-1 text-xs outline-none [field-sizing:content] focus:border-field-border-strong"
       />
     </div>
   );
@@ -158,12 +158,12 @@ export function NotesOnMap() {
   const listed = only !== null ? sections : [...sections.filter((s) => has(s.id)), ...sections.filter((s) => !has(s.id) && s.id !== LOOSE_SECTION)];
   return (
     <div className="relative">
-      <button onClick={() => useNotes.setState({ open: !open, editing: null })} aria-expanded={open} title="Rules, reminders and open questions" className={cn('flex items-center gap-1 border border-border px-2 py-1 text-xs', open ? 'bg-primary text-primary-foreground' : 'bg-white hover:bg-muted')}>
+      <button onClick={() => useNotes.setState({ open: !open, editing: null })} aria-expanded={open} title="Rules, reminders and open questions" className={cn('flex items-center gap-1 border border-border px-2 py-1 text-xs', open ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted')}>
         <MessageSquare size={13} /> Notes{all.length > 0 && ` ${all.length}`}
         {review && <span title="A note waits for your review" className="ml-0.5 h-2 w-2 bg-amber-400" />}
       </button>
       {open && (
-        <aside aria-label="Notes" className="nowheel nodrag nopan absolute right-0 top-full mt-1 flex max-h-[65vh] w-80 flex-col border border-border bg-white shadow-lg">
+        <aside aria-label="Notes" className="nowheel nodrag nopan absolute right-0 top-full mt-1 flex max-h-[65vh] w-80 flex-col border border-border bg-surface shadow-lg">
           <div className="flex items-center border-b border-border px-3 py-1.5 text-xs font-semibold">
             Notes
             <button onClick={() => useNotes.setState({ open: false, editing: null })} aria-label="Close the notes" className="ml-auto p-0.5 text-muted-foreground hover:text-foreground">

@@ -1,6 +1,7 @@
 import { ReactFlow, Background, Controls, MiniMap, Panel, ConnectionMode, useReactFlow } from '@xyflow/react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useGraphStore } from '../store/graphStore';
+import { useTheme } from '../store/theme';
 import { flyTo } from './flyTo';
 import { FlowNode } from '../flow/FlowNode';
 import { GroupNode } from '../flow/GroupNode';
@@ -22,6 +23,7 @@ export function Canvas() {
     () => allEdges.filter((e) => e.data?.dependency !== 'alt' || e.source === selectedId || e.target === selectedId),
     [allEdges, selectedId],
   );
+  const theme = useTheme((s) => s.theme);
   const loading = useGraphStore((s) => s.loading);
   const ready = useGraphStore((s) => s.content !== null);
   const showDetail = useGraphStore((s) => s.showDetail);
@@ -80,15 +82,16 @@ export function Canvas() {
       elevateEdgesOnSelect
       fitView
       minZoom={0.05}
+      colorMode={theme}
       proOptions={{ hideAttribution: true }}
     >
-      <Background color="#e5e7eb" gap={20} />
+      <Background color="var(--map-dots)" gap={20} />
       <Controls />
       <MiniMap
         pannable
         zoomable
         nodeColor={(n) => {
-          if (n.type === 'pmGroup') return '#e2e8f0';
+          if (n.type === 'pmGroup') return 'var(--map-overview)';
           const d = n.data as PmNode['data'];
           return d.colors?.accent ?? NODE_TYPE_META[d.node.type].accent;
         }}
@@ -99,12 +102,12 @@ export function Canvas() {
             <button
               onClick={() => void setShowDetail(!showDetail)}
               title={showDetail ? 'Hide the cards marked as hidden again' : 'Show the cards that were hidden on request'}
-              className={`border border-border px-2 py-1 text-xs hover:bg-muted ${showDetail ? 'bg-primary text-primary-foreground' : 'bg-white'}`}
+              className={`border border-border px-2 py-1 text-xs hover:bg-muted ${showDetail ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
             >
               {showDetail ? 'Hide detail' : 'Show detail'} ({hiddenCount} hidden)
             </button>
           )}
-          <button onClick={() => void relayout()} title="Arrange everything again" className="border border-border bg-white px-2 py-1 text-xs hover:bg-muted">
+          <button onClick={() => void relayout()} title="Arrange everything again" className="border border-border bg-surface px-2 py-1 text-xs hover:bg-muted">
             Auto-layout
           </button>
           <NotesOnMap />
@@ -112,12 +115,12 @@ export function Canvas() {
       </Panel>
       {loading && (
         <Panel position="top-center">
-          <span className="bg-white px-2 py-1 text-xs text-muted-foreground">loading…</span>
+          <span className="bg-surface px-2 py-1 text-xs text-muted-foreground">loading…</span>
         </Panel>
       )}
       {ready && !loading && nodes.length === 0 && (
         <Panel position="top-center">
-          <span className="border border-border bg-white px-3 py-2 text-xs text-muted-foreground">Nothing here yet. Click &quot;Add&quot; at the top to start: a section, or just a card.</span>
+          <span className="border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">Nothing here yet. Click &quot;Add&quot; at the top to start: a section, or just a card.</span>
         </Panel>
       )}
     </ReactFlow>
