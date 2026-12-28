@@ -32,6 +32,9 @@
   --text-before: #fecaca; /* words that differ */
   --text-after: #bbf7d0;
 
+  --live: #0e9272; /* a test run: the one colour for what runs and what passed; a red only for what failed */
+  --live-bad: #d1434f;
+
   --map-dots: #e5e7eb; /* the map */
   --map-box: rgba(241, 245, 249, 0.4);
   --map-box-nested: rgba(226, 232, 240, 0.5);
@@ -85,6 +88,9 @@
   --on-mark: #0f1115;
   --text-before: #7f1d1d;
   --text-after: #14532d;
+
+  --live: #7fd8b8;
+  --live-bad: #ee8b8f;
 
   --map-dots: #2f353f;
   --map-box: rgba(255, 255, 255, 0.025);
@@ -335,10 +341,30 @@ body {
   visibility: hidden;
 }
 
-/* ---- live tests: a light that goes round whatever is running ---- */
+/* light <-> dark: the page blends over (store/theme.ts) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: ease-in-out;
+}
+
+/* ---- live tests: quiet on purpose. Little colour, thin lines, and what isn't about the tests steps back ---- */
+.react-flow__edges,
+.react-flow__edgelabel-renderer,
+.pm-handle {
+  transition: opacity 0.5s ease;
+}
+.live-stage .react-flow__edges {
+  opacity: 0.75;
+}
+.live-stage .react-flow__edgelabel-renderer {
+  opacity: 0.6;
+}
+.live-stage .pm-handle {
+  opacity: 0;
+}
 .live-run {
-  stroke-dasharray: 22 78;
-  animation: live-run 2.2s linear infinite;
+  animation: live-run 2.8s linear infinite;
 }
 @keyframes live-run {
   to {
@@ -347,18 +373,23 @@ body {
 }
 .live-dot {
   border-radius: 50% !important;
-  animation: live-dot 1.4s ease-in-out infinite;
+  animation: live-dot 1.8s ease-in-out infinite;
 }
 @keyframes live-dot {
   50% {
-    opacity: 0.25;
+    opacity: 0.3;
   }
 }
-.live-tint {
+.live-round {
+  border-radius: 999px !important;
+}
+/* the running card stands out a little from the page */
+.live-halo {
   border-radius: 12px !important;
+  box-shadow: 0 0 26px 2px color-mix(in oklab, var(--live) 26%, transparent);
 }
 .live-in {
-  animation: live-in 0.35s ease-out;
+  animation: live-in 0.45s ease-out;
 }
 @keyframes live-in {
   from {

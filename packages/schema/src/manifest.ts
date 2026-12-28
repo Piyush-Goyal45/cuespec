@@ -41,6 +41,8 @@ export const manifestSectionSchema = open({
 export const manifestSchema = open({
   project: z.string().min(1),
   version: z.number().int().positive().default(1),
+  /** Which way the maps run: steps and sections downwards (`vertical`, the default) or to the right (`horizontal`). */
+  direction: z.enum(['vertical', 'horizontal']).optional(),
   /** Named canvases in display order. Absent ⇒ a single implicit canvas holding every section. */
   canvases: z.array(manifestCanvasSchema).optional(),
   sections: z.array(manifestSectionSchema),

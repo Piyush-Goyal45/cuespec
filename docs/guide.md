@@ -199,7 +199,8 @@ So CueSpec does what a careful person would: **prove the parent once, then run i
 order" passes, everything that starts from a placed order may start at the same moment. One test goes on with that very
 order; the others make their own. If it fails, those tests don't run at all, and the report says "blocked by E2E-21-006". The canvas already knows who
 needs what, so that is where the order comes from. You see the plan before anything runs, and while it runs an open canvas
-shows it: green for what is running or has passed, red for what failed, grey for what was blocked.
+shows it: a card gets its colours when its test runs, a check mark when it passed, a red line when it failed, and it stays
+grey when it was blocked.
 
 ![Tests running on the map](images/canvas-live.png)
 

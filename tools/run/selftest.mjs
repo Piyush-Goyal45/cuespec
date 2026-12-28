@@ -672,9 +672,9 @@ const cases = {
     assert.equal(of(...Array(20).fill(line(9000)), ...Array(10).fill(line(1000))), 1000); // follows the suite
   },
 
-  async 'full speed: Windows only, on by default, and one run can override the setting'() {
+  async 'full speed: Windows only, only after a yes, and one run can override the setting'() {
     const w = (o) => wantsFullSpeed({ platform: 'win32', env: '', ...o });
-    assert.deepEqual([w({}), w({ setting: false }), w({ env: 'off' }), w({ setting: false, env: 'on' })], [true, false, false, true]);
+    assert.deepEqual([w({}), w({ setting: false }), w({ env: 'off' }), w({ setting: true }), w({ setting: true, env: 'off' }), w({ env: 'on' })], [false, false, false, true, false, true]);
     assert.deepEqual(['darwin', 'linux'].map((platform) => wantsFullSpeed({ platform, env: 'on' })), [false, false]);
     const all = { kind: 'all', ratio: 2, slower: 9, of: 10 };
     assert.match(renderPace(all, { windows: true }), /another window/);

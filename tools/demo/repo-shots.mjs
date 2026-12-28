@@ -37,10 +37,15 @@ const read = (section) => JSON.parse(readFileSync(join(data, 'canvas', 'web', 's
 const idsOf = (section, card) => read(section).find((n) => n.id === card).specRef.split(',').map((s) => s.trim());
 const all = ['accounts', 'menu', 'checkout', 'order-handling'].flatMap((s) => read(s).filter((n) => n.status === 'coded' && n.specRef).flatMap((n) => n.specRef.split(',').map((x) => x.trim())));
 
-async function open(size = { width: 1440, height: 810 }) {
+async function open(size = { width: 1440, height: 810 }, direction) {
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce' });
   const page = await context.newPage();
   page.setDefaultTimeout(9000);
+  if (direction)
+    await page.route('**/api/sections', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), direction } });
+    });
   await page.goto(url);
   await page.locator('.pm-card').first().waitFor();
   await page.waitForTimeout(700);
@@ -80,6 +85,16 @@ const pictures = [
     await zoomTo(page, 'menu::ms-do');
     await save(page, 'canvas-review-flag');
   },
+  // the same section both ways; the right one is asked for in the browser, so no file has to change
+  ...['vertical', 'horizontal'].map((direction) => async () => {
+    const page = await open(direction === 'vertical' ? { width: 700, height: 900 } : { width: 1500, height: 420 }, direction);
+    await section(page, 'Cart & Checkout');
+    await page.addStyleTag({ content: 'header, nav, aside, .react-flow__panel { display: none !important }' });
+    await page.waitForTimeout(300);
+    await page.locator('.react-flow__controls-fitview').evaluate((b) => b.click());
+    await page.waitForTimeout(700);
+    await save(page, `direction-${direction}`);
+  }),
   ...['web', 'courier'].map((name) => async () => {
     // only the map, as tall as it is: the panels and buttons would take room from it
     const page = await open({ width: 750, height: 2250 });

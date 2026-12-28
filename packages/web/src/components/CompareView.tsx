@@ -42,15 +42,15 @@ const Counts = ({ cards }: { cards: { status: Exclude<Status, 'same'> }[] }) => 
   </span>
 );
 
-function SectionRow({ section, open, together }: { section: SectionChange; open: boolean; together: boolean }) {
+function SectionRow({ section, open, onMap, together }: { section: SectionChange; open: boolean; onMap: boolean; together: boolean }) {
   const selectedId = useCompareStore((s) => s.selectedId);
   const whole = useCompareStore((s) => s.shown === 'map');
-  const { select, show } = useCompareStore.getState();
+  const { select, show, fold } = useCompareStore.getState();
   const title = section.id === LOOSE_SECTION ? 'In no section' : section.title;
   return (
     <section aria-label={title} className="group border-b border-border">
-      <div className={cn('flex items-center', open && 'bg-muted')}>
-        <button onClick={(e) => void show(section.id, e.ctrlKey || e.metaKey)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-2 text-left text-sm font-medium hover:bg-muted">
+      <div className={cn('flex items-center', onMap && 'bg-muted')}>
+        <button onClick={(e) => (onMap && !whole && !e.ctrlKey && !e.metaKey ? fold(section.id) : void show(section.id, e.ctrlKey || e.metaKey))} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-2 text-left text-sm font-medium hover:bg-muted">
           <ChevronRight size={14} className={cn('shrink-0 text-muted-foreground transition-transform duration-150', open && 'rotate-90')} />
           <span className="truncate">{title}</span>
           {(section.status === 'new' || section.status === 'removed') && <Tag status={section.status} />}
@@ -58,11 +58,11 @@ function SectionRow({ section, open, together }: { section: SectionChange; open:
         </button>
         {!whole && <button
           onClick={() => void show(section.id, true)}
-          title={open ? 'Take it off the map' : 'Show it together with what is on the map (or Ctrl+click its name)'}
-          aria-label={open ? `Take ${title} off the map` : `Also show ${title}`}
-          className={cn('mr-1.5 shrink-0 p-1 text-muted-foreground hover:text-foreground focus:opacity-100', open && !together ? 'invisible' : 'opacity-0 group-hover:opacity-100')}
+          title={onMap ? 'Take it off the map' : 'Show it together with what is on the map (or Ctrl+click its name)'}
+          aria-label={onMap ? `Take ${title} off the map` : `Also show ${title}`}
+          className={cn('mr-1.5 shrink-0 p-1 text-muted-foreground hover:text-foreground focus:opacity-100', onMap && !together ? 'invisible' : 'opacity-0 group-hover:opacity-100')}
         >
-          {open ? <Minus size={13} /> : <Plus size={13} />}
+          {onMap ? <Minus size={13} /> : <Plus size={13} />}
         </button>}
       </div>
       {open && (
@@ -92,28 +92,30 @@ function SectionRow({ section, open, together }: { section: SectionChange; open:
   );
 }
 
-/** Click a section: its changes open, and the map shows only that section. */
+/** Click a section: its changes open, and the map shows only that section. Click it again: its list closes. */
 function ChangeList({ result }: { result: Comparison | undefined }) {
   const shown = useCompareStore((s) => s.shown);
   const opened = useCompareStore((s) => s.opened);
+  const folded = useCompareStore((s) => s.folded);
   const [rest, setRest] = useState(false);
   if (!result) return null;
   const changed = result.sections.filter((s) => s.status !== 'same');
   const same = result.sections.filter((s) => s.status === 'same');
   const whole = shown === 'map';
   const together = !whole && shown.length > 1;
-  const isOpen = (s: SectionChange) => (whole ? s.id === opened : shown.includes(s.id));
+  const isOpen = (s: SectionChange) => (whole ? s.id === opened : shown.includes(s.id) && !folded.includes(s.id));
+  const onMap = (s: SectionChange) => (whole ? s.id === opened : shown.includes(s.id));
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {changed.map((s) => (
-        <SectionRow key={s.id} section={s} open={isOpen(s)} together={together} />
+        <SectionRow key={s.id} section={s} open={isOpen(s)} onMap={onMap(s)} together={together} />
       ))}
       {same.length > 0 && (
         <>
           <button onClick={() => setRest(!rest)} aria-expanded={rest} className="flex w-full items-center gap-1.5 px-2 py-2 text-left text-xs text-muted-foreground hover:bg-muted">
             <ChevronRight size={13} className={cn('transition-transform duration-150', rest && 'rotate-90')} /> {same.length} {same.length === 1 ? 'section' : 'sections'} without changes
           </button>
-          {rest && same.map((s) => <SectionRow key={s.id} section={s} open={isOpen(s)} together={together} />)}
+          {rest && same.map((s) => <SectionRow key={s.id} section={s} open={isOpen(s)} onMap={onMap(s)} together={together} />)}
         </>
       )}
     </div>
@@ -209,7 +211,7 @@ function Map() {
           const sizes = new globalThis.Map(changes.flatMap((c) => (c.type === 'dimensions' && c.dimensions ? [[c.id, c.dimensions] as const] : [])));
           if (sizes.size) measured(sizes);
         }}
-        minZoom={0.05}
+        minZoom={0.02}
         colorMode={theme}
         proOptions={{ hideAttribution: true }}
       >

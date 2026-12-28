@@ -85,6 +85,15 @@ keep everything.
 | --- | --- |
 | ![All web sections](images/map-web.png) | ![All courier app sections](images/map-courier.png) |
 
+**Vertical or horizontal.** The map runs down, or to the right: steps and sections follow the same direction. Your agent asks
+at setup and writes `"direction": "vertical"` or `"horizontal"` in `manifest.json`; change it there at any time, and reload.
+Places you dragged things to are kept for each direction. The [website](https://cuespec.vercel.app) has a switch above the
+map, so you can look at both first.
+
+| Vertical | Horizontal |
+| --- | --- |
+| ![A section that runs down](images/direction-vertical.png) | ![The same section, to the right](images/direction-horizontal.png) |
+
 **All sections** merges every section of a canvas into one map in spine order (the order in `manifest.json`).
 Each section is a box, its feature boxes nest inside, and the red dotted lines show which section hands state to
 which. Only direct dependencies are drawn; inherited ones are hidden until you select a node. The red **SAVED ACCOUNT** cards
@@ -140,26 +149,29 @@ results, reports and history are exactly the same without it.
 
 ![Two steps of the checkout are being tested; everything above them has passed](images/canvas-live.png)
 
-- **On the map:** a green light goes round the flow and the card whose test is running. A tick means passed. A data-sheet
-  card counts its rows ("3 of 7"). A saved account says **Saved** when the test that proves it has passed.
-- **Dim cards** wait, or aren't part of this run. **No test yet** marks a step that is designed, but has no test.
-- **The bar** has the numbers. **Follow** lets the map glide to the flow that is running, until you move the map yourself.
+- **The map starts grey.** A card gets its own colours back when its test runs, so you see how far the run has come.
+- **A thin moving light** goes round the card and the flow whose test is running. A small check mark means passed. A data-sheet
+  card counts its rows in its header ("3 of 7"). A saved account says **saved** when the test that proves it has passed.
+- **A step without a test of its own**, like "open the sign-up page", gets its check mark from the tests that go through it.
+- **Grey cards** wait, or aren't part of this run. **no test yet** marks a step that is designed, but has no test.
+- **The bar** has the numbers. **Follow** lets the map glide along with the results: from a flow to the flow it feeds. It stops
+  when you move the map yourself.
 - **✕** closes the view; the tests go on.
 
 ### All passed
 
-![The last tests pass, the whole map is green for a moment, and then it is an ordinary map again](images/film-passed.webp)
+![The last flows pass one after the other, the check marks fade, and it is an ordinary map again](images/film-passed.webp)
 
-There is nothing left to do, so the map gets out of your way: the green fades after a few seconds. The result stays in the bar.
-**Show on map** brings the colours back, **Hide** takes them away.
+There is nothing left to do, so the map gets out of your way: every card has its colours back, and the check marks fade after a few
+seconds. The result stays in the bar. **Show on map** brings them back, **Hide** takes them away.
 
 ### Something failed
 
-![Approving a restaurant fails: its card turns red, everything below is blocked, and a click shows the reason](images/film-failed.webp)
+![Approving a restaurant fails: its card gets a red line, everything below stays grey, and a click shows the reason](images/film-failed.webp)
 
-- **Red** is what failed. Click the card: its tests are on the right, with the error.
-- **Dashed grey** is **blocked**: it didn't run, because a test above it failed. Here one broken approval blocks 25 tests, and you
-  see one problem, not 26.
+- **A red line and a cross:** it failed. Click the card: its tests are on the right, with the error.
+- **Grey with a small stop sign:** it was **blocked**. It didn't run, because a test above it failed. Here one broken approval blocks 25 tests, and you
+  see one problem, not 26. Tests that don't need the failed one go on as usual.
 - This stays on the map until you press **Hide** or **✕**. It needs somebody to look.
 
 ### Later
@@ -169,9 +181,9 @@ An old result never comes up by itself. When you open or reload the canvas you g
 
 | | On the map | In the bar |
 | --- | --- | --- |
-| Running | lights, ticks | numbers, **Follow** |
-| All passed | green, then it fades | "51 passed", **Show on map** |
-| Something failed | red and dashed grey, until you hide it | "1 failed, 25 blocked", **Hide** |
+| Running | colours come back, a moving light, check marks | numbers, **Follow** |
+| All passed | all colours, check marks that fade | "51 passed", **Show on map** |
+| Something failed | a red line, and grey below it, until you hide it | "1 failed, 25 blocked", **Hide** |
 | Stopped by hand | like all passed, or like failed if something was red | "The tests were stopped" |
 
 The films show real runs of the example's 51 web tests, played faster ([how they are made](../tools/demo/films.mjs)). Web + phone
@@ -204,7 +216,7 @@ builds it as a plain static site in `packages/web/dist-demo` (`-- --data <dir>` 
 ## Files it reads
 
 ```
-<data>/manifest.json                                   project, canvases, sections (spine order, optional layout)
+<data>/manifest.json                                   project, canvases, direction, sections (spine order, optional layout)
 <data>/canvas/<canvas>/sections/<id>/graph.json        one section
 <data>/canvas/<canvas>/sections/<id>/sheets/*.csv      looper sheets
 <data>/all-layout.json                                 optional: where people put cards and boxes

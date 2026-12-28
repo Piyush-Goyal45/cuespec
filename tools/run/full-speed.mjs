@@ -3,17 +3,17 @@
  * power-saving cores: the same suite took 35 s and 75 s. This marks the programs of this run, and only those, as "full
  * speed" until the run ends. What we measured: docs/11-slow-runs.md. Nothing happens on macOS and Linux.
  *
- * Switch it off with `run.fullSpeed: false` in cuespec.config.mjs (saves battery), or E2E_FULL_SPEED=off for one run.
+ * It uses more battery, so a person decides: `run.fullSpeed: true` in cuespec.config.mjs, or E2E_FULL_SPEED=on / off for one run.
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'full-speed.ps1');
 
-export function wantsFullSpeed({ platform = process.platform, setting = true, env = process.env.E2E_FULL_SPEED } = {}) {
+export function wantsFullSpeed({ platform = process.platform, setting = false, env = process.env.E2E_FULL_SPEED } = {}) {
   if (platform !== 'win32') return false;
   if (env) return !/^(off|0|false|no)$/i.test(env);
-  return setting !== false;
+  return setting === true;
 }
 
 /**

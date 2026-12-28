@@ -18,8 +18,11 @@ when only they can answer.
   question: "Shall I start?" Then, before each stage that writes files, installs something or starts a program,
   show exactly what it will do (files and commands) and wait for OK. If the user says "approve all" / "go ahead
   with everything", stop asking per stage, but still stop on anything unexpected.
-- **Few questions at a time.** At most three per message, the ones that block the next step, each with your suggested
-  answer. The rest can wait, or go on the canvas as notes.
+- **Explain, then ask, one at a time.** A choice the user may not know (how tests get to their starting point, which way
+  the map runs, fast mode) gets a message of its own: what it is, what each answer means for them, your suggestion, and
+  the question. Wait for the answer before the next one. Plain facts that need no explaining (the product's name, where the
+  documents are, who decides) may come together, at most three per message. Skip every question that doesn't apply here or
+  that the project already answers. The rest can wait, or go on the canvas as notes.
 - **Plain words.** Say "the instruction file for tests", not "e2e/AGENTS.md contract", unless they ask.
 - **Never** commit, push, delete or overwrite. Merge into existing files and show the merge. Install nothing
   system-wide (Node, Flutter, Android tools): if one is missing, say what and how, and wait.
@@ -61,7 +64,8 @@ decisions come first, then the documents, then the code; an assumption becomes a
 ## Stage 3: write the instruction files
 
 Follow steps 2 and 3 of `../e2e-setup/SKILL.md` (templates, routing table, flow data
-folder). Show the list of files first. The personal `personal-AGENTS.md` is only offered, never installed without
+folder). Two of its choices come here, each explained and asked on its own: **which way the map runs** (step 3), and on
+Windows **fast mode** (step 2). Show the list of files first. The personal `personal-AGENTS.md` is only offered, never installed without
 an explicit yes.
 
 ## Stage 4: open the canvas

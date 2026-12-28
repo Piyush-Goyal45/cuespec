@@ -177,10 +177,19 @@ export interface AllLayout {
   positions: Record<string, { x: number; y: number; width?: number; height?: number; parent?: string }>;
 }
 
+/** Places are saved in the background, and two saves can come right after each other. One at a time: written together they
+ *  would mix, and a mixed file means that every place somebody chose is gone. */
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const mine = turn.then(job);
+  turn = mine.catch(() => undefined);
+  return mine;
+}
+
 /** Reads the all-sections custom layout; missing/invalid file is treated as "no overrides". */
 export async function readAllLayout(dataDir: string): Promise<AllLayout> {
   try {
-    const raw = await readFile(join(dataDir, 'all-layout.json'), 'utf8');
+    const raw = await inTurn(() => readFile(join(dataDir, 'all-layout.json'), 'utf8'));
     const layout = JSON.parse(raw) as { positions?: AllLayout['positions'] };
     return { positions: layout?.positions ?? {} };
   } catch {
@@ -191,6 +200,8 @@ export async function readAllLayout(dataDir: string): Promise<AllLayout> {
 /** Writes the all-sections custom layout to the data dir (pretty-printed). */
 export async function writeAllLayout(dataDir: string, layout: AllLayout): Promise<void> {
   const file = join(dataDir, 'all-layout.json');
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, `${JSON.stringify(layout, null, 2)}\n`, 'utf8');
+  await inTurn(async () => {
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, `${JSON.stringify(layout, null, 2)}\n`, 'utf8');
+  });
 }

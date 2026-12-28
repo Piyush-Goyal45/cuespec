@@ -4,7 +4,7 @@ import { NODE_TYPE_META, nodeHeadline } from '../lib/nodeMeta';
 import { START_GREEN, END_RED } from './workflowColors';
 import { cn } from '../utilities/cn';
 import type { PmNode } from './types';
-import { LiveCard, useLiveFade } from '../live/LiveLayer';
+import { LiveCard, useLiveFade, useLiveWord, useTesting } from '../live/LiveLayer';
 
 export const DIFF_MARK = {
   new: { word: 'New', colour: 'var(--mark-new)' },
@@ -40,13 +40,15 @@ export function FlowNode({ id, data, selected }: NodeProps<PmNode>) {
   const dashed = node.type === 'comment' || node.type === 'precondition' || node.type === 'credential';
   const diff = data.diff;
   const fade = useLiveFade(id);
+  const testing = useTesting();
+  const word = useLiveWord(id);
   const mark = diff && diff !== 'same' ? DIFF_MARK[diff] : null;
   // while comparing, the only thing to look for is what is different
-  const review = diff ? undefined : node.review;
+  const review = diff || testing ? undefined : node.review;
 
   return (
     <div
-      className={cn('pm-card transition-opacity duration-500 relative w-[260px] border bg-surface text-foreground', dashed && 'border-dashed', diff === 'same' && 'opacity-30 grayscale', diff === 'removed' && 'opacity-80', !diff && fade)}
+      className={cn('pm-card transition-[opacity,filter] duration-500 relative w-[260px] border bg-surface text-foreground', dashed && 'border-dashed', diff === 'same' && 'opacity-30 grayscale', diff === 'removed' && 'opacity-80', !diff && fade)}
       style={{
         borderColor: accent,
         borderLeftWidth: 4,
@@ -88,7 +90,11 @@ export function FlowNode({ id, data, selected }: NodeProps<PmNode>) {
         ) : (
           <span>{meta.label}</span>
         )}
-        <span className="ml-auto font-mono text-[10px] font-normal lowercase opacity-80">{node.id.split('::').pop()}</span>
+        {word && !diff ? (
+          <span data-live-word className="ml-auto mr-1.5 text-[10px] font-semibold normal-case tabular-nums tracking-normal">{word}</span>
+        ) : (
+          <span className={cn('ml-auto font-mono text-[10px] font-normal lowercase opacity-80', testing && !diff && 'mr-1.5')}>{node.id.split('::').pop()}</span>
+        )}
       </div>
 
       <div className={cn('px-2 py-1.5 text-xs leading-snug', diff === 'removed' && 'line-through')}>{nodeHeadline(node)}</div>

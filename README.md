@@ -38,7 +38,7 @@ It has two parts, and you can use the first without the second:
 When you want more than a map, an agent turns the approved flows into end-to-end tests for web and phone: Playwright and
 Flutter. And you can watch them run, on the same map:
 
-![Tests running on the map: the view glides from flow to flow, cards light up, and at the end everything is green](docs/images/film-follow.webp)
+![Tests running on the map: the view glides down from flow to flow, from a restaurant that applies to an order that is ready, and every card gets its colours back when its test runs](docs/images/film-follow.webp)
 
 <sub>A real run of the example's 51 web tests, played faster. [What it shows when something fails](docs/canvas.md#something-failed)</sub>
 

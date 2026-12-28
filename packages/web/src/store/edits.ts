@@ -190,9 +190,9 @@ export function addFlows(c: Content, active: string | null, file: Flows): { cont
   // "web/checkout", "web/checkout::payment", "web/card:checkout::pay". Beside other sections, old places would be on top of them.
   const places = !empty ? {} : Object.fromEntries(
     Object.entries(file.places).flatMap(([key, place]) => {
-      const found = /^(.*?)\/(card:)?(.*?)(::.*)?$/.exec(key);
-      const to = found && names.get(sectionKey(found[1] || null, found[3]!));
-      return found && to && to.id === found[3] ? [[`${to.canvas ?? ''}/${found[2] ?? ''}${to.id}${found[4] ?? ''}`, place]] : [];
+      const found = /^((?:across:)?)(.*?)\/(card:)?(.*?)(::.*)?$/.exec(key);
+      const to = found && names.get(sectionKey(found[2] || null, found[4]!));
+      return found && to && to.id === found[4] ? [[`${found[1]}${to.canvas ?? ''}/${found[3] ?? ''}${to.id}${found[5] ?? ''}`, place]] : [];
     }),
   );
   return { content: out, places, canvas: names.values().next().value?.canvas ?? active, added: file.manifest.sections.length };

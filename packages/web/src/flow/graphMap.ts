@@ -5,6 +5,7 @@ import type { Edge, Graph, GraphNode, EdgeKind } from '@cuespec/schema';
 import type { PmEdge, PmNode, PmGroupNode, GroupBox, XY, PlacedNode, NodeColors } from './types';
 import { NODE_WIDTH } from './layout';
 import { reducedSectionEdges } from './spine';
+import { across } from './direction';
 
 /** Gap between adjacent lanes when several edges share one handle. */
 const LANE_SPACING = 16;
@@ -134,10 +135,10 @@ export function rfEdgeFrom(edge: Edge, bends?: XY[]): PmEdge {
     id: edge.id,
     source: edge.source,
     target: edge.target,
-    // Laid-out edges anchor bottom→top (elk's assumption); manual edges override these in
+    // Laid-out edges run in the direction of the map, bottom→top or right→left (elk's assumption); manual edges override these in
     // onConnect with whichever handles the user dragged from.
-    sourceHandle: 'bottom',
-    targetHandle: 'top',
+    sourceHandle: across() ? 'right' : 'bottom',
+    targetHandle: across() ? 'left' : 'top',
     label: edge.label,
     type: 'pm',
     style,
@@ -146,13 +147,14 @@ export function rfEdgeFrom(edge: Edge, bends?: XY[]): PmEdge {
   };
 }
 
-/** Absolute centre-x of each main node (group origin + relative placement), for lane ordering. */
+/** Where each main node is across the direction of the map (absolute; x when it runs down, y when it runs right), for lane ordering. */
 export function nodeCenterX(placements: Record<string, PlacedNode>, groups: GroupBox[]): Record<string, number> {
-  const groupX = new Map(groups.map((g) => [`group__${g.id}`, g.x]));
+  const side = across() ? 'y' : 'x';
+  const groupX = new Map(groups.map((g) => [`group__${g.id}`, g[side]]));
   const out: Record<string, number> = {};
   for (const [id, p] of Object.entries(placements)) {
     const base = p.parentId ? groupX.get(p.parentId) ?? 0 : 0;
-    out[id] = base + p.x + NODE_WIDTH / 2;
+    out[id] = base + p[side] + (across() ? 40 : NODE_WIDTH / 2);
   }
   return out;
 }
@@ -160,7 +162,7 @@ export function nodeCenterX(placements: Record<string, PlacedNode>, groups: Grou
 /**
  * Assign each edge a lane offset at every handle it shares with other edges, so converging /
  * diverging edges run as parallel lines instead of stacking into one. Lanes within a group are
- * ordered by the opposite endpoint's x so the parallel lines don't cross. Single-edge handles
+ * ordered by the opposite endpoint's place so the parallel lines don't cross. Single-edge handles
  * get offset 0 (untouched). Mutates nothing — returns edges with lanes written into data.
  */
 export function applyLanes(edges: PmEdge[], centerX: Record<string, number>): PmEdge[] {
@@ -185,8 +187,10 @@ export function applyLanes(edges: PmEdge[], centerX: Record<string, number>): Pm
       const bx = centerX[end === 's' ? b.target : b.source] ?? 0;
       return ax - bx || a.id.localeCompare(b.id);
     });
+    // the left and right edges of a card are short: all lines have to fit on them
+    const spacing = across() ? Math.min(LANE_SPACING, 44 / (ordered.length - 1)) : LANE_SPACING;
     ordered.forEach((e, i) => {
-      const offset = (i - (ordered.length - 1) / 2) * LANE_SPACING;
+      const offset = (i - (ordered.length - 1) / 2) * spacing;
       const slot = lane.get(e.id);
       if (slot) slot[end] = offset;
     });

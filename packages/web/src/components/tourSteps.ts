@@ -6,7 +6,7 @@ import { FORKFUL } from '../lib/api';
  * How the map moves for a step is in tour.ts, by the step's name.
  */
 export type StepName =
-  | 'card' | 'roles' | 'flow' | 'endings' | 'sections' | 'whole' | 'apps' | 'move' | 'words' | 'add' | 'review' | 'notes' | 'compare' | 'versions' | 'changes' | 'colours' | 'result';
+  | 'card' | 'roles' | 'flow' | 'endings' | 'sections' | 'whole' | 'ways' | 'apps' | 'move' | 'words' | 'add' | 'review' | 'notes' | 'compare' | 'versions' | 'changes' | 'colours' | 'result';
 
 export interface TourStep {
   name: StepName;
@@ -32,6 +32,7 @@ export const FULL: TourStep[] = [
   { name: 'endings', title: 'Oh no, the card was refused!', text: 'Things don\'t always go well, so one flow can have several endings. Paying works: that is <b>v1.1</b>. The bank says no: that is <b>v1.2</b>. Same start, another end.' },
   { name: 'sections', title: 'Each big thing gets a section', text: 'Signing up, the menu, paying: each one is a <b>section</b>, which means one feature of the app. Click a name and you see only that part.' },
   { name: 'whole', title: 'The whole app at once', text: 'Woosh! Now you see all sections together. The lines show how one part leads to the next. (The button is <b>All sections</b>, at the top.)' },
+  { name: 'ways', title: 'Down, or to the right?', text: 'Same flow, but now it reads from left to right. Try <b>Vertical</b> and <b>Horizontal</b>. In your own project, the AI asks you which one you like.' },
   { name: 'apps', title: 'A website and a phone app', text: 'The person who brings the food uses a phone app. It gets a map of its own: click <b>Courier App</b>.' },
   { name: 'move', title: 'Moving around', text: 'Drag the empty space to move the map. Scroll to zoom. <b>Double-click a card</b> and you fly right to it.' },
   { name: 'words', title: 'Your turn: change some words', text: 'Click in the marked box and write anything you like. The card on the map changes while you type. You can\'t break anything.' },

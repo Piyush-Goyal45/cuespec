@@ -14,6 +14,7 @@ export default {
   run: {
     workers: 'auto',
     server: { command: 'npm run dev', cwd: 'app', url: 'http://localhost:5300' },
+    fullSpeed: true, // Windows: stays fast while you work in another window, and uses more battery
   },
   tracking: {
     background:

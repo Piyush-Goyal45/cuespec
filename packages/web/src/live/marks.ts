@@ -17,8 +17,10 @@ export interface Mark {
   total: number;
   /** a test is running this very moment (not: between two rows of a data sheet) */
   now: boolean;
-  /** only the way to the cards with the tests ("open the page"), so it gets the colour without the words */
+  /** only the way to the cards with the tests, or their result: it gets the colour, and no light runs round it */
   way?: boolean;
+  /** a step on that way ("open the page"): the tests below did it, so it gets a check mark like any other step */
+  step?: boolean;
   /** a saved account whose test has passed */
   saved?: boolean;
 }
@@ -27,6 +29,8 @@ export interface FlowOnMap {
   title: string;
   cards: string[];
   tests: string[];
+  /** the flows that go on with what this one leaves behind, also by way of a saved account */
+  feeds: string[];
 }
 export interface Shape {
   /** card -> its own tests */
@@ -39,6 +43,8 @@ export interface Shape {
   accounts: Set<string>;
   /** steps that should have a test and don't */
   none: Set<string>;
+  /** the steps among the cards in `way` (the others are starts) */
+  steps: Set<string>;
   flows: FlowOnMap[];
 }
 
@@ -52,8 +58,10 @@ const isStep = (n: GraphNode) => n.type === 'action' || n.type === 'looper';
 const idsOf = (n: GraphNode) => ('specRef' in n && n.specRef ? String(n.specRef).split(',').map((s) => s.trim()).filter(Boolean) : []);
 
 export function readShape(sections: MapSection[]): Shape {
-  const shape: Shape = { own: new Map(), way: new Map(), after: new Map(), accounts: new Set(), none: new Set(), flows: [] };
+  const shape: Shape = { own: new Map(), way: new Map(), after: new Map(), accounts: new Set(), none: new Set(), steps: new Set(), flows: [] };
   const proof = new Map<string, string[]>(); // state -> the tests that prove it
+  const needs = new Map<string, string[]>(); // flow -> states it starts from
+  const leaves = new Map<string, string[]>(); // flow -> states it ends with
   for (const { id: section, nodes, edges } of sections) {
     const name = (id: string) => `${section}::${id}`;
     const node = new Map(nodes.map((n) => [n.id, n]));
@@ -85,7 +93,10 @@ export function readShape(sections: MapSection[]): Shape {
       const reach = n.type === 'action' && !n.kind;
       if (mine.length && 'status' in n && n.status === 'coded') shape.own.set(name(n.id), mine);
       else if (isStep(n) && !reach) shape.none.add(name(n.id));
-      else if (isStep(n) || n.type === 'workflow-start') shape.way.set(name(n.id), nearest(n.id, next));
+      else if (isStep(n) || n.type === 'workflow-start') {
+        shape.way.set(name(n.id), nearest(n.id, next));
+        if (isStep(n)) shape.steps.add(name(n.id));
+      }
       else if (n.type === 'workflow-end') {
         const tests = nearest(n.id, before);
         shape.after.set(name(n.id), tests);
@@ -106,7 +117,11 @@ export function readShape(sections: MapSection[]): Shape {
         todo.push(...(next.get(id) ?? []), ...(before.get(id) ?? []));
       }
       const tests = [...new Set(cards.flatMap((c) => shape.own.get(name(c)) ?? []))];
-      if (tests.length) shape.flows.push({ id: name(n.id), title: n.workflowTitle, cards: cards.map(name), tests });
+      if (!tests.length) continue;
+      const states = (what: 'requires' | 'produces') => cards.flatMap((c) => (node.get(c) as { requires?: string[]; produces?: string[] })[what] ?? []);
+      shape.flows.push({ id: name(n.id), title: n.workflowTitle, cards: cards.map(name), tests, feeds: [] });
+      needs.set(name(n.id), states('requires'));
+      leaves.set(name(n.id), states('produces'));
     }
   }
   for (const { id: section, nodes } of sections)
@@ -116,7 +131,44 @@ export function readShape(sections: MapSection[]): Shape {
       shape.after.set(`${section}::${n.id}`, tests);
       shape.accounts.add(`${section}::${n.id}`);
     }
+  // a saved account hands on what it was made from
+  const saved = sections.flatMap((s) => s.nodes).flatMap((n) => (n.type === 'credential' ? [{ from: n.requires ?? [], to: n.produces ?? [] }] : []));
+  for (const f of shape.flows) {
+    const has = new Set(leaves.get(f.id));
+    for (const { from, to } of saved) if (from.some((h) => has.has(h))) to.forEach((h) => has.add(h));
+    f.feeds = shape.flows.filter((g) => g.id !== f.id && needs.get(g.id)!.some((h) => has.has(h))).map((g) => g.id);
+  }
   return shape;
+}
+
+/** Everything below a flow, the nearest first. */
+export function below(flows: FlowOnMap[], from: string): string[] {
+  const byId = new Map(flows.map((f) => [f.id, f]));
+  const out = [from];
+  for (const id of out) for (const next of byId.get(id)?.feeds ?? []) if (!out.includes(next)) out.push(next);
+  return out.slice(1);
+}
+
+/** So long the map waits at a flow that is done for the flow it feeds. */
+export const PATIENCE = 6000;
+/**
+ * FOLLOW: which flow to look at next. It goes the way the results go, from a flow to a flow it feeds, so that one sees how one
+ * thing leads to the next. Of several it takes the one that most others depend on. Only when nothing below comes for a while
+ * does it look elsewhere. `idle` = for how long the flow we are at has been done.
+ */
+export function nextFlow(flows: FlowOnMap[], marks: Record<string, Mark>, at: string | null, idle: number): string | null {
+  const many = new Map(flows.map((f) => [f.id, below(flows, f.id).length]));
+  const most = (ids: string[]) => [...ids].sort((a, b) => many.get(b)! - many.get(a)!)[0] ?? null;
+  const running = flows.filter((f) => marks[f.id]?.now).map((f) => f.id);
+  if (at === null) return most(running);
+  if (marks[at]?.s === 'running') return at;
+  const next = flows.find((f) => f.id === at)?.feeds.filter((id) => running.includes(id)) ?? [];
+  if (next.length) return most(next);
+  const further = below(flows, at);
+  const later = further.find((id) => running.includes(id));
+  if (later) return later;
+  if (idle < PATIENCE && further.some((id) => marks[id]?.s === 'waiting')) return at;
+  return most(running) ?? at;
 }
 
 const NOTHING: Omit<Mark, 's'> = { done: 0, failed: 0, total: 0, now: false };
@@ -143,7 +195,7 @@ export function marksOf(run: LiveRun, shape: Shape): Record<string, Mark> {
     // the way there worked as soon as one test got through it; with only reds below, nobody can say
     const m = sum(run, tests);
     const passed = tests.some((t) => run.tests[t]?.s === 'passed');
-    out[id] = { ...m, way: true, s: m.now ? 'running' : passed ? 'passed' : m.s === 'failed' || m.s === 'running' ? 'waiting' : m.s };
+    out[id] = { ...m, way: true, ...(shape.steps.has(id) ? { step: true } : {}), s: passed ? 'passed' : m.now ? 'running' : m.s === 'failed' || m.s === 'running' ? 'waiting' : m.s };
   }
   for (const [id, tests] of shape.after) {
     const m = sum(run, tests.slice(0, 1)); // the first one is the normal case, and it decides

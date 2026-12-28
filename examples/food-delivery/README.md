@@ -5,8 +5,8 @@ A made-up marketplace used to show the method end to end. It has three parts:
 - **`app/`**: a small, working Forkful website (customer, restaurant, admin, and the courier in the browser).
   See [app/README.md](app/README.md).
 - **`data/`**: the flows, open in the canvas.
-- **`e2e/`**: example Playwright tests for the site, written the CueSpec way. Five specs, not full coverage:
-  each one shows a different pattern.
+- **`e2e/`**: example Playwright tests for the site, written the CueSpec way: 51 tests, which
+  cover every flow on the web canvas.
 
 | Party | App |
 | --- | --- |
@@ -17,7 +17,7 @@ A made-up marketplace used to show the method end to end. It has three parts:
 
 ## The flows: `data/`
 
-9 sections, 123 nodes, 2 canvases. Open them:
+9 sections, 124 nodes, 2 canvases. Open them:
 
 ```bash
 npm install          # from the repo root
@@ -50,14 +50,23 @@ checks every rule.
 | [`pages/`](e2e/pages/) · [`helpers/`](e2e/helpers/) · [`fixtures/`](e2e/fixtures/index.ts) | Page objects found by role and label; the sheet loader, the hostile-strings list, the absence check; `test`/`expect` and the `actor` fixture |
 | [`specs/mobile/dispatch/`](e2e/specs/mobile/dispatch/) + [`mobile/…/accept-delivery-v1.mobile.dart`](mobile/integration_test/mobile/dispatch/accept-delivery-v1.mobile.dart) | A **cross-device trio** (read-only sample): web half, recipe, phone half, coordinated by the baton |
 
-To run them, install the website once (`npm install` in `app/`), then the tests (`npm install` and
-`npx playwright install chromium` in `e2e/`), and run `npx playwright test` there. The config starts the site for you. For the window with buttons (`npx playwright test --ui`) see
-[the tutorial](../../docs/tutorial.md). With the setting `E2E_SETUP=ui` every starting point is built through the screens
-instead of the API (bash: `E2E_SETUP=ui npx playwright test`; PowerShell: `$env:E2E_SETUP='ui'; npx playwright test`). `npm run parallel` runs many tests at once, in the order of the lines
-on the canvas: it shows which test unlocks which, asks, then runs (`npm run size-workers` first measures how many this machine can
-take). Every flow
-on the web canvas has its tests. On the courier canvas only *Accept delivery* has one, a web + phone sample; the other flows are
-marked `refined`: designed, but no test written. With the canvas open, you see the tests run on the map.
+### Running them
+
+Install once: `npm install` in `app/`, then `npm install` and `npx playwright install chromium` in `e2e/`. The site starts by
+itself. Then, in `e2e/`:
+
+| You want | Command |
+| --- | --- |
+| once, before the first run | `npm run size-workers`: measures how many tests this computer can take at once (a few minutes). Until then the runner does one at a time |
+| **all tests** | `npm run parallel`: the CueSpec runner. It shows which test unlocks which, asks, and runs them in the order of the lines on the canvas, as many at once as this computer can take (on a laptop with four at once about 70 s, against 140 s one by one). When a test fails, it doesn't start the tests that need its result. An AI agent, or a pipeline, adds `-- --yes`, so that it doesn't ask |
+| one file you are working on | `npx playwright test <file>`: one test at a time, in the order of the files, and it knows nothing about what needs what |
+| to watch and click through a test | `npm run ui`, see [the tutorial](../../docs/tutorial.md) |
+
+With the setting `E2E_SETUP=ui` every starting point is built through the screens instead of the API (bash:
+`E2E_SETUP=ui npm run parallel`; PowerShell: `$env:E2E_SETUP='ui'; npm run parallel`).
+
+Every flow on the web canvas has its tests. On the courier canvas only *Accept delivery* has one, a web + phone sample; the
+other flows are marked `refined`: designed, but no test written. With the canvas open, you see the tests run on the map.
 
 ## Config
 

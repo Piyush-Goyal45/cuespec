@@ -4,6 +4,7 @@
 import { PLAYGROUND, call, session } from '../client/api';
 import { banner, field, h, loading, showFieldErrors, value } from '../ui/dom';
 import { currentUser, homeFor } from '../ui/layout';
+import { heroPicture, picture } from '../ui/pictures';
 import { navigate } from '../ui/router';
 
 export async function home(): Promise<Node> {
@@ -29,7 +30,7 @@ export async function home(): Promise<Node> {
     if (ticket !== latest || !r.ok) return; // a newer search has started
     results.replaceChildren(
       ...(r.value.length
-        ? r.value.map((x) => h('li', {}, h('a', { href: `/r/${x.slug}`, class: 'card' }, x.name), h('span', { class: 'muted' }, ` · ${x.city} · Open`)))
+        ? r.value.map((x) => h('li', {}, picture(x.name), h('div', { class: 'about' }, h('a', { href: `/r/${x.slug}`, class: 'card' }, x.name), h('span', { class: 'muted' }, ` · ${x.city} · Open`))))
         : [h('li', { class: 'empty' }, 'No restaurants match your search.')]),
     );
   }
@@ -37,9 +38,18 @@ export async function home(): Promise<Node> {
   return h(
     'section',
     {},
-    h('h1', {}, me ? `Hungry, ${me.firstName}?` : 'Good food, delivered.'),
-    !me ? h('p', {}, h('a', { href: '/signup', class: 'button' }, 'Sign up'), ' to order, or ', h('a', { href: '/login' }, 'sign in'), '.') : null,
-    h('div', { class: 'search' }, search),
+    h(
+      'div',
+      { class: 'hero' },
+      h(
+        'div',
+        {},
+        h('h1', {}, me ? `Hungry, ${me.firstName}?` : 'Good food, delivered.'),
+        !me ? h('p', {}, h('a', { href: '/signup', class: 'button' }, 'Sign up'), ' to order, or ', h('a', { href: '/login' }, 'sign in'), '.') : null,
+        h('div', { class: 'search' }, search),
+      ),
+      heroPicture(),
+    ),
     results,
   );
 }

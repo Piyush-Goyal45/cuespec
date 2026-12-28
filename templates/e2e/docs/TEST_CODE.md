@@ -384,7 +384,8 @@ it are blind. Fix the root first.
 - **"Slower than usual" at the end of a run:** many tests = suspect the computer or the app's server, and run again. A
   few named tests = look at what they touch. Never judge a change by one timing: compare several runs, old and new in turns.
 - **Windows laptops:** tests can land on the slow, power-saving cores when the user works in another window (35 s became
-  75 s). The parallel runner prevents that (`run.fullSpeed`, on by default). Plain `npx playwright test`, UI mode and the
+  75 s). The parallel runner prevents that where the user said yes to `run.fullSpeed`
+  (it uses more battery). Plain `npx playwright test`, UI mode and the
   phone engine don't: there, keep the window the run was started from in front.
 - **Cross-device:** `node e2e/cuespec.cjs engine <recipe.orch.mjs>` (phone attached, awake,
   unlocked).

@@ -4,6 +4,7 @@
 import { call, session } from '../client/api';
 import { APPLICATION_STEPS, STATES, money } from '../domain/rules';
 import { banner, field, h, loading, select, showFieldErrors, value } from '../ui/dom';
+import { picture } from '../ui/pictures';
 import { navigate } from '../ui/router';
 
 const STATE_OPTIONS: [string, string][] = [['', 'Choose…'], ...Object.entries(STATES).map(([k, v]) => [k, v] as [string, string])];
@@ -189,6 +190,7 @@ export async function menu(): Promise<Node> {
     h(
       'article',
       { class: 'dish', 'aria-label': d.name },
+      picture(d.name),
       h('h3', {}, d.name),
       h('p', {}, `${money(d.price)} · ${d.category}`),
       d.soldOut ? h('span', { class: 'tag' }, 'Sold out') : null,

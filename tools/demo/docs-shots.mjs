@@ -70,6 +70,14 @@ await Promise.all([
     await page.getByRole('button', { name: 'All sections' }).click();
     await page.waitForTimeout(900);
     await shot('all', [[on('views'), 'bl'], [on('maps'), 'br']]);
+    await section('Cart & Checkout');
+    await page.setViewportSize({ width: 1360, height: 420 }); // a flow to the right is wide and low
+    await page.getByRole('button', { name: 'Horizontal' }).click();
+    await page.waitForTimeout(900);
+    await page.addStyleTag({ content: '.react-flow__controls{opacity:0}' });
+    await page.locator('.react-flow__controls-fitview').click();
+    await page.waitForTimeout(500);
+    await shot('ways', [[on('direction'), 'bl']], [on('direction'), node('group__checkout')]);
   }),
   canvas(async (page, shot, section) => {
     await section('Menu Management');
@@ -90,7 +98,8 @@ await Promise.all([
     await page.getByRole('button', { name: 'Compare' }).click();
     await page.getByText('4 new').waitFor();
     await page.addStyleTag({ content: '.react-flow__minimap{display:none}' });
-    await page.getByRole('button', { name: /^Cart & Checkout/ }).click();
+    const cart = page.getByRole('button', { name: /^Cart & Checkout/ });
+    if ((await cart.getAttribute('aria-expanded')) !== 'true') await cart.click(); // a click on an open one would close it
     await page.waitForTimeout(500);
     await page.locator('[data-tour=map2] .react-flow__controls-fitview').click();
     await page.waitForTimeout(500);

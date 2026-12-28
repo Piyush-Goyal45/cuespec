@@ -40,7 +40,7 @@ export default {
     // Optional: let the runner start your app when nothing answers at `url`, and stop it afterwards.
     // server: { command: 'npm run dev', cwd: '.', url: 'http://localhost:3000' },
     reserveMB: 1024, // memory kept free for the rest of the machine
-    fullSpeed: true, // Windows: stay fast while you work in another window; false saves battery (docs/11-slow-runs.md)
+    fullSpeed: false, // Windows: true = stay fast while you work in another window, but use more battery. Asked at setup (docs/11-slow-runs.md)
   },
 
   tracking: {

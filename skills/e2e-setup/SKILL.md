@@ -8,6 +8,7 @@ description: Set up CueSpec flow-first end-to-end QA in a project — instructio
 Paths that start with `../` are relative to this file: `../../` is the CueSpec folder.
 
 Work step by step and **show the user each step before doing it**. This sets up files only; it writes no tests.
+**Explain a choice, then ask it, one at a time**; leave out what doesn't apply to this project or this computer.
 
 ## 1. Learn the product and where its truth lives (ask, don't assume)
 
@@ -52,6 +53,15 @@ From `../../templates/`:
 | `e2e/.gitattributes` | `<repo>/e2e/.gitattributes`: same line endings on every computer, so Git on Windows doesn't warn about every file |
 | `personal-AGENTS.md` | offer it to the user for their agent's **personal** instructions (the ones that apply to all their projects); it is their own working style, so only with their OK |
 
+**Fast mode: ask, on Windows only.** Say what it is before you ask:
+
+> "Many laptops have fast cores and slow, power-saving ones. If you work in another window while tests run, Windows may move
+> the tests to the slow ones; on our laptop 35 seconds became 75. **Fast mode** marks the test programs as important, so
+> they stay on the fast cores. It touches only those programs, only while they run, changes no Windows setting, and uses
+> more battery. Do you want it?"
+
+Yes: `run.fullSpeed: true` in `cuespec.config.mjs`. No, or no answer: `false`. On macOS and Linux don't ask; it does nothing there.
+
 Fill the routing table in `e2e/AGENTS.md` with the real paths of the business documents.
 
 **Fill in** every `<…>` that stands for a fact about this project: the tables in `e2e/AGENTS.md` §1 and §12, and
@@ -93,12 +103,22 @@ Offer this, never do it unasked. Everything keeps working without it, except the
    `e2e/docs/features/_TEMPLATE.md`; a decision row, a limit or a deferred case about **one** feature moves to
    `features/<section>.md` with a new id (`P-3` becomes `P-checkout-1`), word for word; the old id stays as one line under
    "Resolved": `P-3 · moved to P-checkout-1`. What affects several features stays.
-5. `node e2e/cuespec.cjs validate` and `context <section>` show whether it fits together.
+5. Two choices are new; ask them as above: `direction` in `manifest.json` (step 3), and on Windows `run.fullSpeed` (step 2; it
+   used to be on without asking, now it is off until the user says yes).
+6. `node e2e/cuespec.cjs validate` and `context <section>` show whether it fits together.
 
 ## 3. Flow data
 
 Create `e2e/data/manifest.json` with the canvases (e.g. `web`, `mobile`) and an empty `sections` list. Use
 `../../examples/food-delivery/data` as the reference format.
+
+**Ask which way the map should run**, and let the user see both first:
+
+> "Your flows can run **down** (vertical: each step below the last one, each feature below the one before) or **to the
+> right** (horizontal: like reading a line). You can see both on an example: open https://cuespec.vercel.app and press
+> **Vertical** or **Horizontal**, above the map. Which one do you want? You can change it later; no flow has to be redrawn."
+
+Write the answer as `"direction": "vertical"` or `"horizontal"` in `manifest.json`, next to `project`. No preference: `vertical`.
 
 ## 4. Propose the section map
 

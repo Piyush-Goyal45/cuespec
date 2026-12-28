@@ -1,3 +1,4 @@
+import type { Direction } from '../flow/direction';
 import type { OnConnect, OnConnectStart, OnEdgesChange, OnNodesChange } from '@xyflow/react';
 import type { Graph, GraphNode, Link, Manifest, NodeType } from '@cuespec/schema';
 import type { CanvasNode, PmEdge, XY } from '../flow/types';
@@ -68,6 +69,8 @@ export interface GraphStore {
   viewMode: 'single' | 'all';
   /** false = leave out the cards someone asked to hide. */
   showDetail: boolean;
+  /** Which way the map runs. */
+  direction: Direction;
 
   // ---- on the screen ----
   nodes: CanvasNode[];
@@ -99,6 +102,8 @@ export interface GraphStore {
   selectCanvas: (id: string) => Promise<void>;
   setViewMode: (mode: 'single' | 'all') => Promise<void>;
   setShowDetail: (v: boolean) => Promise<void>;
+  /** Website only. `byTutorial`: for as long as a tutorial needs it; null gives the choice back to the visitor. */
+  setDirection: (d: Direction | null, byTutorial?: boolean) => Promise<void>;
   onNodesChange: OnNodesChange<CanvasNode>;
   onEdgesChange: OnEdgesChange<PmEdge>;
   onConnectStart: OnConnectStart;

@@ -154,6 +154,8 @@
 
         <h2 id="all">The whole map</h2>
         <figure class="shot"><img src="docs/all.png" width="1360" height="800" loading="lazy" alt="All sections on one map" /><ol><li><b>All sections</b> shows every feature together. The lines show which one leads to the next.</li><li>An app with a website and a phone app has a map for each.</li></ol></figure>
+        <p>The map can run <b>down</b> or <b>to the right</b>. Try both on this website: press <b>Vertical</b> or <b>Horizontal</b> above the map. For your own app, your agent asks which one you want.</p>
+        <figure class="shot"><img src="docs/ways.png" width="794" height="292" loading="lazy" alt="The same flow, running to the right" /><ol><li>The switch. This is the same flow as before, running to the right.</li></ol></figure>
         <p>Flows connect through what they leave behind. &quot;Place an order&quot; leaves a placed order, and &quot;Cook the food&quot; needs one, so the canvas draws a line between them.</p>
         <figure class="draw"><svg viewBox="0 0 700 90" role="img" aria-label="Sign up leads to place an order, then cook the food, then bring it">
           <g text-anchor="middle"><rect x="8" y="16" width="132" height="42" class="card" /><text x="74" y="42">Sign up</text><path d="M142 37H190" class="a" /><text x="166" y="78" class="s">a member</text>
@@ -226,19 +228,20 @@
         <p>One command runs them all, in the order of the lines on your map: what a feature needs is tested first, then everything that needs it, many at a time. If something breaks, what stands on it does not run, so you see one problem and not forty.</p>
 
         <h2 id="live">Watch tests run</h2>
-        <p>While tests run on your computer, the map lights up by itself.</p>
-        <figure class="shot"><img src="docs/live.png" width="1813" height="1067" loading="lazy" alt="The map while tests run: two cards are being tested, the ones above them have passed" /><ol><li>How many are running, passed or waiting. <b>Follow</b> on the right lets the map glide along.</li><li>A green light goes round what is being tested now.</li><li>A tick: it passed. This card has one test for each row of its table.</li><li>Click a card to see its result, and the reason when it failed.</li></ol></figure>
+        <p>While tests run on your computer, the map shows it by itself. It starts grey, and a card gets its colours back when its test runs.</p>
+        <figure class="shot"><img src="docs/live.png" width="1813" height="1067" loading="lazy" alt="The map while tests run: two cards are being tested, the ones above them have passed" /><ol><li>How many are running, passed or waiting. <b>Follow</b> on the right lets the map glide along, from a flow to the one it feeds.</li><li>A thin light goes round what is being tested now.</li><li>A check mark: it passed. This card has one test for each row of its table.</li><li>Click a card to see its result, and the reason when it failed.</li></ol></figure>
         <h3>All passed</h3>
-        <p>The whole map is green for a moment. Then it is your normal map again. <b>Show on map</b> brings the colours back.</p>
-        <figure class="shot"><img src="docs/film-passed.webp" width="1100" height="640" loading="lazy" alt="The last tests pass, the map turns green and fades back to normal" /></figure>
+        <p>Every card has its colours back. After a moment the check marks fade, and it is your normal map again. <b>Show on map</b> brings them back.</p>
+        <figure class="shot"><img src="docs/film-passed.webp" width="1100" height="653" loading="lazy" alt="The last flows pass one after the other, then the map is normal again" /></figure>
         <h3>Something failed</h3>
-        <p>Here the admin can&apos;t approve a restaurant. That card turns red, and everything that needs an approved restaurant is not even tried. So you see <b>one</b> problem. It stays on the map until you hide it.</p>
-        <figure class="shot"><img src="docs/film-failed.webp" width="1200" height="680" loading="lazy" alt="One card turns red, the flows below it are blocked, and a click shows the reason" /></figure>
+        <p>Here the admin can&apos;t approve a restaurant. That card gets a red line, and everything that needs an approved restaurant is not even tried. Tests that don&apos;t need it go on. So you see <b>one</b> problem. It stays on the map until you hide it.</p>
+        <figure class="shot"><img src="docs/film-failed.webp" width="1100" height="653" loading="lazy" alt="One card gets a red line, the flows below it stay grey, and a click shows the reason" /></figure>
         <table>
-          <tr><td><span class="c" style="background: #16a34a"></span><b>Green</b></td><td>running or passed</td></tr>
-          <tr><td><span class="c" style="background: #dc2626"></span><b>Red</b></td><td>failed</td></tr>
-          <tr><td><span class="c" style="background: #4b5563"></span><b>Dashed grey</b></td><td>did not run, because something before it failed</td></tr>
-          <tr><td><span class="c" style="background: #cbd5e1"></span><b>No test yet</b></td><td>designed, but nobody has written a test</td></tr>
+          <tr><td><b>Its own colours, and a moving light</b></td><td>running</td></tr>
+          <tr><td><b>Its own colours, and a check mark</b></td><td>passed</td></tr>
+          <tr><td><b>A red line, and a cross</b></td><td>failed</td></tr>
+          <tr><td><b>Grey</b></td><td>waiting; with a small stop sign: it did not run, because something before it failed</td></tr>
+          <tr><td><b>no test yet</b></td><td>designed, but nobody has written a test</td></tr>
         </table>
         <p>Tests run on your computer, not on this website.</p>
         <p>Start with CueSpec QA whenever you want. The map works without it. <a target="_blank" rel="opener" href="https://github.com/Piyush-Goyal45/cuespec#cuespec-qa-the-proof">More on GitHub</a></p>

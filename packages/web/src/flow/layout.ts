@@ -5,8 +5,17 @@ import type { XY, GroupBox, PlacedNode } from './types';
 import { deriveGroups } from './grouping';
 import { reducedSectionEdges } from './spine';
 import { orthogonalRoute, pathHitsRects, type Rect } from './edgePath';
+import { across } from './direction';
 
 const elk = new ELK();
+
+/** The options below are written for a map that runs down. To the right, the steps of a flow use a lot of width, so everything
+ *  stands a little closer. */
+function turned(options: Record<string, string>): Record<string, string> {
+  if (!across()) return options;
+  const more = (key: string, by: number) => (options[key] ? { [key]: String(Number(options[key]) + by) } : {});
+  return { ...options, ...(options['elk.direction'] ? { 'elk.direction': 'RIGHT' } : {}), ...more('elk.layered.spacing.nodeNodeBetweenLayers', -10), ...more('elk.spacing.nodeNode', -30) };
+}
 
 export const NODE_WIDTH = 260;
 
@@ -104,7 +113,7 @@ async function elkLayered(
 ): Promise<FlatLayout> {
   const graph: ElkNode = {
     id: 'root',
-    layoutOptions: options,
+    layoutOptions: turned(options),
     children: nodes.map((n) => ({ id: n.id, width: n.width, height: n.height })),
     edges: edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
   };
@@ -213,7 +222,7 @@ async function layoutSectionInner(
     ? [
         ...[...byFeature.entries()].map(([feature, mem]) => ({
           id: `feat::${feature}`,
-          layoutOptions: GROUP_OPTIONS,
+          layoutOptions: turned(GROUP_OPTIONS),
           children: mem.map(toElk),
           edges: edges.filter((e) => containerOf(e) === feature).map(toElkEdge),
         })),
@@ -223,7 +232,7 @@ async function layoutSectionInner(
 
   const graph: ElkNode = {
     id: 'root',
-    layoutOptions: nested ? SECTION_INNER_NESTED_OPTIONS : SECTION_INNER_OPTIONS,
+    layoutOptions: turned(nested ? SECTION_INNER_NESTED_OPTIONS : SECTION_INNER_OPTIONS),
     children,
     edges: edges.filter((e) => containerOf(e) === 'root').map(toElkEdge),
   };
@@ -277,6 +286,15 @@ async function layoutSectionInner(
  * (Cross-section spine lines are handled separately by the compose margin pass.)
  */
 function shortHopCrossings(rects: Map<string, Rect>, edges: Edge[], routes: Record<string, XY[]>): void {
+  if (!across()) return hopDown(rects, edges, routes);
+  // to the right is the same problem with x and y swapped
+  const swap = (p: XY): XY => ({ x: p.y, y: p.x });
+  const turnedRects = new Map([...rects].map(([id, r]) => [id, { left: r.top, top: r.left, right: r.bottom, bottom: r.right }]));
+  const turnedRoutes = Object.fromEntries(Object.entries(routes).map(([id, r]) => [id, r.map(swap)]));
+  hopDown(turnedRects, edges, turnedRoutes);
+  for (const [id, r] of Object.entries(turnedRoutes)) routes[id] = r.map(swap);
+}
+function hopDown(rects: Map<string, Rect>, edges: Edge[], routes: Record<string, XY[]>): void {
   const GAP = 18;
   const all = [...rects.values()];
   for (const e of edges) {

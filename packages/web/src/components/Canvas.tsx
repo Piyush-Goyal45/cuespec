@@ -1,5 +1,7 @@
 import { ReactFlow, Background, Controls, MiniMap, Panel, ConnectionMode, useReactFlow } from '@xyflow/react';
 import { useEffect, useMemo, useRef } from 'react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
+import { HOSTED } from '../lib/api';
 import { useGraphStore } from '../store/graphStore';
 import { useTheme } from '../store/theme';
 import { flyTo, theMap } from './flyTo';
@@ -10,6 +12,7 @@ import { NODE_TYPE_META } from '../lib/nodeMeta';
 import type { PmNode } from '../flow/types';
 import { NotesOnMap } from './NotesPanel';
 import { LiveFlows } from '../live/LiveLayer';
+import { useLive } from '../live/live';
 
 const nodeTypes = { pm: FlowNode, pmGroup: GroupNode };
 const edgeTypes = { pm: FlowEdge };
@@ -25,14 +28,16 @@ export function Canvas() {
     [allEdges, selectedId],
   );
   const theme = useTheme((s) => s.theme);
+  const testing = useLive((s) => s.colours && !s.fading);
   const loading = useGraphStore((s) => s.loading);
   const ready = useGraphStore((s) => s.content !== null);
   const showDetail = useGraphStore((s) => s.showDetail);
   // Nothing is hidden unless someone asked for it, so the button is only there when there is something to show.
   const hiddenCount = useGraphStore((s) => s.hiddenCount);
-  const look = useGraphStore((s) => `${s.viewMode}/${s.activeCanvas}/${s.viewMode === 'single' ? s.activeId : ''}`);
+  const direction = useGraphStore((s) => s.direction);
+  const look = useGraphStore((s) => `${s.direction}/${s.viewMode}/${s.activeCanvas}/${s.viewMode === 'single' ? s.activeId : ''}`);
   const focusId = useGraphStore((s) => s.focusId);
-  const { onNodesChange, onEdgesChange, onConnectStart, onConnect, dragStarted, dropped, removeItems, setShowDetail, relayout } = useGraphStore.getState();
+  const { onNodesChange, onEdgesChange, onConnectStart, onConnect, dragStarted, dropped, removeItems, setShowDetail, setDirection, relayout } = useGraphStore.getState();
   const flow = useReactFlow();
   useEffect(() => void (theMap.flow = flow), [flow]);
 
@@ -55,6 +60,7 @@ export function Canvas() {
 
   return (
     <ReactFlow
+      className={testing ? 'live-stage' : undefined}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
@@ -83,7 +89,7 @@ export function Canvas() {
       connectionRadius={36}
       elevateEdgesOnSelect
       fitView
-      minZoom={0.05}
+      minZoom={0.02}
       colorMode={theme}
       proOptions={{ hideAttribution: true }}
     >
@@ -109,6 +115,16 @@ export function Canvas() {
             >
               {showDetail ? 'Hide detail' : 'Show detail'} ({hiddenCount} hidden)
             </button>
+          )}
+          {/* on the website people can look at both; a project of one's own has chosen (manifest.json, "direction") */}
+          {HOSTED && (
+            <div data-tour="direction" role="group" aria-label="Which way the map runs" className="flex border border-border bg-surface text-xs">
+              {(['vertical', 'horizontal'] as const).map((d) => (
+                <button key={d} onClick={() => void setDirection(d)} aria-pressed={direction === d} className={`flex items-center gap-1 px-2 py-1 ${direction === d ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}>
+                  {d === 'vertical' ? <ArrowDown size={12} /> : <ArrowRight size={12} />} {d === 'vertical' ? 'Vertical' : 'Horizontal'}
+                </button>
+              ))}
+            </div>
           )}
           <button onClick={() => void relayout()} title="Arrange everything again" className="border border-border bg-surface px-2 py-1 text-xs hover:bg-muted">
             Auto-layout

@@ -28,6 +28,8 @@ export interface CompareStore {
   shown: Shown;
   /** The section whose changes are open in the list while the whole map is shown. */
   opened: string | null;
+  /** Sections on the map whose list of changes the person closed. */
+  folded: string[];
   nodes: CanvasNode[];
   edges: PmEdge[];
   selectedId: string | null;
@@ -44,6 +46,8 @@ export interface CompareStore {
   setCanvas: (id: string | null) => Promise<void>;
   /** Look at one section (or, with `also`, at one more next to what is there; again = without it). */
   show: (section: string, also?: boolean) => Promise<void>;
+  /** Close the list of a section that is on the map, or open it again. The map stays as it is. */
+  fold: (section: string) => void;
   /** The whole map, or back to one section. */
   showAll: (on: boolean) => Promise<void>;
   /** `go`: also open its section and bring it into view. */
@@ -152,9 +156,9 @@ export const useCompareStore = create<CompareStore>((set, get) => {
   }
 
   /** Where to start: the first section with a change. The whole map stays the whole map. */
-  const startAt = (result: Comparison | undefined): Pick<CompareStore, 'shown' | 'opened'> => {
+  const startAt = (result: Comparison | undefined): Pick<CompareStore, 'shown' | 'opened' | 'folded'> => {
     const first = result?.sections.find((s) => s.status !== 'same')?.id ?? null;
-    return { opened: first, shown: get().shown === 'map' ? 'map' : first ? [first] : [] };
+    return { opened: first, folded: [], shown: get().shown === 'map' ? 'map' : first ? [first] : [] };
   };
 
   async function run(): Promise<void> {
@@ -193,6 +197,7 @@ export const useCompareStore = create<CompareStore>((set, get) => {
     opened: null,
     nodes: [],
     edges: [],
+    folded: [],
     selectedId: null,
     focusId: null,
     loading: false,
@@ -241,7 +246,7 @@ export const useCompareStore = create<CompareStore>((set, get) => {
       await draw();
     },
     show: async (section, also = false) => {
-      const { shown, opened, results, canvas } = get();
+      const { shown, opened, folded, results, canvas } = get();
       if (shown === 'map') {
         // the map stays; its list opens and the view glides to it
         set({ opened: opened === section ? null : section, selectedId: null, ...(opened === section ? {} : { focusId: `group__${section}` }) });
@@ -249,15 +254,16 @@ export const useCompareStore = create<CompareStore>((set, get) => {
       }
       const now = idsOf(results[canvasKey(canvas)]!, shown);
       const next = !also ? [section] : now.includes(section) ? now.filter((x) => x !== section) : [...now, section];
-      set({ shown: next.length ? next : [section], selectedId: null });
+      set({ shown: next.length ? next : [section], folded: folded.filter((x) => x !== section && next.includes(x)), selectedId: null });
       await draw();
     },
+    fold: (section) => set(({ folded }) => ({ folded: folded.includes(section) ? folded.filter((x) => x !== section) : [...folded, section] })),
     showAll: async (on) => {
       const { shown, opened, results, canvas } = get();
       if (on) set({ shown: 'map', opened: (Array.isArray(shown) && shown[0]) || opened, selectedId: null });
       else {
         const one = opened ?? results[canvasKey(canvas)]?.sections.find((s) => s.status !== 'same')?.id;
-        set({ shown: one ? [one] : [], selectedId: null });
+        set({ shown: one ? [one] : [], folded: [], selectedId: null });
       }
       await draw();
     },
@@ -265,7 +271,7 @@ export const useCompareStore = create<CompareStore>((set, get) => {
       const { shown, results, canvas } = get();
       const section = id ? splitId(id).section : null;
       const elsewhere = go && section && !idsOf(results[canvasKey(canvas)]!, shown).includes(section);
-      set((s) => ({ selectedId: id, ...(elsewhere ? { shown: [section] } : {}), ...(section ? { opened: section } : {}), nodes: s.nodes.map((n) => (isPmNode(n) && Boolean(n.selected) !== (n.id === id) ? { ...n, selected: n.id === id } : n)) }));
+      set((s) => ({ selectedId: id, ...(elsewhere ? { shown: [section] } : {}), ...(section ? { opened: section, folded: s.folded.filter((x) => x !== section) } : {}), nodes: s.nodes.map((n) => (isPmNode(n) && Boolean(n.selected) !== (n.id === id) ? { ...n, selected: n.id === id } : n)) }));
       if (elsewhere) await draw();
       if (go && id && get().nodes.some((n) => n.id === id)) set({ focusId: id });
     },

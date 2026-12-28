@@ -2,8 +2,10 @@ import { create } from 'zustand';
 import { applyNodeChanges, applyEdgeChanges } from '@xyflow/react';
 import { LOOSE_SECTION } from '@cuespec/schema';
 import type { GraphNode, NodeType } from '@cuespec/schema';
-import { ConflictError, fetchAllLayout, fetchGraph, fetchLinks, fetchManifest, saveAllLayout, saveGraph, saveLinks, saveManifest } from '../lib/api';
+import { ConflictError, HOSTED, fetchAllLayout, fetchGraph, fetchLinks, fetchManifest, saveAllLayout, saveGraph, saveLinks, saveManifest } from '../lib/api';
 import { applyLanes, asShown, orientConnection } from '../flow/graphMap';
+import { across, placesPrefix, setDirection } from '../flow/direction';
+import type { Direction } from '../flow/direction';
 import { setBlockLayoutSections } from '../flow/layout';
 import { computeNodeColors } from '../flow/workflowColors';
 import { isPmNode } from '../flow/types';
@@ -44,8 +46,22 @@ let dragFrom: Step | null = null;
 /** Only the newest drawing of the screen counts. */
 let drawing = 0;
 
+/** On the website a visitor chooses which way the map runs; it is remembered. The tutorials choose for themselves (`led`). */
+const CHOSEN = 'cuespec.direction';
+let led: Direction | null = null;
+function chosen(): Direction | null {
+  if (!HOSTED) return null; // there the project has chosen: manifest.json
+  try {
+    const d = localStorage.getItem(CHOSEN);
+    return led ?? (d === 'vertical' || d === 'horizontal' ? d : null);
+  } catch {
+    return led;
+  }
+}
+
 const lookOf = ({ viewMode, activeId, activeCanvas }: GraphStore): Step['look'] => ({ viewMode, activeId, activeCanvas });
 const stepOf = (s: GraphStore): Step => ({ content: s.content!, places: placesOf(s.nodes), look: lookOf(s) });
+const noPlaces = (step: Step): Step => ({ ...step, places: {} });
 const sectionShown = (s: GraphStore) => (s.viewMode === 'single' ? s.activeId : null);
 
 export const useGraphStore = create<GraphStore>((set, get) => {
@@ -96,12 +112,16 @@ export const useGraphStore = create<GraphStore>((set, get) => {
         }),
     );
     setBlockLayoutSections(manifest.sections.filter((x) => x.layout === 'blocks').map((x) => x.id));
+    const direction = chosen() ?? manifest.direction ?? 'vertical';
+    setDirection(direction);
     const links = linksNow?.links ?? s.content?.links ?? [];
     set({
       content: { manifest, docs, links },
       ...(mine ? {} : { savedManifest: manifest, manifestRevision: loaded.revision }),
       ...(linksNow ? { savedLinks: links, linksRevision: linksNow.revision } : {}),
       ...(news ? { past: [], future: [] } : {}),
+      // steps of Undo remember places; those of the other direction would make a mess here
+      ...(direction === s.direction ? {} : { direction, past: s.past.map(noPlaces), future: s.future.map(noPlaces) }),
     });
   }
 
@@ -177,14 +197,14 @@ export const useGraphStore = create<GraphStore>((set, get) => {
     return open ? { section: open, group: undefined, box: `group__${open}` } : { section: null, group: undefined, box: null };
   }
 
-  /** A free spot in a box: under the card that is selected, else under everything. */
+  /** A free spot in a box: after the card that is selected, else under everything. */
   function spotIn(box: string, size: { width: number; height: number }): XY {
     const { nodes, selectedId } = get();
     const kids = nodes.filter((n) => n.parentId === box);
     const at = absolute(nodes, box);
     const near = kids.find((k) => k.id === selectedId);
     if (near) {
-      const spot = { x: near.position.x, y: near.position.y + sizeOf(near).height + 50 };
+      const spot = across() ? { x: near.position.x + sizeOf(near).width + 60, y: near.position.y } : { x: near.position.x, y: near.position.y + sizeOf(near).height + 50 };
       const free = !kids.some((k) => spot.x < k.position.x + sizeOf(k).width && spot.x + size.width > k.position.x && spot.y < k.position.y + sizeOf(k).height && spot.y + size.height > k.position.y);
       if (free) return { x: at.x + spot.x, y: at.y + spot.y };
     }
@@ -213,6 +233,7 @@ export const useGraphStore = create<GraphStore>((set, get) => {
     activeCanvas: null,
     viewMode: 'single',
     showDetail: false,
+    direction: 'vertical',
     nodes: [],
     edges: [],
     notes: [],
@@ -264,6 +285,17 @@ export const useGraphStore = create<GraphStore>((set, get) => {
       await go({ viewMode: mode, activeId: first ?? null });
     },
     setShowDetail: (v) => go({ showDetail: v }),
+    setDirection: async (d, byTutorial = false) => {
+      led = byTutorial ? d : null;
+      if (d === null) return; // counts from the next flows that open
+      if (!byTutorial)
+        try {
+          localStorage.setItem(CHOSEN, d);
+        } catch {
+          led = d; // not remembered, but it holds as long as the page is open
+        }
+      if ((chosen() ?? get().content?.manifest.direction ?? 'vertical') !== get().direction) await go({});
+    },
 
     onNodesChange: (changes) => {
       const nodes = applyNodeChanges<CanvasNode>(changes, get().nodes);
@@ -529,10 +561,10 @@ export const useGraphStore = create<GraphStore>((set, get) => {
       if (!s.content) return;
       const from = stepOf(s);
       const open = sectionShown(s);
-      const prefix = `${s.activeCanvas ?? ''}/`;
+      const prefix = placesPrefix(s.activeCanvas);
       // forget the places people chose here, and arrange everything again
       const mine = (key: string) => {
-        if (!key.startsWith(prefix)) return !key.includes('/') && open === null;
+        if (!key.startsWith(prefix)) return !across() && !key.includes('/') && open === null;
         const name = key.slice(prefix.length).replace(/^card:/, '');
         return open === null || (name.startsWith(`${open}::`) && name !== open);
       };

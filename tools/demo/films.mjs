@@ -5,8 +5,8 @@
  *   node tools/demo/films.mjs            all of them, or some: node tools/demo/films.mjs follow failed
  *
  * They show REAL runs of the example's tests, recorded in tools/demo/runs/*.json (which test started and ended when), played
- * faster. The canvas is the real one, on a copy of the example with the sections side by side. Time is stepped by hand, one
- * picture at a time, so every glide is smooth however slow this computer is.
+ * faster. The canvas is the real one, on a copy of the example. All of them are dark, vertical, and led by the Follow button, so
+ * they look alike in the README and in the docs. Time is stepped by hand, one picture at a time, so every glide is smooth however slow this computer is.
  * Needs Python with Pillow to put the pictures together, and the Playwright of examples/food-delivery/e2e.
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -25,47 +25,53 @@ const STEP = 1000 / FPS;
 const node = (id) => `.react-flow__node[data-id="${id}"]`;
 const HIDE = '.react-flow__minimap, .react-flow__controls, .react-flow__panel.top.right { display: none !important }';
 
+const LOOK = { dark: true, size: [1280, 760], width: 1100, quality: 80 };
+const BARE = `${HIDE} nav, aside { display: none !important }`;
+const follow = (page) => page.getByRole('button', { name: 'Follow' }).click();
+
 const FILMS = {
-  /** For the README: dark, and the map follows the tests from the first sign-up to the last order. */
+  /** For the README: down the map, from the restaurant that applies to the order that is ready. */
   follow: {
-    run: 'passed', port: 7801, dark: true, size: [1280, 720], width: 1100, speed: 3.1, quality: 80,
-    css: `${HIDE} nav, aside { display: none !important }`,
-    async play({ until, still, page }) {
-      await page.getByRole('button', { name: 'Follow' }).click();
-      await until('over');
-      await still(3.4); // it steps back: everything is green
-      await still(0, 3); // (nobody needs to watch it wait)
-      await still(1.6); // and fades into an ordinary map
+    ...LOOK, run: 'passed', port: 7801, speed: 3.1, css: BARE,
+    async play({ page, until, still }) {
+      await still(0.7); // the whole map, still grey
+      await follow(page);
+      await until(0.3);
+      await follow(page); // stay here: a finished run has all its colours back
+      await until();
+      await still(2.6);
     },
   },
   /** For the docs: how a run ends when all is well. */
   passed: {
-    run: 'passed', port: 7802, size: [1100, 640], speed: 2.4, from: 62, quality: 60, css: `${HIDE} nav, aside { display: none !important }`,
-    async play({ until, still }) {
-      await still(0.8);
-      await until('over');
-      await still(1.8);
-      await still(0, 3.4);
+    ...LOOK, run: 'passed', port: 7802, speed: 2.4, from: 57, css: BARE,
+    async play({ page, until, still }) {
+      await follow(page);
+      await until(0.3);
+      await follow(page);
+      await until();
       await still(2);
+      await still(0, 3.4); // (nobody needs to watch it wait)
+      await still(2); // the marks fade, and it is an ordinary map
     },
   },
-  /** For the docs: one test fails, everything below it is blocked, and the card says why. */
+  /** For the docs: one test fails, everything that needs its result is blocked, and the card says why. */
   failed: {
-    run: 'failed', port: 7803, size: [1200, 680], speed: 2.2, from: 16, quality: 60, css: `${HIDE} nav, .film-calm aside { display: none !important }`,
-    async play({ until, still, page, look }) {
-      await until('over');
-      await still(1.8);
+    ...LOOK, run: 'failed', port: 7803, speed: 2.4, from: 8, css: `${HIDE} nav, .film-calm aside { display: none !important }`,
+    async play({ page, until, still, look }) {
+      await follow(page);
+      await until();
+      await still(1.6);
+      await look('cast-store::saved-restaurant'); // the account that can't be made now
+      await still(1.4);
+      await look('menu::md-fill'); // and what needs it
+      await still(1.4);
       await page.evaluate(() => document.body.classList.remove('film-calm')); // the details come with the click
       await look('accounts::ar-approve');
       await page.locator(node('accounts::ar-approve')).click();
-      await still(4.2);
+      await still(4);
     },
   },
-};
-
-/** The sections side by side: as wide as a screen, not as tall as a tower. */
-const SIDE_BY_SIDE = {
-  accounts: [0, 0], 'cast-store': [1540, 1420], menu: [1960, 480], checkout: [2780, 700], 'order-handling': [3900, 640],
 };
 
 async function film(name) {
@@ -95,12 +101,6 @@ async function film(name) {
     await page.getByRole('button', { name: 'All sections' }).click();
     await page.waitForTimeout(1500);
 
-    // the sections side by side, with the sizes the canvas gave them
-    const sizes = Object.fromEntries(await page.locator('.react-flow__node-pmGroup').evaluateAll((els) => els.map((e) => [e.dataset.id.slice(7), [e.offsetWidth, e.offsetHeight]])));
-    for (const [id, [x, y]] of Object.entries(SIDE_BY_SIDE)) layout.positions[`web/${id}`] = { x, y, width: sizes[id][0], height: sizes[id][1] };
-    writeFileSync(join(data, 'all-layout.json'), JSON.stringify(layout));
-    await page.reload();
-    await page.locator('.pm-card').first().waitFor();
     await page.addStyleTag({ content: f.css });
     await page.evaluate(() => document.body.classList.add('film-calm'));
     await page.getByRole('button', { name: 'All sections' }).click();
@@ -150,9 +150,10 @@ async function film(name) {
       for (let i = 0; i < show * FPS; i += 1) await step(true);
       for (let i = 0; i < skip * FPS; i += 1) await step(false);
     };
-    const until = async () => {
-      while (runAt < end) await step(true);
-      playing = false;
+    /** Film until the run is over, or until so many seconds before. */
+    const until = async (before = 0) => {
+      while (runAt < end - before) await step(true);
+      if (!before) playing = false;
     };
     /** Glide to a card. */
     const look = async (id) => {

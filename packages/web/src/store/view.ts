@@ -7,6 +7,7 @@ import type { Edge, Graph, GraphNode, Link, Manifest } from '@cuespec/schema';
 import { buildGroupNodes, buildRfEdges, buildRfNodes, mergeSections, nodeCenterX, partitionNotes, stripHidden } from '../flow/graphMap';
 import { NODE_WIDTH, boxOfCards, layoutGraph, nodeHeight } from '../flow/layout';
 import type { LayoutResult } from '../flow/layout';
+import { across, placesPrefix } from '../flow/direction';
 import { computeNodeColors } from '../flow/workflowColors';
 import { isPmNode } from '../flow/types';
 import type { CanvasNode, PmEdge, PmGroupNode, XY } from '../flow/types';
@@ -43,7 +44,7 @@ export const isBox = (id: string) => id.startsWith('group__');
 export const boxName = (id: string) => id.slice('group__'.length);
 
 /** How all-layout.json names a place. Boxes: "web/checkout", "web/checkout::payment". Cards: "web/card:checkout::pay". */
-export const placeKey = (canvas: string | null, shown: string) => sectionKey(canvas, isBox(shown) ? boxName(shown) : `card:${shown}`);
+export const placeKey = (canvas: string | null, shown: string) => `${placesPrefix(canvas)}${isBox(shown) ? boxName(shown) : `card:${shown}`}`;
 
 export function sizeOf(n: CanvasNode): { width: number; height: number } {
   return {
@@ -103,7 +104,8 @@ function applyPlaces(nodes: CanvasNode[], canvas: string | null, section: string
     if (stay && n.id in stay) return put(n, stay[n.id]?.absolute ? undefined : stay[n.id]);
     // one section alone starts at the top left, wherever its box is on the map
     if (section !== null && n.id === boxId(section)) return n;
-    return put(n, saved[placeKey(canvas, n.id)] ?? (isPmNode(n) && !n.parentId ? saved[sectionKey(canvas, n.id)] ?? saved[n.id] : isPmNode(n) ? undefined : saved[boxName(n.id)]));
+    // the names older files use; they are all from the vertical map
+    return put(n, saved[placeKey(canvas, n.id)] ?? (across() ? undefined : isPmNode(n) && !n.parentId ? saved[sectionKey(canvas, n.id)] ?? saved[n.id] : isPmNode(n) ? undefined : saved[boxName(n.id)]));
   });
   // new or moved cards are given a place on the map; now that their box is known, make it relative to that
   const out = placed.map((n) => {
@@ -154,7 +156,7 @@ export async function buildView(q: ViewRequest): Promise<View> {
   const shown = q.showDetail ? full : stripHidden(full);
 
   const { mainNodes, mainEdges, notes } = partitionNotes(shown);
-  const keep = new Set([...Object.keys(q.stay ?? {}).filter(isBox).map(boxName), ...Object.keys(q.saved).filter((k) => k.startsWith(`${canvas ?? ''}/`) && !k.includes('/card:')).map((k) => k.slice(k.indexOf('/') + 1))].filter((b) => b.includes('::')));
+  const keep = new Set([...Object.keys(q.stay ?? {}).filter(isBox).map(boxName), ...Object.keys(q.saved).filter((k) => k.startsWith(placesPrefix(canvas)) && !k.includes('/card:')).map((k) => k.slice(k.indexOf('/') + 1))].filter((b) => b.includes('::')));
   // After an edit everything has its place already; arranging a map of a thousand cards again would take seconds.
   const { placements, routes, groups } = arrangedAlready(shown, keep, q.stay) ?? (await layoutGraph(shown, keep));
 
@@ -163,7 +165,7 @@ export async function buildView(q: ViewRequest): Promise<View> {
   // a section without cards still has a box: somewhere to put the first one
   const right = Math.max(0, ...groups.filter((g) => !g.parentId).map((g) => g.x + g.width));
   const empty = list.filter((s) => s.id !== LOOSE_SECTION && content.docs[sectionKey(canvas, s.id)] && here(`${s.id}::`) && !groups.some((g) => g.id === s.id));
-  const emptyBoxes: PmGroupNode[] = buildGroupNodes(empty.map((s, i) => ({ id: s.id, label: s.title, x: right ? right + 80 : 0, y: i * 220, width: 320, height: 160 })));
+  const emptyBoxes: PmGroupNode[] = buildGroupNodes(empty.map((s, i) => ({ id: s.id, label: s.title, x: (right ? right + 80 : 0) + (across() ? i * 380 : 0), y: across() ? 0 : i * 220, width: 320, height: 160 })));
 
   const colorOf = computeNodeColors(shown);
   const all: CanvasNode[] = [...boxes.filter((b) => !b.parentId), ...emptyBoxes, ...boxes.filter((b) => b.parentId), ...buildRfNodes(mainNodes, placements, colorOf)];

@@ -16,7 +16,7 @@ import { useGraphStore, hasUnsaved } from '../../packages/web/src/store/graphSto
 import { absolute, sizeOf } from '../../packages/web/src/store/view';
 import { compare, wordDiff } from '../../packages/web/src/store/compare';
 import { useCompareStore } from '../../packages/web/src/store/compareStore';
-import { marksOf, readShape, screenFor } from '../../packages/web/src/live/marks';
+import { marksOf, nextFlow, readShape, screenFor, sum } from '../../packages/web/src/live/marks';
 import type { MapSection } from '../../packages/web/src/live/marks';
 import type { LiveRun, LiveTest } from '../run/live-file.mjs';
 import { liveFile, tellLive } from '../run/live-file.mjs';
@@ -270,6 +270,53 @@ const cases: Record<string, () => void | Promise<void>> = {
       await new Promise((r) => setTimeout(r, 100));
       assert.throws(() => file('all-layout.json'));
     }),
+  'which way the map runs: steps and sections both follow it, and dragged places of one direction stay out of the other': () =>
+    canvas({ 'manifest.json': manifest(web, menu), 'web.json': FLOW, 'menu.json': MENU }, async ({ file, write }) => {
+      const at = (id: string) => absolute(S().nodes, id);
+      const runs = () => {
+        const line = S().edges.find((e) => e.source === 'checkout::start')!;
+        const [a, b, c, d] = [at('checkout::start'), at('checkout::pay'), at('group__checkout'), at('group__menu')];
+        return { steps: b.y > a.y && b.x < a.x + 260 ? 'down' : b.x >= a.x + 260 ? 'right' : '?', from: line.sourceHandle, to: line.targetHandle, sections: Math.abs(d.y - c.y) > Math.abs(d.x - c.x) ? 'down' : 'right' };
+      };
+      await S().init();
+      await S().setViewMode('all');
+      assert.deepEqual([S().direction, runs().steps, runs().from, runs().to], ['vertical', 'down', 'bottom', 'top']);
+      // somebody drags a box
+      S().dragStarted();
+      S().onNodesChange([{ type: 'position', id: 'group__menu', position: { x: 777, y: 5555 } }]);
+      await S().dropped(['group__menu']);
+      await new Promise((r) => setTimeout(r, 100));
+      const dragged = JSON.parse(file('all-layout.json')).positions['web/menu'];
+      assert.deepEqual([dragged.x, dragged.y], [777, 5555]);
+      // the agent writes the other direction; it counts at the next look
+      write('manifest.json', JSON.stringify({ ...manifest(web, menu), direction: 'horizontal' }));
+      await S().setViewMode('single');
+      await S().setViewMode('all');
+      assert.deepEqual([S().direction, runs().steps, runs().from, runs().to], ['horizontal', 'right', 'right', 'left']);
+      assert.notDeepEqual([at('group__menu').x, at('group__menu').y], [777, 5555]);
+      await S().undo(); // taking back the drag of the other direction doesn't pull anything apart
+      assert.equal(runs().steps, 'right');
+      S().select('checkout::pay'); // a new card goes after the selected one, which is to the right now
+      await S().add('action', { x: 0, y: 0 });
+      assert.ok(at(S().selectedId!).x >= at('checkout::pay').x + 260 || at(S().selectedId!).y > at('checkout::pay').y);
+      await new Promise((r) => setTimeout(r, 100));
+      const places = Object.keys(JSON.parse(file('all-layout.json')).positions);
+      assert.ok(places.includes('across:web/menu') && places.includes('web/menu'));
+      write('manifest.json', JSON.stringify(manifest(web, menu)));
+      await S().setViewMode('single');
+      await S().setViewMode('all');
+      assert.deepEqual([S().direction, at('group__menu').x, at('group__menu').y], ['vertical', 777, 5555]);
+    }),
+  'places saved many times at once: the file stays whole, and the last one counts': () =>
+    canvas({ 'manifest.json': manifest(web), 'web.json': FLOW }, async ({ put, get, file }) => {
+      // long and short ones in turns: a short one written into a long one leaves a tail behind
+      const places = (n: number) => Object.fromEntries(Array.from({ length: n % 2 ? 3 : 2500 }, (_, i) => [`web/box-${i}`, { x: n, y: i }]));
+      for (let round = 0; round < 4; round += 1) {
+        await Promise.all(Array.from({ length: 10 }, (_, n) => put('/api/all-layout', { positions: places(n) })));
+        assert.deepEqual(JSON.parse(file('all-layout.json')).positions, places(9));
+      }
+      assert.deepEqual((await get('/api/all-layout')).json().positions, places(9));
+    }),
   'broken flow rules are shown, never in the way of saving': () =>
     canvas({ 'manifest.json': manifest(web), 'web.json': FLOW }, async ({ file }) => {
       await S().init();
@@ -317,6 +364,11 @@ const cases: Record<string, () => void | Promise<void>> = {
       assert.deepEqual([useCompareStore.getState().shown, onMap()], [['checkout'], ['checkout']]);
       await useCompareStore.getState().show('old');
       assert.deepEqual(onMap(), ['old']);
+      // a click on what is open closes its list, and another one opens it again: the map stays
+      useCompareStore.getState().fold('old');
+      assert.deepEqual([useCompareStore.getState().folded, onMap()], [['old'], ['old']]);
+      useCompareStore.getState().fold('old');
+      assert.deepEqual([useCompareStore.getState().folded, onMap()], [[], ['old']]);
       await useCompareStore.getState().show('checkout', true);
       assert.deepEqual(onMap(), ['checkout', 'old']);
       await useCompareStore.getState().show('old', true);
@@ -327,6 +379,9 @@ const cases: Record<string, () => void | Promise<void>> = {
       assert.deepEqual([onMap(), useCompareStore.getState().opened], [['checkout', 'menu', 'old'], 'old']);
       await useCompareStore.getState().show('checkout');
       assert.deepEqual([onMap().length, useCompareStore.getState().opened, useCompareStore.getState().focusId], [3, 'checkout', 'group__checkout']);
+      await useCompareStore.getState().show('checkout');
+      assert.deepEqual([onMap().length, useCompareStore.getState().opened], [3, null]); // closed, and nothing else opened
+      await useCompareStore.getState().show('checkout');
       const c = useCompareStore.getState();
       assert.deepEqual([c.from, c.to, c.error, c.versions!.branches.sort(), c.versions!.commits.map((x) => x.subject)], ['git:HEAD', 'now', null, ['before', 'main'], ['first flows']]);
       const r = c.results.web!;
@@ -475,6 +530,29 @@ const cases: Record<string, () => void | Promise<void>> = {
   'live: the way to a card lights up with it, and stays neutral when nobody got through': () => {
     assert.equal(shown(RUN({ 'T-1': 'passed', 'T-2': 'waiting', 'T-3': 'waiting', 'T-4': 'waiting' })).open!.s, 'passed');
     assert.equal(shown(RUN({ 'T-1': 'failed', 'T-2': 'failed', 'T-3': 'failed', 'T-4': 'blocked' }, true)).open!.s, 'waiting');
+  },
+  'live: a step on the way is done once a test got through it, also while others still run; the start of a flow is no step': () => {
+    const { open, st } = shown(RUN({ 'T-1': 'passed', 'T-2': 'running', 'T-3': 'waiting' }));
+    assert.deepEqual([open!.s, open!.step, st!.s, st!.step], ['passed', true, 'passed', undefined]);
+    assert.deepEqual([shown(RUN({ 'T-1': 'running' })).open!.s, shown(RUN({ 'T-1': 'failed', 'T-2': 'failed' })).open!.s], ['running', 'waiting']);
+  },
+  'live: Follow goes down the map, from a flow to the one it feeds, and waits a little for it': () => {
+    const flow = (id: string, test: string, needs: string[], gives: string[]) => ({
+      nodes: [{ id, type: 'workflow-start', workflowTitle: id, version: '1', requires: needs }, { id: `${id}-do`, type: 'action', action: id, status: 'coded', specRef: test, expectedByRole: {} }, { id: `${id}-end`, type: 'workflow-end', workflowTitle: id, version: '1', produces: gives }],
+      edges: [{ source: id, target: `${id}-do` }, { source: `${id}-do`, target: `${id}-end` }],
+    });
+    const parts = [flow('tips', 'T-9', [], ['tip']), flow('apply', 'T-1', [], ['applied']), flow('approve', 'T-2', ['applied'], ['ok']), flow('dish', 'T-3', ['store'], ['menu']), flow('empty', 'T-4', ['store'], []), flow('order', 'T-5', ['menu'], [])];
+    const map = [{ id: 's', nodes: [...parts.flatMap((p) => p.nodes), { id: 'saved', type: 'credential', key: 'k', requires: ['ok'], produces: ['store'] }], edges: parts.flatMap((p) => p.edges) }] as unknown as MapSection[];
+    const { flows } = readShape(map);
+    assert.deepEqual(flows.map((f) => [f.id.slice(3), f.feeds.map((x) => x.slice(3))]), [['tips', []], ['apply', ['approve']], ['approve', ['dish', 'empty']], ['dish', ['order']], ['empty', []], ['order', []]]);
+    const go = (tests: Record<string, LiveTest['s']>, at: string | null, idle = 0) => nextFlow(flows, Object.fromEntries(flows.map((f) => [f.id, sum(RUN(tests), f.tests)])), at && `s::${at}`, idle)?.slice(3) ?? null;
+    const w = 'waiting' as const;
+    assert.equal(go({ 'T-9': 'running', 'T-1': 'running', 'T-2': w }, null), 'apply'); // most depends on it
+    assert.equal(go({ 'T-9': 'running', 'T-1': 'passed', 'T-2': w }, 'apply'), 'apply'); // its child comes any moment
+    assert.equal(go({ 'T-9': 'running', 'T-1': 'passed', 'T-2': w }, 'apply', 9999), 'tips'); // or not
+    assert.equal(go({ 'T-1': 'passed', 'T-2': 'passed', 'T-4': 'running', 'T-3': 'running', 'T-5': w }, 'approve'), 'dish'); // through the saved account, to the one with more below it
+    assert.equal(go({ 'T-3': 'passed', 'T-4': 'running', 'T-5': 'running' }, 'dish'), 'order');
+    assert.equal(go({ 'T-5': 'passed' }, 'order'), 'order'); // the end: it stays
   },
   'live: a step without a test says so; a test that is not in this run is something else': () => {
     const m = shown(RUN({ 'T-4': 'passed' }, true));

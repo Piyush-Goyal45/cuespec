@@ -46,7 +46,7 @@ function signOut(): void {
 
 export function header(me: Me | null): HTMLElement {
   const links: HTMLElement[] = [];
-  const a = (href: string, text: string): HTMLElement => h('a', { href }, text);
+  const a = (href: string, text: string): HTMLElement => h('a', { href, class: window.location.pathname === href ? 'here' : undefined }, text);
   if (!me) {
     links.push(a('/login', 'Sign in'), a('/signup', 'Sign up'), a('/partner', 'Partner with us'));
   } else {

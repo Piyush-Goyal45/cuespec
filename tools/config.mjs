@@ -33,8 +33,9 @@ export const DEFAULTS = {
     server: null,
     /** Memory (MB) to leave free for the rest of the machine when choosing or checking a worker count. */
     reserveMB: 1024,
-    /** Windows only: keep the run on the fast cores while you work in another window (tools/run/full-speed.mjs). */
-    fullSpeed: true,
+    /** Windows only: keep the run on the fast cores while you work in another window (tools/run/full-speed.mjs).
+     *  It uses more battery, so it is on only where a person said yes. */
+    fullSpeed: false,
   },
 
   product: {

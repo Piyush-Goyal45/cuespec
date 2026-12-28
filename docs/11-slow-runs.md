@@ -63,15 +63,14 @@ simply weren't given those cores.
 
 ## What the runner does about it
 
-On Windows, `tools/run/run.mjs` marks every program of the run as "full speed", using the call Microsoft documents for
+If you said yes to it (`run.fullSpeed: true` in `cuespec.config.mjs`; your agent asks at setup), `tools/run/run.mjs` marks, on Windows, every program of the run as "full speed", using the call Microsoft documents for
 it. The mark isn't passed on to programs started later, so a small helper looks for new ones twice a second and stops
 when the run ends.
 
 It touches only the programs of this run. It changes no Windows setting, raises no priority, and needs no administrator
 rights. After our test run, no program on the laptop was still marked.
 
-Full speed uses more power. To save battery, set `run.fullSpeed: false` in `cuespec.config.mjs`, or `E2E_FULL_SPEED=off`
-for one run. On macOS and Linux nothing happens.
+Full speed uses more power, which is why it needs your yes. For one run: `E2E_FULL_SPEED=on` or `off`. On macOS and Linux nothing happens.
 
 **Not covered:** plain `npx playwright test`, UI mode, and the web + phone engine. There, keep the window you started
 from **in front**. Only visible isn't enough.

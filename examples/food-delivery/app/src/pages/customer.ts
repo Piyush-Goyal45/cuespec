@@ -6,6 +6,7 @@ import { STATES, money } from '../domain/rules';
 import { cart } from '../ui/cart';
 import { banner, field, h, loading, select, showFieldErrors, value } from '../ui/dom';
 import { currentUser } from '../ui/layout';
+import { picture } from '../ui/pictures';
 import { navigate, resolve } from '../ui/router';
 
 const STATE_OPTIONS: [string, string][] = [['', 'Choose…'], ...Object.entries(STATES).map(([k, v]) => [k, v] as [string, string])];
@@ -16,14 +17,24 @@ export async function restaurantPage(p: Record<string, string>): Promise<Node> {
   const x = r.value;
   const me = await currentUser();
   const cartPanel = h('aside', { class: 'cart', 'aria-label': 'Your cart' });
+  // Only this part and the button change with the cart. The note is never replaced: somebody may be typing in it.
+  const contents = h('div', { class: 'cart-contents' });
+  const note = h('textarea', { id: 'note', rows: 2, oninput: () => cart.setNote(note.value) });
+  const checkoutButton = h('button', { type: 'button', disabled: true, onclick: () => navigate('/checkout') }, 'Checkout');
 
+  let latest = 0;
   async function drawCart(): Promise<void> {
+    const ticket = (latest += 1);
     const c = cart.state();
     const mine = c.slug === x.slug ? c.items : [];
     const q = await call('quote', { slug: x.slug, items: mine.map((i) => ({ dishId: i.dishId, qty: i.qty })) });
     const quote = q.ok ? q.value : null;
-    const blocked = !mine.length || !quote || quote.shortBy > 0 || quote.unavailable > 0;
-    cartPanel.replaceChildren(...[
+    if (ticket !== latest) return; // the cart has changed again since
+    checkoutButton.disabled = !mine.length || !quote || quote.shortBy > 0 || quote.unavailable > 0;
+    const saved = cart.state(); // read again: the note may have grown while we asked for the prices
+    const words = saved.slug === x.slug ? saved.note : '';
+    if (note.value !== words) note.value = words;
+    const parts: (HTMLElement | null)[] = [
       h('h2', {}, 'Your cart'),
       mine.length
         ? h('ul', { class: 'list' }, mine.map((i) => h('li', {}, `${i.qty} × ${i.name}`, ' ', h('button', { type: 'button', class: 'link', 'aria-label': `Remove one ${i.name}`, onclick: () => { cart.remove(i.dishId); void drawCart(); refreshCount(); } }, 'Remove'))))
@@ -31,13 +42,9 @@ export async function restaurantPage(p: Record<string, string>): Promise<Node> {
       quote && mine.length ? h('p', { 'data-testid': 'cart-subtotal' }, `Subtotal ${money(quote.subtotal)}`) : null,
       quote && quote.unavailable > 0 ? h('p', { class: 'warn' }, 'One item is no longer available') : null,
       quote && mine.length && quote.shortBy > 0 ? h('p', { class: 'warn' }, `Add ${money(quote.shortBy)} more to order`) : null,
-      field({
-        id: 'note',
-        label: 'Note for the restaurant',
-        input: h('textarea', { id: 'note', rows: 2, oninput: (e: Event) => cart.setNote((e.target as HTMLTextAreaElement).value) }, c.slug === x.slug ? c.note : ''),
-      }),
-      h('button', { type: 'button', disabled: blocked, onclick: () => navigate('/checkout') }, 'Checkout'),
-    ].filter((n): n is HTMLElement => !!n));
+    ];
+    contents.replaceChildren(...parts.filter((n) => n !== null));
+    if (!cartPanel.firstChild) cartPanel.append(contents, field({ id: 'note', label: 'Note for the restaurant', input: note }), checkoutButton);
   }
 
   function refreshCount(): void {
@@ -49,9 +56,12 @@ export async function restaurantPage(p: Record<string, string>): Promise<Node> {
   return h(
     'section',
     {},
-    h('h1', {}, x.name),
-    h('p', { class: 'status' }, 'Open'),
-    h('p', { class: 'muted' }, `Minimum order ${money(x.minimumOrder)}`),
+    h(
+      'div',
+      { class: 'shop-head' },
+      picture(x.name),
+      h('div', {}, h('h1', {}, x.name), h('p', { class: 'status' }, 'Open'), h('p', { class: 'muted' }, `Minimum order ${money(x.minimumOrder)}`)),
+    ),
     h(
       'div',
       { class: 'shop' },
@@ -62,9 +72,10 @@ export async function restaurantPage(p: Record<string, string>): Promise<Node> {
           h(
             'article',
             { class: 'dish', 'aria-label': d.name },
+            picture(d.name),
             h('h3', {}, d.name),
             h('p', { class: 'muted' }, d.description),
-            h('p', {}, money(d.price)),
+            h('p', { class: 'price' }, money(d.price)),
             d.soldOut ? h('span', { class: 'tag' }, 'Sold out') : null,
             h('button', {
               type: 'button',

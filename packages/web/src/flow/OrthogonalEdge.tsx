@@ -47,7 +47,9 @@ export function FlowEdge({
   const sx = sourceX + (sAxis === 'v' ? sLane : 0);
   const sy = sourceY + (sAxis === 'h' ? sLane : 0);
   const tx = targetX + (tAxis === 'v' ? tLane : 0);
-  const ty = targetY + (tAxis === 'h' ? tLane : 0);
+  const aimed = targetY + (tAxis === 'h' ? tLane : 0);
+  // cards differ in height, so on a map that runs to the right neighbours are a few pixels off: a straight line reads better than a tiny step
+  const ty = sAxis === 'h' && tAxis === 'h' && !data?.bends?.length && Math.abs(aimed - sy) <= 18 ? sy : aimed;
 
   // Pull the arrow TIP a few flow-units OUTSIDE the target border so the arrowhead lands in the gap
   // before the node instead of under the handle dot — the handle paints above the edge layer and

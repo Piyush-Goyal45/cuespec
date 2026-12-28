@@ -57,7 +57,7 @@ export function renderPace(p, { windows = false, fullSpeed = false } = {}) {
   if (p.kind === 'all') {
     const cores =
       windows && !fullSpeed
-        ? '\nOn Windows, check this first: were you working in another window? Then Windows may have run the tests on its slow cores (docs/11-slow-runs.md).'
+        ? '\nOn Windows, check this first: were you working in another window? Then Windows may have run the tests on its slow cores. `run.fullSpeed: true` in cuespec.config.mjs prevents that and uses more battery (docs/11-slow-runs.md).'
         : '';
     return (
       `Slower than usual: these tests took ${p.ratio.toFixed(1)}x their usual time (${p.slower} of ${p.of} clearly slower). That many at once points to\n` +

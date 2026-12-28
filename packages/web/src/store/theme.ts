@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 
 /**
@@ -19,7 +20,10 @@ export const useTheme = create<{ theme: Theme }>(() => ({
 
 export function switchTheme(): void {
   const next: Theme = useTheme.getState().theme === 'dark' ? 'light' : 'dark';
-  show(next);
+  // the browser blends the old page into the new one, so everything changes together, in both directions
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if ('startViewTransition' in document && !calm) document.startViewTransition(() => flushSync(() => show(next)));
+  else show(next);
   try {
     localStorage.setItem(KEY, next);
   } catch {
