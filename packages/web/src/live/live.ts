@@ -26,6 +26,10 @@ interface LiveState {
   fading: boolean;
   /** the map glides to the flow whose tests run */
   follow: boolean;
+  /** website only: a recorded run is being played (simulate.ts) */
+  simulation: { which: 'passed' | 'failed'; paused: boolean } | null;
+  /** the time in that run */
+  clock: number | null;
   shape: Shape | null;
   cards: Record<string, Mark>;
   flows: Record<string, Mark>;
@@ -61,6 +65,8 @@ export const useLive = create<LiveState>((set, get) => ({
   colours: false,
   fading: false,
   follow: typeof window !== 'undefined' && kept(),
+  simulation: null,
+  clock: null,
   shape: null,
   cards: {},
   flows: {},
@@ -78,6 +84,7 @@ export const useLive = create<LiveState>((set, get) => ({
   hide: () => fadeAfter(0),
   setFollow: (follow) => {
     set({ follow });
+    if (get().simulation) return; // that is no wish for later
     try {
       localStorage.setItem(FOLLOW, follow ? '1' : '0');
     } catch {
@@ -120,9 +127,23 @@ function draw(): void {
   useLive.setState({ shape, cards: keep(cards, marksOf(run, shape)), flows: keep(flows, Object.fromEntries(shape.flows.map((f) => [f.id, sum(run, f.tests)]))) });
 }
 
-/** Ask the server, often while something runs and rarely when nothing does. Never on the website: no tests run there. */
+/** News about a run: decide what is shown, and show it. */
+export function showRun(run: LiveRun | null, { first }: { first: boolean }): void {
+  const b = useLive.getState();
+  const { fade, ...screen } = screenFor({ runId: b.run?.id ?? null, running: b.run?.endedAt === null, open: b.open, colours: b.colours }, run, { first, closed });
+  // only a run that is going, or another one, may stop the fading: late news about the one that is over must not
+  if (screen.colours && (run?.endedAt === null || run?.id !== b.run?.id)) {
+    clearTimeout(later); // a new run while the last one is fading
+    useLive.setState({ fading: false });
+  }
+  useLive.setState({ run, ...screen });
+  draw();
+  if (fade) fadeAfter(STAY);
+}
+
+/** Ask the server, often while something runs and rarely when nothing does. Not on the website: no tests run there (simulate.ts plays a recorded run). */
 export function watchTests(): () => void {
-  if (HOSTED) return () => {};
+  if (HOSTED) return useGraphStore.subscribe((s, p) => (s.content !== p.content || s.activeCanvas !== p.activeCanvas) && draw());
   let seen = '';
   let first = true; // the page has just been opened
   let timer = 0;
@@ -134,18 +155,8 @@ export function watchTests(): () => void {
         const news = (await res.json()) as { stamp: string; run: LiveRun | null };
         if (over) return;
         seen = news.stamp;
-        const run = news.run;
-        const b = useLive.getState();
-        const { fade, ...screen } = screenFor({ runId: b.run?.id ?? null, running: b.run?.endedAt === null, open: b.open, colours: b.colours }, run, { first, closed });
+        showRun(news.run, { first });
         first = false;
-        // only a run that is going, or another one, may stop the fading: late news about the one that is over must not
-        if (screen.colours && (run?.endedAt === null || run?.id !== b.run?.id)) {
-          clearTimeout(later); // a new run while the last one is fading
-          useLive.setState({ fading: false });
-        }
-        useLive.setState({ run, ...screen });
-        draw();
-        if (fade) fadeAfter(STAY);
       }
     } catch {
       // the server is restarting, or an older one that doesn't know this question: just ask again later

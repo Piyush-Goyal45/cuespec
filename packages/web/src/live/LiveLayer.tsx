@@ -1,8 +1,9 @@
 /** LIVE TESTS, the part one sees: a light round the flow and the card whose test runs, and a bar with the numbers. Quiet on
  *  purpose: the cards have colours of their own, so the tests get one soft colour, thin lines and small marks. */
 import { useEffect, useState } from 'react';
+import { pauseSimulation, simulate, stopSimulation } from './simulate';
 import { ViewportPortal, useReactFlow, useStore } from '@xyflow/react';
-import { Ban, Check, Eye, EyeOff, LocateFixed, X } from 'lucide-react';
+import { Ban, Check, Eye, EyeOff, LocateFixed, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useGraphStore } from '../store/graphStore';
 import { absolute, sizeOf } from '../store/view';
 import type { CanvasNode } from '../flow/types';
@@ -193,7 +194,7 @@ const seconds = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `$
 
 /** Always there and watching; to be seen only while tests run, or right after. */
 export function LiveBar() {
-  const { run, open, colours, fading, follow, cards } = useLive();
+  const { run, open, colours, fading, follow, cards, simulation, clock } = useLive();
   const { close, setFollow, show, hide } = useLive.getState();
   const [now, setNow] = useState(Date.now());
   useEffect(watchTests, []);
@@ -209,14 +210,17 @@ export function LiveBar() {
   const none = Object.values(cards).filter((m) => m.s === 'none').length;
   const what = running ? 'Tests are running' : run.stopped ? 'The tests were stopped' : needsLook(run) ? 'Tests are over: please look' : 'Tests are over: all passed';
   const shown = colours && !fading;
+  const button = 'flex items-center gap-1 border border-border bg-surface px-2 py-1 hover:bg-muted';
+  const other = simulation?.which === 'passed' ? 'failed' : 'passed';
   return (
     <div data-live="bar" role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-bar px-4 py-1.5 text-xs">
       <b className="flex items-center gap-1.5">
-        {running && <span className="live-dot inline-block h-2 w-2" style={{ background: RUN }} />}
-        {what}
+        {simulation && <span title="A real run of the example's tests, recorded and played faster" className="border border-border bg-surface px-1.5 font-medium text-muted-foreground">Simulation</span>}
+        {running && !simulation?.paused && <span className="live-dot inline-block h-2 w-2" style={{ background: RUN }} />}
+        {simulation?.paused && running ? 'Paused' : what}
       </b>
       <span data-live="total" className="flex flex-wrap gap-x-3 tabular-nums">
-        <span>{seconds(Math.max(0, (run.endedAt ?? now) - run.startedAt))}</span>
+        <span>{seconds(Math.max(0, (run.endedAt ?? clock ?? now) - run.startedAt))}</span>
         {t.running > 0 && <span>{t.running} running</span>}
         <b className="font-semibold">{t.passed} passed</b>
         {t.failed > 0 && <b style={{ color: BAD }}>{t.failed} failed</b>}
@@ -225,6 +229,21 @@ export function LiveBar() {
         {none > 0 && <span className="text-muted-foreground">{none} {none === 1 ? 'step has' : 'steps have'} no test yet</span>}
       </span>
       <span className="ml-auto flex items-center gap-1.5">
+        {simulation && running && (
+          <button onClick={() => pauseSimulation(!simulation.paused)} className={button}>
+            {simulation.paused ? <Play size={12} /> : <Pause size={12} />} {simulation.paused ? 'Go on' : 'Pause'}
+          </button>
+        )}
+        {simulation && !running && (
+          <button onClick={() => void simulate(other)} className={button}>
+            <Play size={12} /> {other === 'failed' ? 'Now see one test fail' : 'Now see all tests pass'}
+          </button>
+        )}
+        {simulation && (
+          <button onClick={() => void simulate(simulation.which)} title="From the beginning" className={button}>
+            <RotateCcw size={12} /> Restart
+          </button>
+        )}
         {running ? (
           <button onClick={() => setFollow(!follow)} aria-pressed={follow} title="The map glides to the tests that are running" className={cn('flex items-center gap-1 border border-border px-2 py-1', follow ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted')}>
             <LocateFixed size={12} /> Follow
@@ -234,7 +253,7 @@ export function LiveBar() {
             {shown ? <EyeOff size={12} /> : <Eye size={12} />} {shown ? 'Hide' : 'Show on map'}
           </button>
         )}
-        <button onClick={close} aria-label="Close the test view" title={running ? 'Back to the normal map. The tests go on.' : 'Close. Later: More, "Last test run".'} className="border border-border bg-surface p-1.5 hover:bg-muted">
+        <button onClick={simulation ? () => void stopSimulation() : close} aria-label="Close the test view" title={simulation ? 'Back to where you were' : running ? 'Back to the normal map. The tests go on.' : 'Close. Later: More, "Last test run".'} className="border border-border bg-surface p-1.5 hover:bg-muted">
           <X size={12} />
         </button>
       </span>

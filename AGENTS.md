@@ -11,7 +11,7 @@ Don't change anything in this repo for that.
 
 **Someone asked you to change CueSpec itself?**
 
-- What is where: the [repository map](README.md#repository-map). Why it is so: [`docs/`](docs).
+- What is where: the [repository structure](README.md#repository-structure). Why it is so: [`docs/`](docs).
 - Checks, all of them before you call something done: `npm run typecheck`, `npm run selftest`,
   `npm run validate -- --data examples/food-delivery/data`. After a change to the canvas, also `npm run build` and look at it
   in a browser.

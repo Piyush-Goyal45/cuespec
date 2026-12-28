@@ -16,8 +16,9 @@ import { cn } from './utilities/cn';
 import { FORKFUL, HOSTED } from './lib/api';
 import { useSpaces } from './store/spaces';
 import { Dialogs } from './components/Dialogs';
-import { HelpMenu, MoreMenu } from './components/Menu';
+import { HelpMenu, MoreMenu, WatchTests } from './components/Menu';
 import { LiveBar } from './live/LiveLayer';
+import { simulate } from './live/simulate';
 
 const APP_NAME = 'CueSpec Canvas';
 
@@ -74,6 +75,7 @@ export function App() {
         if (wish === '#get') ask('get');
         else if (window.innerWidth < 760) return firstVisit || wish ? ask('small') : undefined;
         else if (wish === '#full-tutorial') void startTour('full');
+        else if (wish === '#watch-tests' && useSpaces.getState().current === 'example') void simulate('passed');
         else if (firstVisit || wish === '#tutorial') void startTour('short');
       })
       .catch((e: unknown) => useGraphStore.setState({ error: e instanceof Error ? e.message : String(e) }));
@@ -121,6 +123,7 @@ export function App() {
           <span className="truncate text-sm text-muted-foreground">{!content ? 'loading…' : comparing ? content.manifest.project : `${content.manifest.project} · ${title ?? '—'}`}</span>
 
           <div className={cn('ml-auto flex shrink-0 items-center gap-2', comparing && 'hidden')}>
+            {HOSTED && current === 'example' && <WatchTests />}
             <button data-tour="compare" onClick={() => void useCompareStore.getState().start()} title="See what is different between two versions" className="flex items-center gap-1 border border-border px-2 py-1 text-xs hover:bg-muted">
               <GitCompare size={14} /> Compare
             </button>

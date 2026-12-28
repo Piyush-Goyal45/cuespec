@@ -4,53 +4,60 @@
 
 **Show your AI what your app must do. See it when that changes.**
 
-**See it first, no account:** [the canvas with an example](https://cuespec.vercel.app) (six short steps show you around) ·
-[docs](https://cuespec.vercel.app/docs.html) · [the example app, Forkful](https://cuespec-forkful.vercel.app)
+**See it first, no account:** [the canvas with an example](https://cuespec.vercel.app) (press **Watch tests running**) ·
+[the example app, Forkful](https://cuespec-forkful.vercel.app)
 
-![Tests running on the map: the view glides from flow to flow, every card gets its colours back when its test runs, and in the end everything is in colour](docs/images/film-follow.webp)
+![Tests running on the canvas: the view glides from flow to flow, every card gets its colours back when its test runs, and in the end everything is in colour](docs/images/film-follow.webp)
 
-<sub>The map of an example app while its 51 web tests run. A real run, played faster.</sub>
+<sub>The flows of an example app while its 51 web tests run. A real run, played faster.</sub>
 
-CueSpec is an **AI-first map of your app's user flows**. Your AI agent draws it, you correct it, and from then on both of you
-work from the same picture. It has no diamonds, no parallelograms and no architecture boxes: every step is the same kind of
+CueSpec is an **AI-native canvas for designing your app's user flows and proving that they work**. Your agent drafts them, you
+decide, and both of you build from the same picture. It has no diamonds, no parallelograms and no architecture boxes: every step is the same kind of
 card, in plain English, and says **what each person should see**.
 
 It is **made for large products and teams**, and its method is **battle-tested**: six months on a real marketplace with 33
-features and more than 300 end-to-end tests ([the numbers](#where-it-comes-from)).
+features and more than 300 end-to-end tests across web and mobile ([the numbers](#where-it-comes-from)).
+
+**Best for**
+
+- **Vibe coders** who want their app to keep doing what they meant
+- **Test engineers** who want to review behaviour in plain English, not code
+- **Test automation engineers** who let AI agents write Playwright and Flutter tests, and want to stay in control
+- **Anyone** who wants end-to-end testing with as little overhead as possible
 
 It has two parts, and you can use the first without the second:
 
 | | What it does | Start with it |
 | --- | --- | --- |
-| **CueSpec Canvas** | the map: see, change and compare what your app must do | any time, even before there is code |
-| **CueSpec QA** | the proof: AI agents turn the same map into real tests for web and phone | when you want to be sure |
+| **CueSpec Canvas** | the design: see, change and compare what your app must do | any time, even before there is code |
+| **CueSpec QA** | the proof: AI agents turn the same flows into real tests for web and phone | when you want to be sure |
 
 ![What every party should see when the customer pays, on CueSpec Canvas](docs/images/canvas-inspector.png)
 
-<sub>One step on the map. On the right: what each person should see after it.</sub>
+<sub>One step on the canvas. On the right: what each person should see after it.</sub>
 
-### CueSpec Canvas: the map
+### CueSpec Canvas: the design
 
 - **Start at any moment.** Before the first line of code, to agree with your AI on what you are building. Halfway, to see what
   is really there. Or on a running app, to keep it from drifting.
 - **The AI draws, you decide.** Every new card is yellow until you have checked it, and it tells you where the AI had to guess.
   What you answer is the truth that every later conversation starts from.
-- **Arrange it your way.** The map can run down or to the right, and you can move every card and section. The example is only one
+- **Arrange it your way.** Your flows can run down or to the right, and you can move every card and section. The example is only one
   way to do it.
 - **Everyone is on the card,** also those who must see nothing. "The customer pays" is not finished until the restaurant has the
   order and the restaurant next door has not.
-- **Compare two versions on the map.** New is green, changed is blue, gone is red, the rest is grey. In your project it compares
+- **Compare two versions on the canvas.** New is green, changed is blue, gone is red, the rest is grey. In your project it compares
   branches and commits, using the Git you already have.
 - **Review as a team.** Fetch a colleague's branch and compare it with `origin/main`: the product owner sees whether it is what
-  was agreed, the developer in which features the map changed, and QA which steps are new or different. Your own branch stays as it is.
+  was agreed, the developer which features have different flows, and QA which steps are new or different. Your own branch stays as it is.
   [How it works](https://cuespec.vercel.app/docs/compare.html#use-compare-in-a-team)
 - **No account and no GitHub connection.** The flows are plain files next to your code. Alone or in a team, you share them the
   way you share code.
 
 ### CueSpec QA: the proof
 
-When you want more than a map, an agent turns the approved flows into end-to-end tests for web and phone: Playwright and
-Flutter. You watch the web tests run on the same map, as in the film above. [What it shows when something fails](docs/canvas.md#something-failed).
+When you want more than a design, an agent turns the approved flows into end-to-end tests for web and phone: Playwright and
+Flutter. You watch the web tests run on the same canvas, as in the film above. [What it shows when something fails](docs/canvas.md#something-failed).
 
 - **Every test checks its feature through the real UI, and nothing is ever seeded.** Rows written straight into a database skip
   what a real user triggers, so such tests pass where no user could ever get. A test here reaches its starting point through
@@ -60,13 +67,13 @@ Flutter. You watch the web tests run on the same map, as in the film above. [Wha
   environment.
 - **Web and phone, alone and together.** A journey that crosses devices runs as one test: the web half and the phone half take
   turns, so the hand-off between them is tested too.
-- **What did this change break?** An agent predicts it from the map before anything runs, and the tests show whether it was
+- **What did this change break?** An agent predicts it from the flows before anything runs, and the tests show whether it was
   right.
 
 ### Where it comes from
 
 I was the only QA on a marketplace with a web app, a server and a phone app. I just wanted to *see* the user flows, all of them,
-in simple words. I found no tool that worked like that, so I built one, and then let AI agents test from the same map. In six
+in simple words. I found no tool that worked like that, so I built one, and then let AI agents test from the same flows. In six
 months, one person working with AI agents got to:
 
 - **300+ end-to-end tests** across **33 features**
@@ -81,7 +88,7 @@ That project's own tests are private and not part of this repo.
 
 | Part | What it is |
 | --- | --- |
-| **CueSpec Canvas** ([`packages/`](packages)) | A web app that shows your flows as a map: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Edit it by hand with undo, compare two branches on the map, and watch your tests run on it. In your project the flows are plain JSON in your repo. [Features](docs/canvas.md) |
+| **CueSpec Canvas** ([`packages/`](packages)) | A web app that shows your flows on a canvas: sections, workflows, versions, hand-offs between features, what each party should see, review flags. Edit it by hand with undo, compare two branches, and watch your tests run on it. In your project the flows are plain JSON in your repo. [Features](docs/canvas.md) |
 | **CueSpec QA:** the method ([`docs/`](docs)) | How to do flow-first, never-seed, assert-what-should-happen E2E with agents, and the reasons behind every rule. |
 | **CueSpec QA:** the instructions ([`templates/`](templates)) | Ready-to-adapt `AGENTS.md` files and QA contracts that give every agent conversation the full context, plus constraint, decision and progress templates. |
 | **CueSpec QA:** the tools ([`tools/`](tools), [`harness/`](harness)) | Web + phone **co-run engine** (one test, two devices), **change tracking** (change cards → sealed prediction → related tests → score), a **parallel runner** that proves a parent flow once and then runs everything below it together, a durable **run ledger**, a **triage** reporter, a **flow checker** that also names the flows without a test. |
@@ -128,27 +135,6 @@ Setup asks how tests should reach their starting point, and recommends **API-set
 Neither ever seeds the database, and both need only a URL. The choice touches one kind of helper (the
 *reachers*); flows, specs, rules and tools are the same in both. Everything else in this repo matters more.
 Details: [05 — Writing web tests](docs/05-writing-web-tests.md#two-setup-modes).
-
-New here? Read [the docs](https://cuespec.vercel.app/docs.html): short pages with pictures, for the canvas and for the tests. [The guide](docs/guide.md)
-tells the whole story in one piece.
-
-Read [01 — The method](docs/01-method.md), then the topic you need:
-
-| # | Doc | |
-| --- | --- | --- |
-| 01 | [The method](docs/01-method.md) | the loop, who does what |
-| 02 | [Source of truth](docs/02-source-of-truth.md) | human decisions > business documents > code; assumptions become questions |
-| 03 | [Context for agents](docs/03-context-for-agents.md) | instruction layers, constraint files, "docs ship with the change", handoff notes |
-| 04 | [Flow authoring](docs/04-flow-authoring.md) | node types, versions, state handles, Stores, coverage = business ∪ code |
-| 05 | [Writing web tests](docs/05-writing-web-tests.md) | never seed, the two setup modes, goldens/reachers/Stores, running in parallel, the hard rules |
-| 06 | [Mobile and cross-device](docs/06-mobile-and-cross-device.md) | the baton, the engine, phone traps that cost real hours |
-| 07 | [Change tracking](docs/07-change-tracking.md) | why fingerprints failed, the sealed agent, honest results |
-| 08 | [Run ledger and triage](docs/08-run-ledger-and-triage.md) | facts that survive; sort reds by how they died |
-| 09 | [CI/CD and resources](docs/09-ci-cd-and-resources.md) | measured times and disk, how many tests at once, and a pipeline plan that fits |
-| 10 | [Lessons](docs/10-lessons.md) | every problem we hit and the rule that fixed it |
-| 11 | [Slow runs](docs/11-slow-runs.md) | why the same tests took 35 s and 75 s on Windows, measured, and the fix |
-| — | [The canvas](docs/canvas.md) | every canvas feature, with screenshots |
-| — | [Playwright tutorial](docs/tutorial.md) | 15 minutes, hands-on, reading the Forkful tests line by line |
 
 ## Quick start
 
@@ -295,7 +281,7 @@ To remove CueSpec: delete the `cuespec` folder. Your flows and tests stay, and t
 - **Runs are suddenly slow:** see [Slow runs](docs/11-slow-runs.md).
 - **Anything else:** [open an issue](https://github.com/Piyush-Goyal45/cuespec/issues).
 
-## Repository map
+## Repository structure
 
 | Folder | What is in it |
 | --- | --- |
@@ -335,6 +321,29 @@ Used for local testing on a real project; shared here as a method plus working t
   ([Watching tests run](docs/canvas.md#watching-tests-run)).
 - Cross-section lines on the canvas can clip a card ([why](docs/EDGE_ROUTING.md)).
 - The canvas runs on `localhost` only by default.
+
+## Documentation
+
+New here? Read [the docs](https://cuespec.vercel.app/docs.html): short pages with pictures, for the canvas and for the tests. [The guide](docs/guide.md)
+tells the whole story in one piece.
+
+Read [01 — The method](docs/01-method.md), then the topic you need:
+
+| # | Doc | |
+| --- | --- | --- |
+| 01 | [The method](docs/01-method.md) | the loop, who does what |
+| 02 | [Source of truth](docs/02-source-of-truth.md) | human decisions > business documents > code; assumptions become questions |
+| 03 | [Context for agents](docs/03-context-for-agents.md) | instruction layers, constraint files, "docs ship with the change", handoff notes |
+| 04 | [Flow authoring](docs/04-flow-authoring.md) | node types, versions, state handles, Stores, coverage = business ∪ code |
+| 05 | [Writing web tests](docs/05-writing-web-tests.md) | never seed, the two setup modes, goldens/reachers/Stores, running in parallel, the hard rules |
+| 06 | [Mobile and cross-device](docs/06-mobile-and-cross-device.md) | the baton, the engine, phone traps that cost real hours |
+| 07 | [Change tracking](docs/07-change-tracking.md) | why fingerprints failed, the sealed agent, honest results |
+| 08 | [Run ledger and triage](docs/08-run-ledger-and-triage.md) | facts that survive; sort reds by how they died |
+| 09 | [CI/CD and resources](docs/09-ci-cd-and-resources.md) | measured times and disk, how many tests at once, and a pipeline plan that fits |
+| 10 | [Lessons](docs/10-lessons.md) | every problem we hit and the rule that fixed it |
+| 11 | [Slow runs](docs/11-slow-runs.md) | why the same tests took 35 s and 75 s on Windows, measured, and the fix |
+| — | [The canvas](docs/canvas.md) | every canvas feature, with screenshots |
+| — | [Playwright tutorial](docs/tutorial.md) | 15 minutes, hands-on, reading the Forkful tests line by line |
 
 ## License
 

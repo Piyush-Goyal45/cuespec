@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Activity, BookOpen, CircleHelp, Download, GraduationCap, Lightbulb, MoreHorizontal, Sparkles, Star, Upload } from 'lucide-react';
+import { Activity, BookOpen, CircleCheck, CircleHelp, CircleX, Download, GraduationCap, Lightbulb, MoreHorizontal, Play, Sparkles, Star, Upload } from 'lucide-react';
 import { DOCS, GITHUB, HOSTED, IN_BROWSER, WEBSITE } from '../lib/api';
 import { useSpaces } from '../store/spaces';
 import { useLive } from '../live/live';
+import { simulate } from '../live/simulate';
 import { cn } from '../utilities/cn';
 import { STEPS_IN } from './tourSteps';
 
@@ -34,7 +35,7 @@ interface Item {
   go?: () => void;
   href?: string;
 }
-function Menu({ name, button, items, tour }: { name: string; button: ReactNode; items: Item[]; tour?: string }) {
+function Menu({ name, button, items, tour, look = 'p-1.5' }: { name: string; button: ReactNode; items: Item[]; tour?: string; look?: string }) {
   const [open, setOpen] = useState(false);
   const root = useAway(open, () => setOpen(false));
   const row = 'flex w-full items-start gap-2.5 px-3 py-2 text-left hover:bg-muted';
@@ -49,7 +50,7 @@ function Menu({ name, button, items, tour }: { name: string; button: ReactNode; 
   );
   return (
     <div ref={root} className="relative" data-tour={tour}>
-      <button onClick={() => setOpen(!open)} title={name} aria-label={name} aria-haspopup="menu" aria-expanded={open} className="block border border-border p-1.5 hover:bg-muted">
+      <button onClick={() => setOpen(!open)} title={name} aria-label={name} aria-haspopup="menu" aria-expanded={open} className={cn('block border border-border hover:bg-muted', look)}>
         {button}
       </button>
       {open && (
@@ -83,6 +84,25 @@ function pickFile(): void {
   const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
   input.onchange = () => input.files?.[0] && void useSpaces.getState().upload(input.files[0]);
   input.click();
+}
+
+/** Website only: how a test run looks on the map, with a recorded one. */
+export function WatchTests() {
+  return (
+    <Menu
+      name="Watch tests running"
+      look="px-2 py-1 text-xs"
+      button={
+        <span className="flex items-center gap-1.5">
+          <Play size={12} style={{ color: 'var(--live)' }} fill="currentColor" className="my-px" /> <span className="hidden whitespace-nowrap lg:inline">Watch tests running</span>
+        </span>
+      }
+      items={[
+        { icon: <CircleCheck size={15} style={{ color: 'var(--live)' }} />, label: 'All tests pass', about: 'A real run of 51 tests, in half a minute', go: () => void simulate('passed') },
+        { icon: <CircleX size={15} style={{ color: 'var(--live-bad)' }} />, label: 'One test fails', about: 'The 25 tests that need it are blocked', go: () => void simulate('failed') },
+      ]}
+    />
+  );
 }
 
 /** What one needs now and then. New things go here, so that the bar stays calm. */
