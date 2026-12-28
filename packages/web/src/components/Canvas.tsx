@@ -1,7 +1,5 @@
 import { ReactFlow, Background, Controls, MiniMap, Panel, ConnectionMode, useReactFlow } from '@xyflow/react';
 import { useEffect, useMemo, useRef } from 'react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
-import { HOSTED } from '../lib/api';
 import { useGraphStore } from '../store/graphStore';
 import { useTheme } from '../store/theme';
 import { flyTo, theMap } from './flyTo';
@@ -34,10 +32,9 @@ export function Canvas() {
   const showDetail = useGraphStore((s) => s.showDetail);
   // Nothing is hidden unless someone asked for it, so the button is only there when there is something to show.
   const hiddenCount = useGraphStore((s) => s.hiddenCount);
-  const direction = useGraphStore((s) => s.direction);
   const look = useGraphStore((s) => `${s.direction}/${s.viewMode}/${s.activeCanvas}/${s.viewMode === 'single' ? s.activeId : ''}`);
   const focusId = useGraphStore((s) => s.focusId);
-  const { onNodesChange, onEdgesChange, onConnectStart, onConnect, dragStarted, dropped, removeItems, setShowDetail, setDirection, relayout } = useGraphStore.getState();
+  const { onNodesChange, onEdgesChange, onConnectStart, onConnect, dragStarted, dropped, removeItems, setShowDetail, relayout } = useGraphStore.getState();
   const flow = useReactFlow();
   useEffect(() => void (theMap.flow = flow), [flow]);
 
@@ -115,16 +112,6 @@ export function Canvas() {
             >
               {showDetail ? 'Hide detail' : 'Show detail'} ({hiddenCount} hidden)
             </button>
-          )}
-          {/* on the website people can look at both; a project of one's own has chosen (manifest.json, "direction") */}
-          {HOSTED && (
-            <div data-tour="direction" role="group" aria-label="Which way the map runs" className="flex border border-border bg-surface text-xs">
-              {(['vertical', 'horizontal'] as const).map((d) => (
-                <button key={d} onClick={() => void setDirection(d)} aria-pressed={direction === d} className={`flex items-center gap-1 px-2 py-1 ${direction === d ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}>
-                  {d === 'vertical' ? <ArrowDown size={12} /> : <ArrowRight size={12} />} {d === 'vertical' ? 'Vertical' : 'Horizontal'}
-                </button>
-              ))}
-            </div>
           )}
           <button onClick={() => void relayout()} title="Arrange everything again" className="border border-border bg-surface px-2 py-1 text-xs hover:bg-muted">
             Auto-layout

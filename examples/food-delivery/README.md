@@ -12,8 +12,8 @@ A made-up marketplace used to show the method end to end. It has three parts:
 | --- | --- |
 | customer | web: browse, cart, checkout, follow the order |
 | restaurant | web: apply, menu, accept / reject, mark ready |
-| courier | **phone** (Flutter): apply, go online, accept offers, pick up, deliver |
-| admin | web: review restaurants, invite and approve couriers |
+| courier | **phone** (Flutter; only on the map and in one sample test, there is no phone app in this repo): apply, go online, accept offers, pick up, deliver |
+| admin | web: review restaurants, invite couriers (approving them is only on the map) |
 
 ## The flows: `data/`
 
@@ -66,7 +66,7 @@ With the setting `E2E_SETUP=ui` every starting point is built through the screen
 `E2E_SETUP=ui npm run parallel`; PowerShell: `$env:E2E_SETUP='ui'; npm run parallel`).
 
 Every flow on the web canvas has its tests. On the courier canvas only *Accept delivery* has one, a web + phone sample; the
-other flows are marked `refined`: designed, but no test written. With the canvas open, you see the tests run on the map.
+other flows are designed (`refined` or `draft`), but no test is written. With the canvas open, you see the tests run on the map.
 
 ## Config
 

@@ -15,7 +15,7 @@
 import { expect, test } from '../../../fixtures';
 import { expectKept } from '../../../helpers/checks';
 import { passOn } from '../../../helpers/relay';
-import { textOf, valuesFor } from '../../../helpers/sheet';
+import { caseIds, textOf, valuesFor } from '../../../helpers/sheet';
 import { startFrom } from '../../../helpers/start';
 import type { Login } from '../../../helpers/types';
 import { AdminCustomersPage } from '../../../pages/AdminPages';
@@ -29,8 +29,9 @@ import { buildUnverifiedCustomer } from './accounts.reach';
 import { SIGN_UP_SHEET, customerOf, submitSignUp, verifyEmail } from './customer-sign-up.golden';
 
 // ---- su-fill: one test per sheet row --------------------------------------------------------------------------
+const IDS = caseIds(SIGN_UP_SHEET, '01', [9]); // the numbers of the tests below
 SIGN_UP_SHEET.cases.forEach((c, i) => {
-  const id = `E2E-01-${String(i + 1).padStart(3, '0')}`;
+  const id = IDS[i]!;
   const title =
     c.expected === 'accepted'
       ? `${id} · ${c.id} — accepted: "Check your email" shown, account waiting for verification`

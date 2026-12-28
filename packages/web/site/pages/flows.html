@@ -1,0 +1,51 @@
+<!-- {"menu":"Flows and versions","about":"How a flow is structured, and what version numbers such as v1, v1.2 and v2 mean, with examples."} -->
+<h1>Flows and versions</h1>
+<p class="lead">A flow describes one user journey. Version numbers tell its starting situations and outcomes apart.</p>
+
+<h2>Anatomy of a flow</h2>
+<p>This is &quot;Checkout&quot; from the example. Read it from START to END, along the arrows.</p>
+<figure class="mid"><img src="shot:flow.png" alt="The flow Checkout, with its start, a step and both outcomes marked" /><ol><li><b>START v1.</b> The situation the flow begins with: the customer has a filled cart.</li><li><b>A step.</b> One action by one person. Where the path splits, the words on the lines say why.</li><li><b>END v1.1.</b> The first outcome: the payment succeeds and the order is placed.</li><li><b>END v1.2.</b> The second outcome: the bank declines the card, and the cart is kept.</li></ol></figure>
+
+<h2>How versions are numbered</h2>
+<p>A version number has up to two parts. The first is the <b>starting situation</b>, the second is the <b>outcome</b>.</p>
+<figure class="draw"><svg viewBox="0 0 760 132" role="img" aria-label="In v1.2, the 1 is the starting situation and the 2 is the outcome">
+  <text x="318" y="72" style="font-size: 56px; font-weight: 700">v<tspan fill="var(--accent)" style="fill: var(--accent)">1</tspan>.<tspan style="fill: var(--hot)">2</tspan></text>
+  <path d="M364 86V106H262" stroke="var(--accent)" fill="none" stroke-width="1.6" /><text x="252" y="104" text-anchor="end" class="b">Starting situation</text><text x="252" y="122" text-anchor="end" class="s">where the user begins</text>
+  <path d="M411 86V106H512" stroke="var(--hot)" fill="none" stroke-width="1.6" /><text x="522" y="104" class="b">Outcome</text><text x="522" y="122" class="s">how it ends</text>
+</svg></figure>
+<div class="wide"><table>
+  <tr><th>What is different?</th><th>Number</th><th>Example</th></tr>
+  <tr><td>Nothing: one start, one outcome</td><td><b>v1</b></td><td>The restaurant adds a dish.</td></tr>
+  <tr><td>The <b>outcome</b></td><td style="white-space: nowrap"><b>v1.1</b>, <b>v1.2</b>, …</td><td>The card is accepted, or declined.</td></tr>
+  <tr><td>The <b>starting situation</b></td><td><b>v2</b>, <b>v3</b>, …</td><td>The order is cancelled before, or after, the restaurant accepts it.</td></tr>
+</table></div>
+
+<h2>Example: one start, several outcomes</h2>
+<p>In &quot;Checkout&quot;, the customer always starts with a filled cart. Only the ending differs, so the first number stays the same:</p>
+<ul>
+  <li><b>v1.1</b> The card is accepted. The order is placed.</li>
+  <li><b>v1.2</b> The card is declined. No order is created, and the cart is kept.</li>
+</ul>
+
+<h2>Example: several starting situations</h2>
+<p>A customer can cancel an order at three moments. The action is the same, but the rules are not, so each moment is its own version:</p>
+<figure class="draw"><svg viewBox="0 0 760 214" role="img" aria-label="Cancel order: version 1 before the restaurant accepts, full refund; version 2 while the kitchen is preparing, only the fees are refunded; version 3 when the order is ready, it can no longer be cancelled">
+  <g><rect x="6" y="6" width="236" height="58" class="card" /><rect x="6" y="6" width="236" height="22" fill="var(--vio)" /><text x="16" y="21" class="h">START v1</text><text x="16" y="50">Not accepted yet</text><path d="M244 35H286" class="a" />
+    <rect x="290" y="6" width="176" height="58" class="card" /><text x="304" y="32">The customer</text><text x="304" y="50">cancels.</text><path d="M468 35H510" class="a" />
+    <rect x="514" y="6" width="240" height="58" class="card" /><rect x="514" y="6" width="240" height="22" fill="var(--vio)" /><text x="524" y="21" class="h">END v1</text><text x="524" y="50">Full refund: $36.49</text></g>
+  <g transform="translate(0 74)"><rect x="6" y="6" width="236" height="58" class="card" /><rect x="6" y="6" width="236" height="22" fill="var(--vio)" /><text x="16" y="21" class="h">START v2</text><text x="16" y="50">The kitchen is preparing it</text><path d="M244 35H286" class="a" />
+    <rect x="290" y="6" width="176" height="58" class="card" /><text x="304" y="32">The customer</text><text x="304" y="50">cancels.</text><path d="M468 35H510" class="a" />
+    <rect x="514" y="6" width="240" height="58" class="card" /><rect x="514" y="6" width="240" height="22" fill="var(--vio)" /><text x="524" y="21" class="h">END v2</text><text x="524" y="50">Only the fees back: $5.49</text></g>
+  <g transform="translate(0 148)"><rect x="6" y="6" width="236" height="58" class="card" /><rect x="6" y="6" width="236" height="22" fill="var(--vio)" /><text x="16" y="21" class="h">START v3</text><text x="16" y="50">Ready for pickup</text><path d="M244 35H286" class="a" />
+    <rect x="290" y="6" width="176" height="58" class="card" /><text x="304" y="32">The customer</text><text x="304" y="50">tries to cancel.</text><path d="M468 35H510" class="a" />
+    <rect x="514" y="6" width="240" height="58" class="card" /><rect x="514" y="6" width="240" height="22" fill="var(--vio)" /><text x="524" y="21" class="h">END v3</text><text x="524" y="50">Not possible any more</text></g>
+</svg></figure>
+<p>If all three were drawn as one flow, the refund rules would be easy to miss. As separate versions, each rule is visible and gets its own test.</p>
+
+<h2>Choose a number</h2>
+<ol>
+  <li>Does the journey begin in a different situation? Use the next whole number, <b>v2</b>, and give it its own END. Two starts can&apos;t share one.</li>
+  <li>Does it begin the same way but end differently? Number the outcomes: the first becomes <b>v1.1</b>, the new one <b>v1.2</b>.</li>
+  <li>Is only the wording different? Edit the existing flow. A correction is not a new version.</li>
+</ol>
+<div class="note"><b>Flow versions are not releases</b><p>v2 doesn&apos;t replace v1. All versions of a flow are valid at the same time. To see how the map changed over time, use <a href="page:compare">Compare</a>.</p></div>

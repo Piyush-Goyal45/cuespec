@@ -90,7 +90,7 @@ The tests were not the reason: the laptop was. In the slow runs its processor ra
 of it was busy, and about 30 tasks stood waiting. Many laptop chips mix fast cores with slow, power-saving ones, and the
 system may move work to the slow ones. When we forced the tests onto the slow cores on purpose, we got the same picture
 and 101 s. The likely trigger: on Windows, tests can be moved there when you work in another window. The parallel runner
-now prevents that; [11 — Slow runs](11-slow-runs.md) has the measurements.
+can now prevent that (setup asks you); [11 — Slow runs](11-slow-runs.md) has the measurements.
 
 What follows from that:
 
@@ -144,7 +144,7 @@ a browser before the phone's turn. Measure your own suite with the run ledger, w
 
 | Trigger | Run | Time |
 | --- | --- | --- |
-| Every pull request | `npm run validate` on the flows; build the **tracking pack** for the PR's commits; the agent's prediction → `related-specs` → run **only the related web spec files** | minutes |
+| Every pull request | `node e2e/cuespec.cjs validate` on the flows; build the **tracking pack** for the PR's commits; the agent's prediction → `related-specs` → run **only the related web spec files** | minutes |
 | Merge to main | related web specs + a random sample from areas the prediction didn't flag | 10–30 min |
 | Nightly | the full web suite with the parallel runner, split by section if needed, **in full-UI mode** (`E2E_SETUP=ui`): it catches drift between what the API accepts and what the screens can reach | 1–2 h one at a time; less in parallel (not measured on the original project) |
 | Nightly or weekly, self-hosted with a phone | the phone batch, state-sensitive flows first | 3–4 h |

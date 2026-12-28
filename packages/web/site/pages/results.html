@@ -1,0 +1,24 @@
+<!-- {"menu":"Results and history","about":"Tell bugs from broken tests, new failures from known ones, and see when each test last passed."} -->
+<h1>Results and history</h1>
+<p class="lead">Find out what a failure means, whether it is new, and when each test last passed.</p>
+
+<h2>Bug or broken test?</h2>
+<p>A failed test doesn&apos;t always mean that the app is broken. CueSpec sorts failures by how far the test got:</p>
+<div class="wide"><table>
+  <tr><th>Category</th><th>Meaning</th><th>Next step</th></tr>
+  <tr><td><b>VERDICT</b></td><td>The test reached its check, and the app behaved differently.</td><td>Look at the app. This is probably a bug.</td></tr>
+  <tr><td><b>BROKEN</b></td><td>The test stopped before its check.</td><td>Repair the test. It says nothing about the app yet.</td></tr>
+</table></div>
+
+<h2>New or known?</h2>
+<p>If you know a bug and haven&apos;t fixed it yet, its test stays red and is labelled <b>[known]</b>. Every other verdict is labelled <b>[NEW]</b>, so new problems stand out.</p>
+<p>Your agent asks whether a new failure is a bug or an intended change. You make that decision, not the agent.</p>
+
+<h2>Test history</h2>
+<p>Each run is recorded in a small history file in your project, together with the version of your app that was tested. To get an overview:</p>
+<pre class="copy">node e2e/cuespec.cjs status</pre>
+<p>This writes <code>STATUS.md</code> next to the history file. It lists every test file with its last result, or <b>never run</b>. Commit both to share them with your team.</p>
+<p>Flows without any test are not part of this list. CueSpec names them after each full run.</p>
+
+<h2>Learn more</h2>
+<ul><li><a href="repo:docs/08-run-ledger-and-triage.md">Run ledger and triage</a> in the full guide</li></ul>

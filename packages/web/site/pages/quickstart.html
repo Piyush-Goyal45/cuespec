@@ -1,0 +1,48 @@
+<!-- {"menu":"Quickstart","about":"Set up CueSpec in your project with one instruction to your AI coding agent."} -->
+<h1>Quickstart</h1>
+<p class="lead">Set up CueSpec in your project with one instruction to your AI coding agent.</p>
+
+<h2>Before you begin</h2>
+<ul>
+  <li>An AI coding agent that can read files and run commands on your computer</li>
+  <li>Git, and <a href="https://nodejs.org">Node.js</a> 22.12 or later (20.19 and later versions of 20 also work)</li>
+  <li>For web tests: Playwright, which setup can install for you</li>
+  <li>For mobile tests: Flutter, <code>adb</code>, and an Android device or emulator</li>
+</ul>
+
+<h2>Set up your project</h2>
+<p>Open your project in your agent and paste this instruction:</p>
+<pre class="copy wrap" id="install">Set up CueSpec in this project. Clone https://github.com/Piyush-Goyal45/cuespec next to it (as ../cuespec), then read ../cuespec/skills/start/SKILL.md and follow it.</pre>
+<p>The agent presents a plan, then asks for your approval at each step:</p>
+<ol>
+  <li>Check the tools on your computer.</li>
+  <li>Learn what your product does and where your requirements are.</li>
+  <li>Add instruction files, so that any AI agent knows how testing works in your project.</li>
+  <li>Open CueSpec Canvas on your project.</li>
+  <li>Propose a list of features for you to approve.</li>
+  <li>Draft the first flow for you to review on the map.</li>
+  <li>Write the first tests from the approved flow, have a second agent review them, and run them.</li>
+</ol>
+<div class="note"><b>Only need the map?</b><p>Stop after step 6. You can add tests at any time.</p></div>
+<p>The agent is instructed never to commit, push or overwrite your files.</p>
+
+<h2>Continue working</h2>
+<p>After setup, plain requests are enough:</p>
+<div class="wide"><table>
+  <tr><th>Request</th><th>Result</th></tr>
+  <tr><td>&quot;Next section.&quot;</td><td>The agent drafts the next feature for your review.</td></tr>
+  <tr><td>&quot;Run the web tests.&quot;</td><td>The tests run in the right order, and the agent explains the result.</td></tr>
+  <tr><td>&quot;What did my last commit break?&quot;</td><td>The agent names the steps that may be affected and runs their tests.</td></tr>
+  <tr><td>&quot;Continue.&quot;</td><td>In a new conversation, the agent summarises where you stopped and proposes the next step.</td></tr>
+</table></div>
+
+<h2>Run the example locally</h2>
+<p>To explore the Forkful example on your own computer:</p>
+<pre class="copy">git clone https://github.com/Piyush-Goyal45/cuespec
+cd cuespec
+npm install
+npm run dev</pre>
+<p>Open <code>http://localhost:5290</code> in your browser.</p>
+
+<h2>Privacy</h2>
+<p>CueSpec runs on your computer. It has no account, no tracking and no hosted service. The README lists everything it <a href="repo:README.md#what-cuespec-runs-downloads-and-stores">runs, downloads and stores</a>. This website is a demonstration; your agent can&apos;t connect to it.</p>

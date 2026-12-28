@@ -177,6 +177,11 @@ body {
   pointer-events: auto !important;
 }
 
+/* The words on the lines lie on top of the section boxes and of a line that is selected (React Flow lifts those by 1000). */
+.react-flow__edgelabel-renderer {
+  z-index: 1001;
+}
+
 /* Connection handles: visible + grabbable for manual edge drawing. Small white-ringed
    square (on-brand sharp corner), grows on node-hover and when dragging a connection. */
 .pm-handle.react-flow__handle {
@@ -350,15 +355,11 @@ body {
 
 /* ---- live tests: quiet on purpose. Little colour, thin lines, and what isn't about the tests steps back ---- */
 .react-flow__edges,
-.react-flow__edgelabel-renderer,
 .pm-handle {
   transition: opacity 0.5s ease;
 }
 .live-stage .react-flow__edges {
   opacity: 0.75;
-}
-.live-stage .react-flow__edgelabel-renderer {
-  opacity: 0.6;
 }
 .live-stage .pm-handle {
   opacity: 0;

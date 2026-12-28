@@ -35,27 +35,14 @@
       },
       "kind": "golden",
       "status": "coded",
-      "specRef": "E2E-20-001"
-    },
-    {
-      "id": "ct-min",
-      "type": "action",
-      "feature": "cart",
-      "action": "The customer adds only 1 x Spring rolls ($6.00) when the minimum order is $15.00.",
-      "expectedByRole": {
-        "customer": "Checkout is disabled and the cart says 'Add $9.00 more to order' — the exact difference."
-      },
-      "kind": "variant",
-      "variantOf": "ct-add",
-      "negative": true,
-      "status": "coded",
-      "specRef": "E2E-20-002"
+      "specRef": "E2E-20-001",
+      "notes": "There is no minimum order any more: people must be able to use up a gift card that has only a little left on it."
     },
     {
       "id": "ct-end",
       "type": "workflow-end",
       "workflowTitle": "FILL CART",
-      "version": "1.1",
+      "version": "1",
       "feature": "cart",
       "produces": [
         "filled-cart"
@@ -63,13 +50,6 @@
       "producesDefault": [
         "filled-cart"
       ]
-    },
-    {
-      "id": "ct-end-min",
-      "type": "workflow-end",
-      "workflowTitle": "FILL CART",
-      "version": "1.2",
-      "feature": "cart"
     },
     {
       "id": "co-start",
@@ -107,6 +87,19 @@
       "kind": "golden",
       "status": "coded",
       "specRef": "E2E-21-006"
+    },
+    {
+      "id": "co-gift",
+      "type": "action",
+      "feature": "payment",
+      "action": "The customer enters a gift card code that was already used up.",
+      "expectedByRole": {
+        "customer": "\"This gift card is empty\", the cart is kept and nothing is charged.",
+        "restaurant": "No order appears."
+      },
+      "status": "draft",
+      "kind": "variant",
+      "negative": true
     },
     {
       "id": "co-declined",
@@ -158,19 +151,6 @@
       "type": "comment",
       "text": "Ask the product owner: should the service fee be shown before the address step? (Open question — not asserted until answered.)",
       "flavor": "personal"
-    },
-    {
-      "id": "co-gift",
-      "type": "action",
-      "feature": "payment",
-      "action": "The customer enters a gift card code that was already used up.",
-      "expectedByRole": {
-        "customer": "\"This gift card is empty\", the cart is kept and nothing is charged.",
-        "restaurant": "No order appears."
-      },
-      "status": "draft",
-      "kind": "variant",
-      "negative": true
     }
   ],
   "edges": [
@@ -184,26 +164,12 @@
       "id": "e2-ct-browse-ct-add",
       "source": "ct-browse",
       "target": "ct-add",
-      "kind": "flow",
-      "label": "over minimum"
-    },
-    {
-      "id": "e3-ct-browse-ct-min",
-      "source": "ct-browse",
-      "target": "ct-min",
-      "kind": "flow",
-      "label": "under minimum"
+      "kind": "flow"
     },
     {
       "id": "e4-ct-add-ct-end",
       "source": "ct-add",
       "target": "ct-end",
-      "kind": "flow"
-    },
-    {
-      "id": "e5-ct-min-ct-end-min",
-      "source": "ct-min",
-      "target": "ct-end-min",
       "kind": "flow"
     },
     {

@@ -11,32 +11,33 @@
 
 ## 1. Sync rule (read first)
 
-**`e2e/AGENTS.md` is the source of truth for the shared QA rules; this file mirrors them in Flutter terms.** The
+**`e2e/AGENTS.md` and `e2e/docs/TEST_CODE.md` are the source of truth for the shared QA rules; this file mirrors them in
+Flutter terms.** The
 QA principles (assert intended, reach and observe like a user, every party, no raw errors, collection
 visibility, coverage is a union, computed values exact, ticket references, user's eyes × code truth) and the
 **structural conventions** (the trio, workflow naming, **import depth**, the Store / golden / reacher model) are
 **platform-shared**: only the mechanics differ.
 
-**So any change to a shared rule in `e2e/AGENTS.md` changes here in the same pass, and the reverse.** That
+**So any change to a shared rule in one of those two changes here in the same pass, and the reverse.** That
 includes "small" structural changes: a folder nesting or depth change, a naming change, a new or retired rule.
-When you touch `e2e/AGENTS.md`, ask *"is this shared with the phone?"*; if yes, edit this file in the same turn,
+When you touch one of them, ask *"is this shared with the phone?"*; if yes, edit this file in the same turn,
 and the `.mobile.dart` files if a mechanic changed.
 
 **Not shared** (phone-only, safe to change here alone): finders, the boot helper, fakes, the UI-findings lane,
 the natural viewport, device setup, screenshots. When you add phone-only material, append a dated line to the
-*Sync log* at the end saying why no `e2e/AGENTS.md` change was needed.
+*Sync log* at the end saying why no change to the shared rules was needed.
 
 | Concern | Governed by |
 | --- | --- |
 | the flow (nodes, workflow boundaries, Stores, spine) | `FLOW_AUTHORING.md` (canvas-neutral) |
-| the QA rules: what and how to assert, reach, cover | `e2e/AGENTS.md` → mirrored here |
+| the QA rules: what and how to assert, reach, cover | `e2e/AGENTS.md` and `TEST_CODE.md` → mirrored here |
 | Flutter engineering style | `<phone app>/AGENTS.md`. It binds `lib/`; test code under `integration_test/` follows it in spirit (a test may `find.byType`, pump raw widgets) |
 
 ---
 
 ## 2. The shared rules, in Flutter terms
 
-| Shared rule (`e2e/AGENTS.md`) | Web mechanic | **Phone mechanic** |
+| Shared rule (`e2e/AGENTS.md`, `TEST_CODE.md`) | Web mechanic | **Phone mechanic** |
 | --- | --- | --- |
 | Locators from the real tree (HR 5) | `getByRole` / `getByLabel` / text read off the component | `find.text`, `find.widgetWithText(Type, 'label')`, `find.byType`, derived from the real widget source (`lib/**`). Scope duplicates with `find.ancestor` / `find.descendant`. Never a guessed tree. |
 | Never seed; setup modes (§4) | a reacher builds scenery through the goldens (full-UI) or the app's own API (API-setup); or a Store | **Same, with one limit.** Server state may come from the app's own API in API-setup mode (from the web half before it passes the baton, or from a Dart reacher before boot). **Device state never does** (see "API-setup mode on the phone" below). A legacy seeder in the tree is off-limits. |
@@ -71,8 +72,8 @@ e2e/specs/<canvas>/<section>/[<path>/]<workflow>-vN.orch.mjs           (the reci
 
 | From a `.mobile.dart` at `integration_test/<canvas>/<section>/<path>/` | Import |
 | --- | --- |
-| `integration_test/support/*` | `../../../../support/…` |
-| `<phone app>/test/support/*` | `../../../../../test/support/…` |
+| `integration_test/support/*` | `../../../support/…` |
+| `<phone app>/test/support/*` | `../../../../test/support/…` |
 
 ---
 
@@ -104,8 +105,8 @@ it; flag it in its header for promotion to `support/` when a second section need
   background location, camera, media, notifications). *Why: `flutter test` installs the app mid-run and a fresh
   install wipes grants; Android's own permission dialog then renders on top of the app, a tap aimed at the form
   lands on it, and the failure reads as a broken button.* Add every new runtime permission your app asks for.
-- **Never check permissions after a run.** `flutter test` uninstalls at teardown and the app is reinstalled
-  clean, so it always reads "not granted". Poll during a run if you must measure.
+- **Permissions after a run say nothing about the run.** `flutter test` uninstalls the app at teardown; the engine then
+  installs it again and grants again. Poll during a run if you must measure.
 - **Some phones block remote grants.** On OnePlus / Oppo / Realme (ColorOS, OxygenOS 14) the grant fails with
   `SecurityException: GRANT_RUNTIME_PERMISSIONS`: enable *Developer options → Disable permission monitoring*
   (OxygenOS 14: under the **Apps** section, not Debugging). Xiaomi: *USB debugging (Security settings)*. The
@@ -265,7 +266,7 @@ pickup) and every assertion are always driven through the phone's UI.
   produces a gallery (`index.html`): case → step → screenshot, reds badged, first failure at the top.
 - **Layout bugs have their own lane.** `installUiFindingCollector()` routes only layout errors (overflows) to a
   separate list, tagged with the step and screenshot, so a cosmetic overflow never reds a functional test; every
-  other error passes through. `E2E_UI_STRICT=1` makes them hard failures for a dedicated layout pass. This is
+  other error passes through. `E2E_UI_STRICT=true` makes them hard failures for a dedicated layout pass. This is
   routing, not tolerance: raw errors are still never tolerated.
 - **`publishUiFindings()` runs in `finally`**, so findings are reported on a red run too.
 

@@ -1,0 +1,31 @@
+<!-- {"menu":"Web and mobile tests","about":"Test one user journey across a website and a mobile app in a single test."} -->
+<h1>Web and mobile tests</h1>
+<p class="lead">Test a journey that moves between a website and a mobile app as one test.</p>
+<p>A restaurant marks an order as ready on the website, and a courier accepts it on a phone. If both apps are tested separately, nobody tests whether the order actually arrives on the phone. CueSpec tests both sides together:</p>
+<figure class="draw"><svg viewBox="0 0 760 172" role="img" aria-label="The restaurant marks the order ready on the website, the courier accepts it on the phone, and the customer sees the courier on the website">
+  <text x="6" y="44" class="b">Website</text><text x="6" y="132" class="b">Phone</text>
+  <path d="M84 40H750M84 128H750" stroke="var(--line)" fill="none" />
+  <rect x="100" y="12" width="184" height="56" class="card" /><text x="114" y="36">Marks the order ready</text><text x="114" y="54" class="s">restaurant</text>
+  <path d="M250 70V85H356V98" class="a" /><text x="126" y="90" class="g">hands over</text>
+  <rect x="322" y="100" width="184" height="56" class="card" /><text x="336" y="124">Accepts the delivery</text><text x="336" y="142" class="s">courier</text>
+  <path d="M474 98V85H580V72" class="a" /><text x="594" y="90" class="g">hands back</text>
+  <rect x="546" y="12" width="200" height="56" class="card" /><text x="560" y="36">Sees who is coming</text><text x="560" y="54" class="s">customer</text>
+</svg></figure>
+
+<h2>How it works</h2>
+<p>Playwright controls the website and Flutter controls the phone. Both run at the same time and take turns: one side waits until the other hands over. They can also exchange data, such as an order number.</p>
+<pre class="copy">node e2e/cuespec.cjs engine &lt;path to the test&apos;s .orch.mjs file&gt;</pre>
+<ul>
+  <li>Runs on an emulator or a connected Android phone.</li>
+  <li>Takes a screenshot of both sides at every step.</li>
+  <li>Stops both sides when one fails, and reports where the problem began.</li>
+</ul>
+
+<h2>Limitations</h2>
+<ul>
+  <li>Mobile tests require a Flutter app and an Android device.</li>
+  <li>One phone runs one test at a time. On the original project, a test took about four minutes.</li>
+</ul>
+
+<h2>Learn more</h2>
+<ul><li><a href="repo:docs/06-mobile-and-cross-device.md">Mobile and cross-device flows</a> in the full guide</li></ul>

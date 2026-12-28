@@ -2,7 +2,7 @@
 
 > **Binding** for writing, changing, reviewing, running and triaging any test. The other half is `e2e/AGENTS.md` (what is
 > correct, who must see what, coverage, process); read that first. Section and rule numbers are shared by both files, so
-> "§5" and "Hard rule 14" mean one thing. *Why two files: together they are 56 KB, and an agent that only drafts a flow or
+> "§5" and "Hard rule 14" mean one thing. *Why two files: together they are more than 60 KB, and an agent that only drafts a flow or
 > picks up work read all of it every time.*
 
 ---
@@ -10,7 +10,7 @@
 ## 4. Setup modes
 
 A test's **subject** (the behaviour under test) and **every assertion** always go through the UI. What can vary is
-how a **reacher** builds the starting state in front of it. The project picks one mode at `/cuespec:start`
+how a **reacher** builds the starting state in front of it. The project picks one mode at setup
 (`setupMode` in `cuespec.config.mjs`); a run can override it with `E2E_SETUP=api|ui`.
 
 | | **API-setup mode** (recommended) | **Full-UI mode** |
@@ -68,13 +68,14 @@ between what the API accepts and what the screens can actually reach.
 - **Vary every value that sits behind a uniqueness rule**, not just the email. *Why: a golden invited a user with
   a hardcoded phone number; phone was unique, so the test could pass exactly once per database and died on every
   later run with a duplicate-key error.*
-- **One target per run.** All `E2E_*` URLs point at the same environment; the config refuses to start when the
-  web app is local and the API or mail catcher is remote (or the reverse). *Why: a half-switched run used the
+- **One target per run.** All `E2E_*` URLs point at the same environment: never a local web app with a remote API
+  or mail catcher, or the reverse. Two kinds of address in `e2e/.env`? Add a check to `playwright.config.ts` that refuses to start. *Why: a half-switched run used the
   deployed web app with the local mail catcher; the verification email "never arrived" and the report blamed
   the product.*
 - **Environment-scope tags.** Each spec declares where it may run: `@env:all` (benign, create-only, namespaced:
   safe even on production) or `@env:dev-only` (mutates global state: terms, settings, impersonation, suspension).
-  The runner greps by its target. Write the spec once; the tag controls where it runs.
+  On a target where only some may run, choose them with plain Playwright (`--grep @env:all`); the parallel runner
+  doesn't look at this tag. Write the spec once; the tag says where it may run.
 - **Persisted state is a claim about a database you don't control.** Before reusing or resuming from a Store,
   check it is still alive (sign in). "Dead" means **refused** (401), not "any failure": a 500 during a database
   restart must stop the run, not trigger a rebuild of the whole cast. Name persisted files per target
@@ -213,7 +214,8 @@ it are blind. Fix the root first.
 - **`NN-` is ordering only.** Playwright discovers files alphabetically, so the prefix makes the suite read in
   flow order. Numbers are contiguous: when a spec is removed or renamed, close the gap. Cross-device trios are
   named after the workflow without `NN-`.
-- **Test ids:** `E2E-<NN>-<NNN>`, three digits, restarting at `001` in each file, in top-to-bottom order. The
+- **Test ids:** `E2E-<NN>-<NNN>`, three digits, from `001`, in top-to-bottom order; files that share the number `NN` (versions of one workflow) go on counting, so an id is never used twice. The rows of a data sheet step over the numbers of the file's other tests: a
+  row added at the end gets a free number, and no existing test changes its own. The
   same id goes on the canvas node's `specRef`.
 - **Every spec opens with a header comment:** the id and flow name, the canvas path and version, the start's
   `requires` and the end's `produces`, the roles covered, every known bug it holds red (P-/H- id + ticket with
@@ -390,9 +392,10 @@ it are blind. Fix the root first.
   phone engine don't: there, keep the window the run was started from in front.
 - **Cross-device:** `node e2e/cuespec.cjs engine <recipe.orch.mjs>` (phone attached, awake,
   unlocked).
-- **Traces:** keep `trace: 'on'` in the config for triage. For big batches pass `--trace off`, then re-run each
-  red with traces on.
-- **Long batches:** if your runner caps a command's time, chunk with `--shard=N/M` or `--grep "E2E-NN-0XX"`.
+- **Traces:** keep `trace: 'on'` in the config for triage. With plain Playwright a big batch
+  can run with `--trace off`; then re-run each red with traces on. The parallel runner doesn't take that option.
+- **Long batches:** if a command may only run for so long, split the run: by folder or id with the parallel runner
+  (`node e2e/cuespec.cjs run e2e/specs/web/checkout/`), or with `--shard=N/M` or `--grep "E2E-NN-0XX"` in plain Playwright.
   Run long batches in the background, write a summary file, and keep `PROGRESS.md` current.
 - **After a database reset** do nothing: saved accounts that no longer sign in are made again. With a filler script, run
   it first.
@@ -405,7 +408,7 @@ it are blind. Fix the root first.
   before clearing it, and `node e2e/cuespec.cjs status` to see where every flow stands, including flows never run.
 - **Triage summary:** every run ends with `N BROKEN · N VERDICT`. Read that.
 - **After a product change:** `node e2e/cuespec.cjs pack --from <last verified> --to <new>`, then the
-  impact-predictor agent (prediction written down **before** anything runs), then `node e2e/cuespec.cjs related-specs`, then run
+  impact-predictor agent (prediction written down **before** anything runs), then `node e2e/cuespec.cjs related-specs --pack <pack>`, then run
   those specs against the new code. Don't read the whole diff by hand.
 - **Quality gate, in order:** format → lint → typecheck → the affected specs.
 

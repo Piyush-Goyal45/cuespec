@@ -278,7 +278,7 @@ code and live in `docs/TEST_CODE.md`.**
       canvas and gets no green test.
     - **(c) Provenance before relationships** (Hard rule 18).
     - **(d) Every precondition is invariant-complete.** A state reached through the UI always is. One reached
-      through the app's own API is too, except for logic that lives only in the screens (§4, API rule 7). A
+      through the app's own API is too, except for logic that lives only in the screens (`docs/TEST_CODE.md` §4, API rule 7). A
       seeded one never is.
     - **(e) When the flow, the spec header and the UI's actual calls disagree on scope, stop and resolve.**
       Disagreement is the signal that the audit was skipped.
@@ -332,7 +332,7 @@ delivery address), "low value" (a required field is neither deep nor edge).
 - **Record fundamentals as instructions.** When a harness default, a shared helper's behaviour, or a decision
   about how state is built or cleaned changes, write it into the governing file **with the why and the evidence
   (file:line)**. Chat is lost; the next session starts from the files.
-- **Mirror rule.** Every shared QA rule and structural convention here (naming, folder depth, Store / golden /
+- **Mirror rule.** Every shared QA rule and structural convention here and in `docs/TEST_CODE.md` (naming, folder depth, Store / golden /
   reacher model) also lives, in Flutter terms, in `MOBILE_SCRIPT_AUTHORING.md`. Change both in the same pass, or
   the phone side silently drifts onto a stale rule.
 - **Long work leaves a trail.** Keep `PROGRESS.md` (done · next · waiting on the human · how to restart · what is

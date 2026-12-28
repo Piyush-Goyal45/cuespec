@@ -30,16 +30,19 @@ const BARE = `${HIDE} nav, aside { display: none !important }`;
 const follow = (page) => page.getByRole('button', { name: 'Follow' }).click();
 
 const FILMS = {
-  /** For the README: down the map, from the restaurant that applies to the order that is ready. */
+  /** For the README: straight into the action, down the map to the last order, then a step back over what has passed. (Not the
+   *  whole map: it is so tall that it would be a thin stripe.) */
   follow: {
-    ...LOOK, run: 'passed', port: 7801, speed: 3.1, css: BARE,
-    async play({ page, until, still }) {
-      await still(0.7); // the whole map, still grey
+    ...LOOK, run: 'passed', port: 7801, speed: 4.4, from: 13, css: `${BARE} .film-bare header { display: none !important }`,
+    async play({ page, until, still, skip, back }) {
       await follow(page);
+      await skip(2.2); // the glide to the first flow: nobody waits for it
       await until(0.3);
-      await follow(page); // stay here: a finished run has all its colours back
+      await follow(page); // stay here
       await until();
-      await still(2.6);
+      await still(0.4);
+      await back(1.8, 0.4);
+      await still(1.6);
     },
   },
   /** For the docs: how a run ends when all is well. */
@@ -74,6 +77,17 @@ const FILMS = {
   },
 };
 
+/** For the first page of the website's docs: small, close, and the same moment in both themes. */
+const HOME = {
+  run: 'passed', speed: 2.6, from: 50.2, size: [602, 408], width: 1204, scale: 2, quality: 82, section: 'Cart & Checkout', css: `${BARE} .film-bare header { display: none !important }`,
+  async play({ until, still }) {
+    await until(82 - 67.4); // the address, then paying and the declined card
+    await still(1.2);
+  },
+};
+FILMS['home'] = { ...HOME, dark: false, port: 7804 };
+FILMS['home-dark'] = { ...HOME, dark: true, port: 7805 };
+
 async function film(name) {
   const f = FILMS[name];
   const tmp = mkdtempSync(join(os.tmpdir(), `cuespec-film-${name}-`));
@@ -92,19 +106,44 @@ async function film(name) {
       if (i > 60) throw new Error(`the canvas did not start on port ${f.port}`);
       await new Promise((r) => setTimeout(r, 300));
     }
-    const context = await browser.newContext({ viewport: { width: f.size[0], height: f.size[1] }, colorScheme: f.dark ? 'dark' : 'light' });
+    const context = await browser.newContext({ viewport: { width: f.size[0], height: f.size[1] }, deviceScaleFactor: f.scale ?? 1, colorScheme: f.dark ? 'dark' : 'light' });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     await page.clock.install();
     await page.goto(url);
     await page.locator('.pm-card').first().waitFor();
-    await page.getByRole('button', { name: 'All sections' }).click();
+    if (f.section) await page.getByRole('button', { name: new RegExp(`^${f.section}`) }).first().click();
+    else await page.getByRole('button', { name: 'All sections' }).click();
     await page.waitForTimeout(1500);
 
     await page.addStyleTag({ content: f.css });
     await page.evaluate(() => document.body.classList.add('film-calm'));
-    await page.getByRole('button', { name: 'All sections' }).click();
+    if (!f.section) await page.getByRole('button', { name: 'All sections' }).click();
+    await page.evaluate(() => document.body.classList.add('film-bare')); // only now: that button is in the bar
     await page.waitForTimeout(1500);
+    if (f.section) {
+      // stand still, with the card of the address at the top and the two below it
+      const at = () => page.locator(node('checkout::co-address')).boundingBox();
+      for (let i = 0; i < 6; i += 1) {
+        const b = await at();
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.wheel(0, -Math.log2(236 / b.width) / 0.002);
+        await page.waitForTimeout(200);
+      }
+      for (let i = 0; i < 5; i += 1) {
+        const b = await at();
+        const [dx, dy] = [214 - (b.x + b.width / 2), 76 - (b.y + b.height / 2)];
+        if (Math.hypot(dx, dy) < 1.5) break;
+        await page.mouse.move(560, 60);
+        await page.mouse.down();
+        await page.mouse.move(560 + dx / 2, 60 + dy / 2, { steps: 5 });
+        await page.mouse.move(560 + dx, 60 + dy, { steps: 5 });
+        await page.waitForTimeout(80);
+        await page.mouse.up();
+        await page.waitForTimeout(250);
+      }
+      await page.mouse.move(2, 404);
+    }
 
     // ---- time, by hand ----
     const cdp = await context.newCDPSession(page);
@@ -150,6 +189,20 @@ async function film(name) {
       for (let i = 0; i < show * FPS; i += 1) await step(true);
       for (let i = 0; i < skip * FPS; i += 1) await step(false);
     };
+    /** Step back slowly, until everything is `to` times as big. */
+    const back = async (seconds, to) => {
+      const n = seconds * FPS;
+      await page.mouse.move(f.size[0] / 2, f.size[1] - 60); // what is above comes into view
+      const soft = (x) => x * x * (3 - 2 * x);
+      for (let i = 0; i < n; i += 1) {
+        await page.mouse.wheel(0, (soft((i + 1) / n) - soft(i / n)) * (-Math.log2(to) / 0.002));
+        await step(true);
+      }
+    };
+    /** Let time pass, of the run too, without filming. */
+    const skip = async (seconds) => {
+      for (let i = 0; i < seconds * FPS; i += 1) await step(false);
+    };
     /** Film until the run is over, or until so many seconds before. */
     const until = async (before = 0) => {
       while (runAt < end - before) await step(true);
@@ -167,10 +220,10 @@ async function film(name) {
       playing = true;
     }
     playing = false;
-    await page.locator('.react-flow__controls-fitview').evaluate((b) => b.click()); // the bar has made the map lower
+    if (!f.section) await page.locator('.react-flow__controls-fitview').evaluate((b) => b.click()); // the bar has made the map lower
     for (let i = 0; i < 1.6 * FPS; i += 1) await step(false); // the colours come in and the numbers settle before the first picture
     playing = true;
-    await f.play({ page, until, still, look });
+    await f.play({ page, until, still, look, skip, back });
 
     console.log(`   film-${name}: ${n} pictures taken`);
     if (process.env.KEEP) cpSync(shots, join(process.env.KEEP, name), { recursive: true });
@@ -183,7 +236,8 @@ async function film(name) {
       'times[-1] += 900',
       'frames[0].save(sys.argv[2], save_all=True, append_images=frames[1:], duration=times, loop=0, quality=int(sys.argv[4]), method=4, minimize_size=False, kmax=40)',
     ].join('\n'));
-    const out = join(root, 'docs', 'images', `film-${name}.webp`);
+    // the two small ones are only for the website
+    const out = f.section ? join(root, 'packages', 'web', 'site', 'docs', f.dark ? 'dark' : '', 'film-home.webp') : join(root, 'docs', 'images', `film-${name}.webp`);
     const r = spawnSync('python', ['-I', join(tmp, 'join.py'), shots, out, String(STEP), String(f.quality), String(f.width ?? f.size[0])], { encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`Python with Pillow is needed to join the pictures:\n${r.stderr}`);
     console.log(`   film-${name}.webp  ${(n / FPS).toFixed(0)} s, ${(readFileSync(out).length / 1e6).toFixed(1)} MB`);

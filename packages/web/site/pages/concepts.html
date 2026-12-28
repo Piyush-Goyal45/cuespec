@@ -1,0 +1,60 @@
+<!-- {"menu":"Core concepts","about":"Sections, groups, flows, steps and roles: the building blocks of a CueSpec map."} -->
+<h1>Core concepts</h1>
+<p class="lead">A map has four levels, from a whole feature down to a single step. Each step names the roles it affects.</p>
+<figure class="draw"><svg viewBox="0 0 700 330" role="img" aria-label="An app holds sections, a section holds groups, a group holds flows, a flow holds steps, and each step says who sees what">
+          <rect x="1" y="1" width="698" height="328" class="box" /><text x="16" y="24" class="b">App</text><text x="52" y="24" class="s">Forkful</text>
+          <rect x="22" y="38" width="656" height="272" class="box" /><text x="38" y="60" class="b">Section</text><text x="94" y="60" class="s">one feature: Ordering</text>
+          <rect x="46" y="74" width="608" height="218" class="group-box" /><text x="62" y="96" class="b">Group</text><text x="107" y="96" class="s">one way to do it: with a card</text>
+          <text x="62" y="126" class="b">Flow</text><text x="97" y="126" class="s">from START to END</text>
+          <rect x="62" y="164" width="104" height="32" fill="var(--green)" /><text x="114" y="184" class="h" text-anchor="middle">START</text>
+          <path d="M168 180H204" class="a" />
+          <rect x="208" y="142" width="268" height="134" class="card" /><rect x="208" y="142" width="268" height="24" fill="var(--step)" /><text x="218" y="158" class="h">STEP</text>
+          <text x="220" y="186">The customer pays.</text>
+          <text x="220" y="210" class="b" style="font-size: 12px">Who sees what</text>
+          <text x="220" y="229" class="s">customer: "Order placed"</text><text x="220" y="246" class="s">restaurant: a new order</text><text x="220" y="263" class="s">other restaurant: nothing</text>
+          <path d="M478 180H514" class="a" />
+          <rect x="518" y="164" width="104" height="32" fill="var(--red)" /><text x="570" y="184" class="h" text-anchor="middle">END</text>
+        </svg></figure>
+
+<h2>Section</h2>
+<p>A section is one feature of your product, such as <i>Accounts</i>, <i>Checkout</i> or <i>Order handling</i>. Sections keep a large product readable: you can open one feature, or see all of them together.</p>
+
+<h2>Group</h2>
+<p>A group collects related flows inside a section. It is optional. Use groups when a feature can be done in several ways. For example, people may join an app directly, by invitation, or with a phone number:</p>
+<figure class="draw"><svg viewBox="0 0 700 300" role="img" aria-label="The section Onboarding holds three groups: sign up directly, by invitation and by phone number, each with its own flow">
+          <rect x="1" y="1" width="698" height="298" class="box" /><text x="16" y="25" class="b">Section: Onboarding</text>
+          <g><rect x="16" y="40" width="214" height="244" class="group-box" /><text x="30" y="62" class="b">Group: directly</text>
+            <rect x="34" y="76" width="178" height="26" fill="var(--flow)" /><text x="44" y="93" class="h">START  Sign up  v1</text><path d="M123 104V120" class="a" />
+            <rect x="34" y="124" width="178" height="44" class="card" /><text x="44" y="150">Fills in the form.</text><path d="M123 170V186" class="a" />
+            <rect x="34" y="190" width="178" height="26" fill="var(--flow)" /><text x="44" y="207" class="h">END  Joined  v1</text></g>
+          <g><rect x="243" y="40" width="214" height="244" class="group-box" /><text x="257" y="62" class="b">Group: by invitation</text>
+            <rect x="261" y="76" width="178" height="26" fill="var(--flow)" /><text x="271" y="93" class="h">START  Join  v1</text><path d="M350 104V120" class="a" />
+            <rect x="261" y="124" width="178" height="44" class="card" /><text x="271" y="150">Opens the email link.</text>
+            <path d="M305 170V186" class="a" /><path d="M395 170V186" class="a" />
+            <rect x="261" y="190" width="84" height="40" fill="var(--flow)" /><text x="268" y="207" class="h">END  v1.1</text><text x="268" y="222" class="h" style="font-weight: 400">Joined</text>
+            <rect x="355" y="190" width="84" height="40" fill="var(--red)" /><text x="362" y="207" class="h">END  v1.2</text><text x="362" y="222" class="h" style="font-weight: 400">Expired</text>
+            <text x="261" y="254" class="s">An invitation can expire,</text><text x="261" y="270" class="s">so there are two ends.</text></g>
+          <g><rect x="470" y="40" width="214" height="244" class="group-box" /><text x="484" y="62" class="b">Group: by phone number</text>
+            <rect x="488" y="76" width="178" height="26" fill="var(--flow)" /><text x="498" y="93" class="h">START  Sign up  v2</text><path d="M577 104V120" class="a" />
+            <rect x="488" y="124" width="178" height="44" class="card" /><text x="498" y="150">Types the code.</text><path d="M577 170V186" class="a" />
+            <rect x="488" y="190" width="178" height="26" fill="var(--flow)" /><text x="498" y="207" class="h">END  Joined  v2</text></g>
+        </svg></figure>
+
+<h2>Flow</h2>
+<p>A flow is one complete user journey, from a START card to an END card. &quot;Checkout&quot; is a flow: it starts with a filled cart and ends with a placed order. One flow can have several outcomes and several starting situations. Each of them gets a version number, explained in <a href="page:flows">Flows and versions</a>.</p>
+
+<h2>Step</h2>
+<p>A step is one action by one person, such as &quot;The customer pays with a valid test card.&quot; Every step is the same kind of card, so there are no diagram symbols to learn.</p>
+
+<h2>Role</h2>
+<p>A role is a kind of user, such as customer, restaurant or admin. Each step describes the result <b>for every role it affects</b>, not only for the person who acts. That includes roles that must <i>not</i> see something: when a customer orders from one restaurant, another restaurant must not see that order.</p>
+
+<h2>Examples from other products</h2>
+<div class="wide"><table>
+  <tr><th>Concept</th><th>Food delivery</th><th>Ride hailing</th><th>Online banking</th></tr>
+  <tr><td><b>Section</b></td><td>Checkout</td><td>Rides</td><td>Transfers</td></tr>
+  <tr><td><b>Group</b></td><td>Pay by card</td><td>Book for later</td><td>Abroad</td></tr>
+  <tr><td><b>Flow</b></td><td>Place an order</td><td>Book a ride</td><td>Send money</td></tr>
+  <tr><td><b>Step</b></td><td>The customer pays.</td><td>The driver accepts.</td><td>The sender confirms.</td></tr>
+  <tr><td><b>Roles</b></td><td>customer, restaurant, courier</td><td>rider, driver</td><td>sender, recipient</td></tr>
+</table></div>

@@ -100,7 +100,7 @@ A **second browser** for the restaurant: a different person on a different compu
   );
 ```
 
-The starting point. In a full run this test goes on with the order that the checkout test just paid for. On its own, like
+The starting point. In a parallel run (`npm run parallel`) this test goes on with the order that the checkout test just paid for. On its own, like
 now, nobody passed one on, so it makes one: a new restaurant with a menu, then the customer orders from it. The other two
 tests in this file always make their own, because accepting an order uses it up. Nothing is typed into the database.
 
@@ -152,8 +152,9 @@ From [`21-checkout-v1.spec.ts`](../examples/food-delivery/e2e/specs/web/checkout
 ```ts
 await checkout.payWith(TEST_CARDS.declined);
 await expectCleanMessage(checkout.banner, 'Your card was declined. Try another card.');
-await expect(checkout.input('street')).toHaveValue('12 Elm St');   // the address is kept
-await expect(new SiteHeader(page).cartCount).toHaveText('3');      // the cart is kept
+await expectKept((field) => checkout.input(field), address);       // the address is kept
+await new SiteHeader(page).openCart();                             // the cart is kept: open it and look
+await expect(shop.subtotal).toHaveText('Subtotal $31.00');
 ```
 
 A "bad path" test checks three things:
@@ -178,20 +179,21 @@ empty-name,name,,empty-required,refused,Enter your name
 short-phone,phone,555-01,boundary,refused,Enter a 10-digit phone number
 ```
 
-The `baseline` rows are one valid form. Every other row changes **one** field, so when it is refused you know
-exactly why. The spec turns each row into its own test:
+The `baseline` rows are one valid form. The `golden` row is that form, unchanged. Each of the others changes **one** field, so
+when it is refused you know exactly why. The spec turns each row into its own test:
 
 ```ts
+const IDS = caseIds(SIGN_UP_SHEET, '01', [9]);   // 9 is the number of the other test in this file
 SIGN_UP_SHEET.cases.forEach((c, i) => {
-  const id = `E2E-01-${String(i + 1).padStart(3, '0')}`;
+  const id = IDS[i]!;
   test(`${id} · ${c.id} — …`, async ({ page, actor }) => {
     await submitSignUp(page, valuesFor(SIGN_UP_SHEET, c, '01'));
     …
     await expect(form.input(c.field)).toHaveAccessibleDescription(c.expectedMessage);
 ```
 
-Add a row to the sheet and you get a new test, with no new code. The canvas shows the same sheet, so the
-person reviewing the flow and the test read the same cases.
+Add a row at the end of the sheet and you get a new test, with no new code. Put its id on the card too (`specRef`). The card on the canvas names the same sheet,
+and Compare shows which rows changed, so the person reviewing the flow and the test work from the same cases.
 
 `toHaveAccessibleDescription` reads the error the way a screen reader does: it is the message linked to that
 exact field, not just text somewhere on the page.

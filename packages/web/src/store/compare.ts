@@ -29,6 +29,7 @@ export interface CardChange {
   title: string;
   kind: string;
   status: Exclude<Status, 'same'>;
+  /** What differs. For a new card everything it says (only `after`), for a removed one everything it said (only `before`). */
   fields: FieldChange[];
 }
 export interface SectionChange {
@@ -77,6 +78,12 @@ export function fieldChanges(a: GraphNode, b: GraphNode): FieldChange[] {
   const to = (t: unknown) => (t ? `${(t as { section: string }).section} / ${(t as { nodeId: string }).nodeId}` : '');
   add('Points to', to(x.target), to(y.target));
   return out;
+}
+
+/** Everything one card says, first who sees what. Not its headline again: that stands above it. */
+function allOf(n: GraphNode, side: 'before' | 'after'): FieldChange[] {
+  const empty = { id: n.id, type: n.type } as GraphNode;
+  return (side === 'after' ? fieldChanges(empty, n) : fieldChanges(n, empty)).filter((f) => f[side] !== nodeHeadline(n)).sort((a, b) => Number(b.field.endsWith(' sees')) - Number(a.field.endsWith(' sees')));
 }
 
 /** Rows of a data sheet by their id: each row is one test. */
@@ -136,14 +143,14 @@ export function compare(from: FlowVersion, to: FlowVersion, canvas: string | nul
         if (fields.length) cards.push(change(id, n, 'changed', fields));
         out.cards[joinId(id, n.id)] = fields.length ? 'changed' : 'same';
       } else {
-        cards.push(change(id, n, 'new', []));
+        cards.push(change(id, n, 'new', allOf(n, 'after')));
         out.cards[joinId(id, n.id)] = 'new';
       }
     }
     const after = new Set((b?.nodes ?? []).map((n) => n.id));
     const lost = (a?.nodes ?? []).filter((n) => !after.has(n.id) && !wentAway.has(joinId(id, n.id)));
     for (const n of lost) {
-      cards.push(change(id, n, 'removed', []));
+      cards.push(change(id, n, 'removed', allOf(n, 'before')));
       out.cards[joinId(id, n.id)] = 'removed';
     }
 

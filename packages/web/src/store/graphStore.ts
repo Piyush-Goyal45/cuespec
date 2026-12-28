@@ -2,10 +2,9 @@ import { create } from 'zustand';
 import { applyNodeChanges, applyEdgeChanges } from '@xyflow/react';
 import { LOOSE_SECTION } from '@cuespec/schema';
 import type { GraphNode, NodeType } from '@cuespec/schema';
-import { ConflictError, HOSTED, fetchAllLayout, fetchGraph, fetchLinks, fetchManifest, saveAllLayout, saveGraph, saveLinks, saveManifest } from '../lib/api';
+import { ConflictError, fetchAllLayout, fetchGraph, fetchLinks, fetchManifest, saveAllLayout, saveGraph, saveLinks, saveManifest } from '../lib/api';
 import { applyLanes, asShown, orientConnection } from '../flow/graphMap';
 import { across, placesPrefix, setDirection } from '../flow/direction';
-import type { Direction } from '../flow/direction';
 import { setBlockLayoutSections } from '../flow/layout';
 import { computeNodeColors } from '../flow/workflowColors';
 import { isPmNode } from '../flow/types';
@@ -45,19 +44,6 @@ let connectStartNode: string | null = null;
 let dragFrom: Step | null = null;
 /** Only the newest drawing of the screen counts. */
 let drawing = 0;
-
-/** On the website a visitor chooses which way the map runs; it is remembered. The tutorials choose for themselves (`led`). */
-const CHOSEN = 'cuespec.direction';
-let led: Direction | null = null;
-function chosen(): Direction | null {
-  if (!HOSTED) return null; // there the project has chosen: manifest.json
-  try {
-    const d = localStorage.getItem(CHOSEN);
-    return led ?? (d === 'vertical' || d === 'horizontal' ? d : null);
-  } catch {
-    return led;
-  }
-}
 
 const lookOf = ({ viewMode, activeId, activeCanvas }: GraphStore): Step['look'] => ({ viewMode, activeId, activeCanvas });
 const stepOf = (s: GraphStore): Step => ({ content: s.content!, places: placesOf(s.nodes), look: lookOf(s) });
@@ -112,7 +98,7 @@ export const useGraphStore = create<GraphStore>((set, get) => {
         }),
     );
     setBlockLayoutSections(manifest.sections.filter((x) => x.layout === 'blocks').map((x) => x.id));
-    const direction = chosen() ?? manifest.direction ?? 'vertical';
+    const direction = manifest.direction ?? 'vertical';
     setDirection(direction);
     const links = linksNow?.links ?? s.content?.links ?? [];
     set({
@@ -285,17 +271,6 @@ export const useGraphStore = create<GraphStore>((set, get) => {
       await go({ viewMode: mode, activeId: first ?? null });
     },
     setShowDetail: (v) => go({ showDetail: v }),
-    setDirection: async (d, byTutorial = false) => {
-      led = byTutorial ? d : null;
-      if (d === null) return; // counts from the next flows that open
-      if (!byTutorial)
-        try {
-          localStorage.setItem(CHOSEN, d);
-        } catch {
-          led = d; // not remembered, but it holds as long as the page is open
-        }
-      if ((chosen() ?? get().content?.manifest.direction ?? 'vertical') !== get().direction) await go({});
-    },
 
     onNodesChange: (changes) => {
       const nodes = applyNodeChanges<CanvasNode>(changes, get().nodes);

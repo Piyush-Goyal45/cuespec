@@ -1,7 +1,7 @@
-import { BaseEdge, EdgeLabelRenderer, Position, getSmoothStepPath, useInternalNode, type EdgeProps, type InternalNode, type Node } from '@xyflow/react';
+import { BaseEdge, EdgeLabelRenderer, Position, getSmoothStepPath, useInternalNode, useStoreApi, type EdgeProps, type InternalNode, type Node } from '@xyflow/react';
 import { useMemo, type CSSProperties } from 'react';
 import type { PmEdge, XY } from './types';
-import { orthogonalRoute, routeAroundNodes, toSvgPath, type Axis, type Rect, type Side } from './edgePath';
+import { labelSpot, orthogonalRoute, routeAroundNodes, toSvgPath, type Axis, type Rect, type Side } from './edgePath';
 
 const axisOf = (p: Position): Axis => (p === Position.Left || p === Position.Right ? 'h' : 'v');
 const sideOf = (p: Position): Side =>
@@ -64,24 +64,29 @@ export function FlowEdge({
   const bends = data?.bends ?? NO_BENDS;
   // Recompute the geometry only when the endpoints, sides, bends or node rects actually change
   // (not on every unrelated store tick) — the around-router evaluates ~180 candidates.
+  const text = typeof label === 'string' ? label : '';
+  const store = useStoreApi();
   const { path, mid } = useMemo(() => {
+    const cards = text ? [...store.getState().nodeLookup.values()].filter((n) => n.type === 'pm').map(rectOf).filter((r): r is Rect => r !== null) : [];
+    const drawn = (points: XY[]) => {
+      const usual = points[Math.floor(points.length / 2)] ?? { x: (sx + gtx) / 2, y: (sy + gty) / 2 };
+      return { path: toSvgPath(points), mid: text ? labelSpot(points, usual, text, cards, tLane ? 'target' : 'source') : usual };
+    };
     if (bends.length > 0) {
       // elk-routed edge: thread its interior bend points, squared off at the handles.
-      const points = orthogonalRoute(sx, sy, bends, gtx, gty, sAxis, tAxis);
-      return { path: toSvgPath(points), mid: points[Math.floor(points.length / 2)] ?? { x: (sx + gtx) / 2, y: (sy + gty) / 2 } };
+      return drawn(orthogonalRoute(sx, sy, bends, gtx, gty, sAxis, tAxis));
     }
     if (sRect && tRect) {
       // No elk bends (manual / dragged edge): route AROUND both node bodies so the line never
       // slices through a card, whichever sides the handles are on.
-      const points = routeAroundNodes({ x: sx, y: sy }, sideOf(sourcePosition), sRect, { x: gtx, y: gty }, sideOf(targetPosition), tRect);
-      return { path: toSvgPath(points), mid: points[Math.floor(points.length / 2)] ?? { x: (sx + gtx) / 2, y: (sy + gty) / 2 } };
+      return drawn(routeAroundNodes({ x: sx, y: sy }, sideOf(sourcePosition), sRect, { x: gtx, y: gty }, sideOf(targetPosition), tRect));
     }
     // Fallback before nodes are measured: React Flow's step path (sharp corners).
     const [d, labelX, labelY] = getSmoothStepPath({ sourceX: sx, sourceY: sy, sourcePosition, targetX: gtx, targetY: gty, targetPosition, borderRadius: 0 });
     return { path: d, mid: { x: labelX, y: labelY } as XY };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    sx, sy, gtx, gty, sAxis, tAxis, sourcePosition, targetPosition, bends,
+    sx, sy, gtx, gty, sAxis, tAxis, sourcePosition, targetPosition, bends, text,
     sRect?.left, sRect?.top, sRect?.right, sRect?.bottom,
     tRect?.left, tRect?.top, tRect?.right, tRect?.bottom,
   ]);
@@ -106,7 +111,7 @@ export function FlowEdge({
         <EdgeLabelRenderer>
           <div
             className={`nodrag nopan absolute border bg-surface px-1 text-[10px] ${selected ? 'border-[var(--line-selected)] text-[var(--line-selected)]' : 'border-border text-muted-foreground'}`}
-            style={{ transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)` }}
+            style={{ transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)`, opacity: style?.opacity }}
           >
             {label}
           </div>

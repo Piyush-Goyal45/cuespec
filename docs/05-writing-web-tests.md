@@ -1,6 +1,7 @@
 # 5. Writing web tests (Playwright)
 
-The rules an agent follows when it turns an **approved** flow into Playwright code. A copy for your repo is
+The rules an agent follows when it turns an **approved** flow into Playwright code. The copy for your repo is
+[`templates/e2e/docs/TEST_CODE.md`](../templates/e2e/docs/TEST_CODE.md); what counts as correct, and who must see what, is in
 [`templates/e2e/AGENTS.md`](../templates/e2e/AGENTS.md). Sample code is in
 [`examples/food-delivery/e2e`](../examples/food-delivery/e2e).
 
@@ -142,8 +143,8 @@ With `run.server` set in the config, the runner starts the app itself and you do
 example does that: `npm run parallel` in `examples/food-delivery/e2e` (install its tests first, see
 [the tutorial](tutorial.md)).
 
-On a Windows laptop it also keeps the tests off the slow, power-saving cores while you work in another window
-([11 — Slow runs](11-slow-runs.md)).
+On a Windows laptop it can also keep the tests off the slow, power-saving cores while you work in another window. That uses more
+battery, so setup asks you first ([11 — Slow runs](11-slow-runs.md)).
 
 It reads the order from the canvas, so nobody writes it down twice:
 
@@ -194,7 +195,8 @@ How many workers fit: [09](09-ci-cd-and-resources.md#how-many-tests-at-once).
 
 - **One spec file per flow version**: `NN-<workflow-title>-v<version>.spec.ts`. The title is the workflow's,
   kebab-cased; the `NN-` prefix only orders the run.
-- **Test ids** are `E2E-<NN>-<001…>`, local to the file and in title order. The ids go into the node's `specRef`.
+- **Test ids** are `E2E-<NN>-<001…>`, in title order. Files of one workflow that share the number `NN` go on
+  counting, so an id is never used twice. The ids go into the node's `specRef`.
 - **Every spec opens with a header**: objective, the flow and version it implements, roles covered.
 - **Step grouping**: wrap the precondition chain in `test.step('SETUP — …')` (`SETUP (api) — …` or `SETUP (ui) — …`
   when a reacher builds it, so the mode shows) and the behaviour in

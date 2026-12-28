@@ -32,7 +32,8 @@ these files short and put details in documents that are read when needed.
 | e2e/docs/features/<section>.md     | the same for one feature: yours, and the ones it builds on |
 
 ## Then, by target
-- Web spec        → docs/FLOW_AUTHORING.md
+- A flow          → docs/FLOW_AUTHORING.md
+- Any test code   → docs/TEST_CODE.md
 - The last pass   → docs/DEFERRED_COVERAGE.md
 - Phone script    → docs/MOBILE_SCRIPT_AUTHORING.md
 - A stub or fake  → docs/TEST_WORKAROUNDS.md (every boundary workaround, for sign-off)

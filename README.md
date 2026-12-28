@@ -7,9 +7,16 @@
 **See it first, no account:** [the canvas with an example](https://cuespec.vercel.app) (six short steps show you around) ·
 [docs](https://cuespec.vercel.app/docs.html) · [the example app, Forkful](https://cuespec-forkful.vercel.app)
 
+![Tests running on the map: the view glides from flow to flow, every card gets its colours back when its test runs, and in the end everything is in colour](docs/images/film-follow.webp)
+
+<sub>The map of an example app while its 51 web tests run. A real run, played faster.</sub>
+
 CueSpec is an **AI-first map of your app's user flows**. Your AI agent draws it, you correct it, and from then on both of you
 work from the same picture. It has no diamonds, no parallelograms and no architecture boxes: every step is the same kind of
 card, in plain English, and says **what each person should see**.
+
+It is **made for large products and teams**, and its method is **battle-tested**: six months on a real marketplace with 33
+features and more than 300 end-to-end tests ([the numbers](#where-it-comes-from)).
 
 It has two parts, and you can use the first without the second:
 
@@ -20,27 +27,30 @@ It has two parts, and you can use the first without the second:
 
 ![What every party should see when the customer pays, on CueSpec Canvas](docs/images/canvas-inspector.png)
 
+<sub>One step on the map. On the right: what each person should see after it.</sub>
+
 ### CueSpec Canvas: the map
 
 - **Start at any moment.** Before the first line of code, to agree with your AI on what you are building. Halfway, to see what
   is really there. Or on a running app, to keep it from drifting.
-- **The AI draws, you decide.** Where it had to guess, the card turns yellow and asks you. What you answer is the truth that
-  every later conversation starts from.
+- **The AI draws, you decide.** Every new card is yellow until you have checked it, and it tells you where the AI had to guess.
+  What you answer is the truth that every later conversation starts from.
+- **Arrange it your way.** The map can run down or to the right, and you can move every card and section. The example is only one
+  way to do it.
 - **Everyone is on the card,** also those who must see nothing. "The customer pays" is not finished until the restaurant has the
   order and the restaurant next door has not.
 - **Compare two versions on the map.** New is green, changed is blue, gone is red, the rest is grey. In your project it compares
   branches and commits, using the Git you already have.
+- **Review as a team.** Fetch a colleague's branch and compare it with `origin/main`: the product owner sees whether it is what
+  was agreed, the developer in which features the map changed, and QA which steps are new or different. Your own branch stays as it is.
+  [How it works](https://cuespec.vercel.app/docs/compare.html#use-compare-in-a-team)
 - **No account and no GitHub connection.** The flows are plain files next to your code. Alone or in a team, you share them the
   way you share code.
 
 ### CueSpec QA: the proof
 
 When you want more than a map, an agent turns the approved flows into end-to-end tests for web and phone: Playwright and
-Flutter. And you can watch them run, on the same map:
-
-![Tests running on the map: the view glides down from flow to flow, from a restaurant that applies to an order that is ready, and every card gets its colours back when its test runs](docs/images/film-follow.webp)
-
-<sub>A real run of the example's 51 web tests, played faster. [What it shows when something fails](docs/canvas.md#something-failed)</sub>
+Flutter. You watch the web tests run on the same map, as in the film above. [What it shows when something fails](docs/canvas.md#something-failed).
 
 - **Every test checks its feature through the real UI, and nothing is ever seeded.** Rows written straight into a database skip
   what a real user triggers, so such tests pass where no user could ever get. A test here reaches its starting point through
@@ -107,7 +117,7 @@ End-to-end suites written with AI agents fail in predictable ways:
 
 ### One small choice: the setup mode
 
-`/cuespec:start` asks how tests should reach their starting point, and recommends **API-setup**:
+Setup asks how tests should reach their starting point, and recommends **API-setup**:
 
 | | API-setup mode (recommended) | Full-UI mode |
 | --- | --- | --- |
@@ -119,7 +129,8 @@ Neither ever seeds the database, and both need only a URL. The choice touches on
 *reachers*); flows, specs, rules and tools are the same in both. Everything else in this repo matters more.
 Details: [05 — Writing web tests](docs/05-writing-web-tests.md#two-setup-modes).
 
-New here? Read [the docs](https://cuespec.vercel.app/docs.html) for the canvas, then [the guide](docs/guide.md): the whole system in plain words, start to finish.
+New here? Read [the docs](https://cuespec.vercel.app/docs.html): short pages with pictures, for the canvas and for the tests. [The guide](docs/guide.md)
+tells the whole story in one piece.
 
 Read [01 — The method](docs/01-method.md), then the topic you need:
 
@@ -181,7 +192,7 @@ npm run validate -- --data examples/food-delivery/data
 ```
 
 **Updating:** `git pull` in the `cuespec` folder, then `node e2e/cuespec.cjs setup` in your project. Your flows, rules and
-tests are never touched.
+tests are never touched. After a bigger update, tell your agent "update CueSpec's files in this project".
 
 **Running CueSpec's tools:** setup puts one small file in your project,
 [`e2e/cuespec.cjs`](templates/e2e/cuespec.cjs). It finds CueSpec on whatever computer it runs on, so teammates and
@@ -240,20 +251,22 @@ your agent start it.
 
 - **The canvas**, a small server that only your computer can reach (`127.0.0.1:7790`). It reads and writes the flow
   files in the folder you give it.
-- **Your tests**, with your project's own Playwright and Flutter, against the address you give it. Tests create real
+- **Your tests**, with your project's own Playwright and Flutter, against the address you give it. If you set
+  `run.server`, it also starts your app with the command you wrote there. Tests create real
   records there, so point them at a test environment.
 - **Phone tests** through `adb`: it installs your app on the connected phone, grants it the permissions listed in
-  `cuespec.config.mjs`, forwards ports, takes screenshots and keeps the screen on while it's plugged in (that phone
-  setting stays on afterwards).
-- **Git**, only to read history: change tracking compares commits and the run log notes the current one.
+  `cuespec.config.mjs`, forwards ports, takes screenshots, unlocks the screen and keeps it on while it's plugged in (that phone
+  setting stays on afterwards). It also deletes all but the newest three build folders in your Flutter app's `.dart_tool`.
+- **Git**, only to read history: Compare and change tracking look at branches and commits, and the run log notes the current
+  one.
 - **The list of running programs**, read by the run log to note which copy of your app was tested. It saves only the
   folders of the app servers it finds.
-- **On Windows, a small PowerShell helper** during parallel runs. It asks Windows to keep the test programs at full
-  speed, needs no administrator rights and ends with the run. `run.fullSpeed: false` turns it off
-  ([why it exists](docs/11-slow-runs.md)).
+- **On Windows, a small PowerShell helper** during parallel runs, only if you said yes to it (`run.fullSpeed: true`).
+  It asks Windows to keep the test programs at full speed, needs no administrator rights and ends with the run. The Forkful
+  example has it on ([why it exists](docs/11-slow-runs.md)).
 
-**It downloads** its own packages from the public npm registry, and the canvas page loads the Inter font from Google
-Fonts.
+**It downloads** its own packages from the public npm registry and, at setup, Playwright's Chromium browser. The
+canvas page loads the Inter font from Google Fonts.
 
 **It sends** nothing to the author or to any analytics service. What your AI agent reads goes to the company
 behind that agent, as in everything else you do with it.
@@ -269,6 +282,7 @@ behind that agent, as in everything else you do with it.
 | `e2e/.store/` | logins of the test accounts. Use made-up accounts only; `e2e/.gitignore` keeps this folder out of Git |
 | `e2e/.env` | your app's address and test logins, if you choose to save them. `e2e/.gitignore` keeps it out of Git |
 | `.cuespec-cache/` | how many tests this computer can run at once |
+| your system's temporary folder | one small file per project for the live view of the last run: test ids, results and error messages |
 
 To remove CueSpec: delete the `cuespec` folder. Your flows and tests stay, and the tests still run.
 
@@ -285,7 +299,7 @@ To remove CueSpec: delete the `cuespec` folder. Your flows and tests stay, and t
 
 | Folder | What is in it |
 | --- | --- |
-| [`skills/`](skills) | What the agent can do, one folder per job: start, draft a flow, write a test, triage, track a change, resume |
+| [`skills/`](skills) | What the agent can do, one folder per job: start, set up, draft a flow, write a test, triage, track a change, resume |
 | [`agents/`](agents) | Instructions for a second agent with a fresh view: the test reviewer and the impact predictor |
 | [`templates/`](templates) | What setup puts into your project: rules, notes, settings ([where each file goes](templates/README.md)) |
 | [`docs/`](docs) | The method, the canvas guide, the tutorial, lessons and screenshots |

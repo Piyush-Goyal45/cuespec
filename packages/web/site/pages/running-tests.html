@@ -1,0 +1,41 @@
+<!-- {"menu":"Running tests","about":"Run tests in the order of the map, several at once, with one clear cause when something fails."} -->
+<h1>Running tests</h1>
+<p class="lead">One command runs your web tests in the order the map defines, in parallel if your computer allows it.</p>
+<pre class="copy">node e2e/cuespec.cjs run</pre>
+<p>CueSpec shows the plan and waits for your confirmation. You can also ask your agent: &quot;Run the web tests.&quot; To run part of the suite, add a folder or test ids. Tests that involve a phone have <a href="page:web-and-mobile">their own command</a>.</p>
+
+<h2>Execution order</h2>
+<p>Many flows need the result of another flow. Accepting, rejecting and cancelling an order all need an order first. CueSpec tests the shared step once. When it passes, everything that depends on it runs in parallel:</p>
+<figure class="draw"><svg viewBox="0 0 760 210" role="img" aria-label="Place an order passes first, then accept, reject and cancel run in parallel">
+  <rect x="6" y="78" width="196" height="54" class="ok" /><text x="22" y="102" class="b">Place an order</text><text x="22" y="120" class="g">✓ passed</text>
+  <path d="M204 105H282V33H352" class="a" /><path d="M204 105H352" class="a" /><path d="M204 105H282V177H352" class="a" />
+  <rect x="356" y="6" width="210" height="54" class="ok" /><text x="372" y="30" class="b">Accept the order</text><text x="372" y="48" class="g">running</text>
+  <rect x="356" y="78" width="210" height="54" class="ok" /><text x="372" y="102" class="b">Reject the order</text><text x="372" y="120" class="g">running</text>
+  <rect x="356" y="150" width="210" height="54" class="ok" /><text x="372" y="174" class="b">Cancel the order</text><text x="372" y="192" class="g">running</text>
+  <path d="M584 10V200" stroke="var(--line)" /><text x="602" y="102" class="b">in parallel</text><text x="602" y="120" class="s">each with its own order</text>
+</svg></figure>
+<p>You don&apos;t configure this order. CueSpec reads it from the map: the steps within a flow, and what each flow needs and produces.</p>
+
+<h2>When a test fails</h2>
+<figure class="draw"><svg viewBox="0 0 760 210" role="img" aria-label="Place an order fails, so accept and reject are blocked, while an unrelated flow still runs">
+  <rect x="6" y="42" width="196" height="54" class="bad" /><text x="22" y="66" class="b">Place an order</text><text x="22" y="84" class="r">✕ failed</text>
+  <path d="M204 69H282V33H352" class="a" /><path d="M204 69H282V105H352" class="a" />
+  <rect x="356" y="6" width="210" height="54" class="off" /><text x="372" y="30" class="b">Accept the order</text><text x="372" y="48" class="s">blocked</text>
+  <rect x="356" y="78" width="210" height="54" class="off" /><text x="372" y="102" class="b">Reject the order</text><text x="372" y="120" class="s">blocked</text>
+  <rect x="356" y="150" width="210" height="54" class="ok" /><text x="372" y="174" class="b">Reject a restaurant</text><text x="372" y="192" class="g">✓ passed</text>
+  <text x="602" y="66" class="b">not started</text><text x="602" y="84" class="s">they need an order</text><text x="602" y="174" class="b">continues</text><text x="602" y="192" class="s">it is unrelated</text>
+</svg></figure>
+<p>Tests that depend on the failed step are reported as <b>blocked</b>, not as failed. A broken step that many flows need shows up as one failure, not as dozens. Unrelated tests continue.</p>
+
+<h2>Run tests in parallel</h2>
+<p>Every parallel test uses its own browser and therefore its own memory. How many your computer can run at once has to be measured one time:</p>
+<pre class="copy">node e2e/cuespec.cjs size-workers</pre>
+<p>This takes about three minutes with short tests. Until then, tests run one at a time, and CueSpec offers to measure after a full run. For typical numbers, see <a href="page:ci">CI and performance</a>.</p>
+
+<h2>Use Playwright directly</h2>
+<p>CueSpec decides when each test starts; Playwright runs it. You get a standard Playwright report, and all Playwright tools keep working. For example, open UI Mode to step through one test:</p>
+<pre class="copy">cd e2e
+npx --no-install playwright test --ui</pre>
+
+<h2>Learn more</h2>
+<ul><li><a href="repo:docs/05-writing-web-tests.md#running-tests-in-parallel">Running tests in parallel</a> in the full guide</li></ul>

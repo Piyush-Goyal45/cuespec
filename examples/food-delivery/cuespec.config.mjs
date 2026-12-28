@@ -8,7 +8,7 @@ export default {
   resultsDir: 'e2e/results',
   tests: { webId: '^E2E-(\\d+)-(\\d+)$', webSpecDir: 'e2e/specs/web' },
   // How reachers build a test's starting state: 'api' (the app's own API) or 'ui' (the screens). The run can
-  // override it with E2E_SETUP. Chosen at /cuespec:start.
+  // override it with E2E_SETUP. Chosen at setup.
   setupMode: 'api',
   // Parallel runs (tools/run). 'auto' = the number `size-workers` measured on this machine; E2E_WORKERS overrides it.
   run: {

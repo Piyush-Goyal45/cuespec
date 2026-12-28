@@ -18,7 +18,7 @@ import { expect, test } from '../../../fixtures';
 import { expectAbsentAfterLoad, expectCleanMessage, expectKept } from '../../../helpers/checks';
 import { passOn } from '../../../helpers/relay';
 import { openAs, openTab, tabState } from '../../../helpers/session';
-import { valuesFor } from '../../../helpers/sheet';
+import { caseIds, valuesFor } from '../../../helpers/sheet';
 import { setupLabel } from '../../../helpers/setup-mode';
 import { startFrom } from '../../../helpers/start';
 import type { Login } from '../../../helpers/types';
@@ -58,8 +58,9 @@ async function cartFrom(line: string, page: Page, kitchen: Page, customer: Login
 }
 
 // ---- co-address: one test per sheet row -------------------------------------------------------------------------
+const IDS = caseIds(ADDRESS_SHEET, '21', [6, 7]); // the numbers of the tests below
 ADDRESS_SHEET.cases.forEach((c, i) => {
-  const id = `E2E-21-${String(i + 1).padStart(3, '0')}`;
+  const id = IDS[i]!;
   const title =
     c.expected === 'accepted'
       ? `${id} · ${c.id} — address accepted: fees shown exactly, Pay $36.49 enabled`

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Activity, BookOpen, CircleHelp, Download, ExternalLink, GraduationCap, Lightbulb, MoreHorizontal, Sparkles, Upload } from 'lucide-react';
+import { Activity, BookOpen, CircleHelp, Download, GraduationCap, Lightbulb, MoreHorizontal, Sparkles, Star, Upload } from 'lucide-react';
 import { DOCS, GITHUB, HOSTED, IN_BROWSER, WEBSITE } from '../lib/api';
 import { useSpaces } from '../store/spaces';
 import { useLive } from '../live/live';
@@ -115,7 +115,7 @@ export function HelpMenu({ onTour, onTips }: { onTour: (which: 'short' | 'full')
         { icon: <Sparkles size={14} />, label: 'Short interactive tutorial', about: `${STEPS_IN.short} steps`, ...tour('short') },
         { icon: <GraduationCap size={14} />, label: 'Full interactive tutorial', about: `${STEPS_IN.full} steps, everything in brief`, ...tour('full') },
         { icon: <BookOpen size={14} />, label: 'Docs', about: 'Every feature explained', href: DOCS },
-        { icon: <ExternalLink size={14} />, label: 'GitHub', about: 'Free and open source', href: GITHUB },
+        { icon: <Star size={14} />, label: 'Star it on GitHub', about: 'Free and open source', href: GITHUB },
       ]}
     />
   );

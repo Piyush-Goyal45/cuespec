@@ -304,7 +304,7 @@ when (`e2e/docs/TEST_CODE.md` §5). So these are decided while drawing, not late
 
 ## 6. Stores, handles and the spine
 
-### Stores: one node, the reused cast
+### Stores: one node per saved account
 
 - **Onboarding builds it; the Store is where its output lives.** The Store `requires` the handle onboarding
   produces (`built-restaurant`) and `produces` the reusable handle sections consume (`approved-restaurant`).

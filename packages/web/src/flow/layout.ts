@@ -4,17 +4,19 @@ import type { Edge, Graph, GraphNode } from '@cuespec/schema';
 import type { XY, GroupBox, PlacedNode } from './types';
 import { deriveGroups } from './grouping';
 import { reducedSectionEdges } from './spine';
-import { orthogonalRoute, pathHitsRects, type Rect } from './edgePath';
+import { orthogonalRoute, pathHitsRects, wordWidth, type Rect } from './edgePath';
 import { across } from './direction';
 
 const elk = new ELK();
 
 /** The options below are written for a map that runs down. To the right, the steps of a flow use a lot of width, so everything
- *  stands a little closer. */
-function turned(options: Record<string, string>): Record<string, string> {
+ *  stands a little closer, but never so close that the words on the lines don't fit between two cards. */
+function turned(options: Record<string, string>, words: Array<string | undefined> = []): Record<string, string> {
   if (!across()) return options;
   const more = (key: string, by: number) => (options[key] ? { [key]: String(Number(options[key]) + by) } : {});
-  return { ...options, ...(options['elk.direction'] ? { 'elk.direction': 'RIGHT' } : {}), ...more('elk.layered.spacing.nodeNodeBetweenLayers', -10), ...more('elk.spacing.nodeNode', -30) };
+  const gap = 'elk.layered.spacing.nodeNodeBetweenLayers';
+  const widest = Math.max(0, ...words.map((w) => (w ? wordWidth(w) + 30 : 0)));
+  return { ...options, ...(options['elk.direction'] ? { 'elk.direction': 'RIGHT' } : {}), ...(options[gap] ? { [gap]: String(Math.max(Number(options[gap]) - 10, widest)) } : {}), ...more('elk.spacing.nodeNode', -30) };
 }
 
 export const NODE_WIDTH = 260;
@@ -108,12 +110,12 @@ interface FlatLayout {
 /** Lay out a flat node/edge set (no nesting); return absolute box rects + edge bend routes. */
 async function elkLayered(
   nodes: Array<{ id: string; width: number; height: number }>,
-  edges: Array<{ id: string; source: string; target: string }>,
+  edges: Array<{ id: string; source: string; target: string; label?: string }>,
   options: Record<string, string>,
 ): Promise<FlatLayout> {
   const graph: ElkNode = {
     id: 'root',
-    layoutOptions: turned(options),
+    layoutOptions: turned(options, edges.map((e) => e.label)),
     children: nodes.map((n) => ({ id: n.id, width: n.width, height: n.height })),
     edges: edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
   };
@@ -222,7 +224,7 @@ async function layoutSectionInner(
     ? [
         ...[...byFeature.entries()].map(([feature, mem]) => ({
           id: `feat::${feature}`,
-          layoutOptions: turned(GROUP_OPTIONS),
+          layoutOptions: turned(GROUP_OPTIONS, edges.filter((e) => containerOf(e) === feature).map((e) => e.label)),
           children: mem.map(toElk),
           edges: edges.filter((e) => containerOf(e) === feature).map(toElkEdge),
         })),
@@ -232,7 +234,7 @@ async function layoutSectionInner(
 
   const graph: ElkNode = {
     id: 'root',
-    layoutOptions: turned(nested ? SECTION_INNER_NESTED_OPTIONS : SECTION_INNER_OPTIONS),
+    layoutOptions: turned(nested ? SECTION_INNER_NESTED_OPTIONS : SECTION_INNER_OPTIONS, edges.filter((e) => containerOf(e) === 'root').map((e) => e.label)),
     children,
     edges: edges.filter((e) => containerOf(e) === 'root').map(toElkEdge),
   };
@@ -373,7 +375,7 @@ async function layoutWorkflowBlocksInner(members: GraphNode[], edges: Edge[]): P
         root,
         await elkLayered(
           comp.map((m) => ({ id: m.id, width: NODE_WIDTH, height: nodeHeight(m) })),
-          fe.map((e) => ({ id: e.id, source: e.source, target: e.target })),
+          fe.map((e) => ({ id: e.id, source: e.source, target: e.target, label: e.label })),
           WORKFLOW_BLOCK_INNER_OPTIONS,
         ),
       );
@@ -387,13 +389,13 @@ async function layoutWorkflowBlocksInner(members: GraphNode[], edges: Edge[]): P
     width: blockInner.get(root)?.width ?? NODE_WIDTH,
     height: blockInner.get(root)?.height ?? 60,
   }));
-  const blockEdges: Array<{ id: string; source: string; target: string }> = [];
+  const blockEdges: Array<{ id: string; source: string; target: string; label?: string }> = [];
   for (const e of edges) {
     if (!memberIds.has(e.source) || !memberIds.has(e.target)) continue;
     const cs = compOf.get(e.source) as string;
     const ct = compOf.get(e.target) as string;
     if (cs === ct) continue; // intra-block (a flow step) — routed inside its block
-    blockEdges.push({ id: e.id, source: `blk::${cs}`, target: `blk::${ct}` });
+    blockEdges.push({ id: e.id, source: `blk::${cs}`, target: `blk::${ct}`, label: e.label });
   }
   const outer = await elkLayered(blockNodes, blockEdges, WORKFLOW_BLOCK_OUTER_OPTIONS);
 

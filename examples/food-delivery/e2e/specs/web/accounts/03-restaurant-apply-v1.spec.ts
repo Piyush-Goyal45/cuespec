@@ -16,7 +16,7 @@ import { expect, test } from '../../../fixtures';
 import { expectAbsentAfterLoad, expectCleanMessage, expectKept } from '../../../helpers/checks';
 import { passOn } from '../../../helpers/relay';
 import { openAs } from '../../../helpers/session';
-import { textOf, valuesFor } from '../../../helpers/sheet';
+import { caseIds, textOf, valuesFor } from '../../../helpers/sheet';
 import { startFrom } from '../../../helpers/start';
 import type { RestaurantLogin } from '../../../helpers/types';
 import { AdminPartnerPage, AdminPartnersPage } from '../../../pages/AdminPages';
@@ -27,8 +27,9 @@ import { getPlatformAdmin } from '../../_store/platform-admin.provided';
 import { APPLY_SHEET, applicantOf, applyRestaurantAutoApproved, applyRestaurantHeldForReview, newApplication, submitApplication } from './restaurant-apply.golden';
 
 // ---- ra-fill: one test per sheet row ------------------------------------------------------------------------------
+const IDS = caseIds(APPLY_SHEET, '03', [10, 11, 12]); // the numbers of the tests below
 APPLY_SHEET.cases.forEach((c, i) => {
-  const id = `E2E-03-${String(i + 1).padStart(3, '0')}`;
+  const id = IDS[i]!;
   const title =
     c.expected === 'accepted'
       ? `${id} · ${c.id} — submitted: the restaurant has its own page, with "Application submitted" in the history`

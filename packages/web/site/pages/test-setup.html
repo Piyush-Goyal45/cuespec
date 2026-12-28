@@ -1,0 +1,33 @@
+<!-- {"menu":"Test setup","about":"How a test reaches its starting situation without writing to your database, and which setup mode to choose."} -->
+<h1>Test setup</h1>
+<p class="lead">Most tests need something to exist first. CueSpec creates it through your app, never through the database.</p>
+<p>To test that a restaurant can accept an order, there must be an order. There are three ways to get one:</p>
+<figure class="draw"><svg viewBox="0 0 760 214" role="img" aria-label="Three ways to get an order: write it to the database, which CueSpec never does; call the app's own API; or use the screens">
+  <rect x="6" y="6" width="306" height="54" class="off" /><text x="22" y="30" class="b">Write it to the database</text><text x="22" y="48" class="s">fast, but skips what the app does for real users</text>
+  <rect x="6" y="80" width="306" height="54" class="ok" /><text x="22" y="104" class="b">Call the app&apos;s own API</text><text x="22" y="122" class="s">the same requests that the screens send</text>
+  <rect x="6" y="154" width="306" height="54" class="ok" /><text x="22" y="178" class="b">Use the screens</text><text x="22" y="196" class="s">click through the app like a customer</text>
+  <text x="340" y="38" class="r">not used</text>
+  <path d="M314 107H508" class="a" /><path d="M314 181H436V117H508" class="a" /><text x="340" y="99" class="g">API-setup mode</text><text x="328" y="199" class="g">Full-UI mode</text>
+  <rect x="512" y="80" width="242" height="54" class="card" /><text x="528" y="104" class="b">The restaurant accepts</text><text x="528" y="122" class="s">tested on the real screen</text>
+</svg></figure>
+
+<h2>Why not use the database?</h2>
+<p>When a customer places an order, the app also checks the cart, calculates the price and informs the restaurant. A row written directly to the database skips all of that. A test that starts from such a row can pass even though no customer could ever get there.</p>
+<p>It also keeps setup simple: tests need the address of your app and test logins, but no access to your database or server. The same tests run against a local copy or a staging site.</p>
+
+<h2>Choose a setup mode</h2>
+<div class="wide"><table>
+  <tr><th></th><th>API-setup mode</th><th>Full-UI mode</th></tr>
+  <tr><td><b>Starting situation</b></td><td>Created through the app&apos;s API</td><td>Created through the screens</td></tr>
+  <tr><td><b>Tested behaviour and checks</b></td><td>On the real screens</td><td>On the real screens</td></tr>
+  <tr><td><b>Speed</b></td><td>Fast</td><td>Slow</td></tr>
+  <tr><td><b>Recommended for</b></td><td>Daily work and pull requests</td><td>Nightly runs, or before a release</td></tr>
+</table></div>
+<p>Your agent explains both modes during setup and asks which one you want. We recommend API-setup. The tests are the same in both modes; if you start with Full-UI, switching later requires some additional helper code.</p>
+
+<h2>Reuse accounts</h2>
+<p>Some things take long to create but can be used many times, such as an approved restaurant. The test that proves the approval saves that restaurant for the tests that follow. If the approval is broken, nothing is saved, and the cause is clear.</p>
+<p>Things that are used up, such as an order, are created fresh for each test, or passed on by the test directly before it.</p>
+
+<h2>Learn more</h2>
+<ul><li><a href="repo:docs/05-writing-web-tests.md#two-setup-modes">Two setup modes</a> in the full guide</li></ul>

@@ -9,6 +9,7 @@ import { execSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildDocs } from './build-docs.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
@@ -35,9 +36,7 @@ rmSync(out, { recursive: true, force: true });
 // JSON only: the canvas never reads the CSV sheets, so they are not shipped.
 cpSync(dataDir, out, { recursive: true, filter: (src) => !/\.(csv|md)$/i.test(src) });
 // the website's own pages: the docs. They are not a part of the canvas people run themselves.
-cpSync(join(root, 'packages', 'web', 'site'), join(root, 'packages', 'web', 'dist-demo'), { recursive: true });
-// the films are shown on GitHub and here; the repo keeps them once
-for (const film of ['film-passed.webp', 'film-failed.webp']) cpSync(join(root, 'docs', 'images', film), join(root, 'packages', 'web', 'dist-demo', 'docs', film));
+buildDocs(root, join(root, 'packages', 'web', 'dist-demo'));
 // files a project may not have; empty ones save every visitor a failed request
 for (const [file, empty] of [['links.json', { links: [] }], ['all-layout.json', { positions: {} }]]) {
   if (!existsSync(join(out, file))) writeFileSync(join(out, file), JSON.stringify(empty));

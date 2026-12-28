@@ -1,0 +1,71 @@
+<!-- {"menu":"Writing tests","about":"How an approved step becomes a Playwright test, with a real example from the Forkful project."} -->
+<h1>Writing tests</h1>
+<p class="lead">Each approved step becomes a test that checks the expected result for every role.</p>
+
+<h2>Example: from a card to a test</h2>
+<p>This step belongs to the flow &quot;Checkout&quot;. It defines what four roles see after the customer pays:</p>
+<div class="pcard"><b>STEP</b><p>The customer pays with a valid test card.</p><dl style="counter-reset: n">
+  <div style="counter-increment: n"><span class="n">1</span><dt>customer</dt><dd>Total $36.49, and the order is &quot;Waiting for the restaurant&quot;.</dd></div>
+  <div style="counter-increment: n"><span class="n">2</span><dt>restaurant</dt><dd>The order under Incoming, with the exact items and the note.</dd></div>
+  <div style="counter-increment: n"><span class="n">3</span><dt>restaurant-other</dt><dd>Sees no new order.</dd></div>
+  <div style="counter-increment: n"><span class="n">4</span><dt>courier</dt><dd>Is not offered anything yet.</dd></div>
+</dl></div>
+<p>The agent writes this test from it. The numbers match the lines of the card, and each role uses its own browser window:</p>
+<figure><pre data-from="examples/food-delivery/e2e/specs/web/checkout/21-checkout-v1.spec.ts">const order = await test.step('SUBJECT — pay with the accepted test card', async () => payForCart(page));
+
+[1] await test.step('SUBJECT — customer: Total $36.49 ($31.00 + $3.99 + $1.50) and "Waiting for the restaurant"', async () => {
+  expect(order.total).toBe('$36.49');
+  …
+  await expect(orders.row(order.number)).toContainText('Waiting for the restaurant');
+  await expect(orders.row(order.number)).toContainText('$36.49');
+});
+
+[2] await test.step('AFFECTED — restaurant: the same order under Incoming, exact items and the note', async () => {
+  …
+  await expect(row).toContainText('2 × Pad Thai, 1 × Spring rolls');
+  await expect(row).toContainText(`Note: ${KITCHEN_NOTE}`);
+});
+
+[3] await test.step('AFFECTED — restaurant-other: no such order (checked on a loaded list)', async () => {
+  …
+  await expectAbsentAfterLoad(other.list('Incoming'), other.row('Incoming', order.number));
+});</pre><figcaption>Shortened. See <a href="repo:examples/food-delivery/e2e/specs/web/checkout/21-checkout-v1.spec.ts">the complete test</a> on GitHub.</figcaption></figure>
+<p>Line 4 is not checked here, because it needs a phone. The test records that gap, so it isn&apos;t mistaken for coverage.</p>
+
+<h2>Readable step names</h2>
+<p>Every part of a test has a name in plain English. Playwright displays these names while the test runs, so you can follow a test without reading its code.</p>
+<div class="wide"><table>
+  <tr><th>Prefix</th><th>Meaning</th><th>Example</th></tr>
+  <tr><td><b>SETUP</b></td><td>What must exist before the test</td><td>A filled cart</td></tr>
+  <tr><td><b>SUBJECT</b></td><td>The behaviour being tested</td><td>The customer pays and sees the total</td></tr>
+  <tr><td><b>AFFECTED</b></td><td>The effect on another role</td><td>The restaurant receives the order</td></tr>
+</table></div>
+
+<h2>Test many inputs with a data sheet</h2>
+<p>A form can be filled in incorrectly in many ways. A data sheet lists those cases in a table, and each case becomes a separate test. This is the data sheet for the delivery address:</p>
+<div class="wide"><table>
+  <tr><th>Input</th><th>Expected result</th></tr>
+  <tr><td>A valid address</td><td>Accepted, and the delivery fee appears</td></tr>
+  <tr><td>No street</td><td>&quot;Enter the street address&quot;</td></tr>
+  <tr><td>ZIP code 6270</td><td>&quot;Enter a 5-digit ZIP code&quot;</td></tr>
+  <tr><td>ZIP code 99501</td><td>&quot;Sorry, we don&apos;t deliver to this address yet&quot;</td></tr>
+  <tr><td>Apartment with 41 characters</td><td>&quot;Use 40 characters or fewer&quot;</td></tr>
+</table></div>
+<p>To cover another case, add a row at the end and add its test id to the card. No new test code is needed.</p>
+
+<h2>Rules every test follows</h2>
+<div class="wide"><table>
+  <tr><th>Rule</th><th>Why</th></tr>
+  <tr><td>Check what <b>should</b> happen, not what happens today</td><td>Otherwise a bug becomes the expected result.</td></tr>
+  <tr><td>Check exact values: $36.49, not &quot;a price&quot;</td><td>A wrong amount is a real bug.</td></tr>
+  <tr><td>Check that errors are clear, and that the user&apos;s input is kept</td><td>&quot;Something failed&quot; doesn&apos;t help anyone.</td></tr>
+  <tr><td>Check that something is absent only after the page has loaded</td><td>An empty page that is still loading proves nothing.</td></tr>
+  <tr><td>Reach a page through the app, not by its address</td><td>A page nobody can reach is a bug too.</td></tr>
+  <tr><td>Never weaken a test to make it pass</td><td>If the app is wrong, the test stays red.</td></tr>
+</table></div>
+
+<h2>Learn more</h2>
+<ul>
+  <li><a href="repo:templates/e2e/docs/TEST_CODE.md">TEST_CODE.md</a>: the complete rules, as your agent receives them</li>
+  <li><a href="repo:docs/tutorial.md">Playwright tutorial</a>: a 15-minute introduction using the example&apos;s tests</li>
+</ul>

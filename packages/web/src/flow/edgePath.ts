@@ -71,6 +71,33 @@ export function toSvgPath(points: XY[]): string {
   return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${Math.round(p.x)},${Math.round(p.y)}`).join(' ');
 }
 
+/** About how wide a label is on the map (10px letters and its frame). */
+export const wordWidth = (text: string): number => text.length * 5.6 + 12;
+
+/**
+ * Where a line's label goes: on the line, and not over a card. `at` is the usual place; when a card is in the way (a map that
+ * runs to the right has narrow gaps) the middle of another part of the line is used, the one that hits least. Lines share the
+ * part near a card with the others that meet there, so the search begins at the other end: `meet` says where they meet.
+ */
+export function labelSpot(points: XY[], at: XY, text: string, cards: Rect[], meet: 'source' | 'target' = 'source'): XY {
+  const [w, h] = [wordWidth(text), 18];
+  const covered = (p: XY) =>
+    cards.reduce((sum, c) => {
+      const x = Math.min(p.x + w / 2, c.right) - Math.max(p.x - w / 2, c.left);
+      const y = Math.min(p.y + h / 2, c.bottom) - Math.max(p.y - h / 2, c.top);
+      return sum + (x > 0 && y > 0 ? x * y : 0);
+    }, 0);
+  let [best, least] = [at, covered(at)];
+  const parts = points.slice(1).map((b, i) => [points[i]!, b] as const);
+  for (const [a, b] of meet === 'source' ? parts.reverse() : parts) {
+    if (least === 0) break;
+    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const hit = covered(middle);
+    if (hit < least) [best, least] = [middle, hit];
+  }
+  return best;
+}
+
 // ---------------------------------------------------------------------------
 // Node-aware orthogonal routing (for manual / dragged edges with no elk bends)
 // ---------------------------------------------------------------------------

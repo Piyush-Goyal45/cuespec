@@ -12,7 +12,7 @@
 // This is ROUTING, not tolerance: the bug is still detected, still evidenced, still reported — it just
 // goes to the UI lane with its own ticket instead of corrupting a functional signal.
 //
-// E2E_UI_STRICT=1 gives it teeth: findings stop being routed and fail the run like any other error. Same
+// E2E_UI_STRICT=true gives it teeth: findings stop being routed and fail the run like any other error. Same
 // code path, one switch — for a dedicated UI-check pass.
 import 'package:flutter/foundation.dart';
 

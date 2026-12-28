@@ -257,8 +257,8 @@ disappears with them. So every run also appends one small line to a **run ledger
 
 It's a few kilobytes per run, and it's committed to git.
 
-A pass means something only next to the code it passed on. The ledger once caught seven runs that had tested the
-wrong code: an old server from another folder was still holding the ports.
+A pass means something only next to the code it passed on. Seven runs were once written down for the wrong
+code, because an old server from another folder was still holding the ports. The ledger now notices that.
 
 ### Sort red tests by how they died
 

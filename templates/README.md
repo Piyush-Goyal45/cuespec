@@ -15,6 +15,6 @@ your project (as `../cuespec`), or set `CUESPEC_DIR` in `e2e/.env` to where it i
 Does your agent look for another file name than `AGENTS.md`? Put a file with that name next to each one, with the line
 `Read and follow @AGENTS.md`.
 
-Replace every `<…>` that stands for a fact about your project (the tables in `e2e/AGENTS.md` §1 and §12, and
-`cuespec.config.mjs`). Names like `<workflow>` or `<section>` inside a rule are part of the rule: leave them.
+Replace every `<…>` that stands for a fact about your project (the tables in `e2e/AGENTS.md` §1 and §12, the
+folders in its §2, "Stack under test" in `e2e/docs/TEST_CODE.md` §13, and `cuespec.config.mjs`). Names like `<workflow>` or `<section>` inside a rule are part of the rule: leave them.
 Keep `e2e/cuespec.cjs` as it is.

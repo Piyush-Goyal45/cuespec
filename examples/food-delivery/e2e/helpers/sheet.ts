@@ -82,6 +82,19 @@ export function readSheet(section: string, sheetRef: string, canvas = 'web'): Sh
   return { baseline, cases };
 }
 
+/**
+ * The test ids of a sheet's cases: E2E-21-001, -002, … They step over `taken`, the numbers of the other tests in the file, so a
+ * new row at the end gets a free number and no test that exists changes its own.
+ */
+export function caseIds(sheet: Sheet, spec: string, taken: readonly number[] = []): string[] {
+  let n = 0;
+  return sheet.cases.map(() => {
+    do n += 1;
+    while (taken.includes(n));
+    return `E2E-${spec}-${String(n).padStart(3, '0')}`;
+  });
+}
+
 /** The form values for one case: the baseline with the case's one field swapped in. */
 export function formFor(sheet: Sheet, c: SheetCase): Record<string, string> {
   return c.field === '-' ? { ...sheet.baseline } : { ...sheet.baseline, [c.field]: c.value };

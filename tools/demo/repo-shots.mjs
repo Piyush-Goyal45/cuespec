@@ -1,6 +1,6 @@
 /**
- * The pictures of the canvas in the README and docs/ (docs/images/*.png), and the "tests are running" picture of the website's
- * docs page. Run it after the canvas has changed its looks:
+ * The pictures of the canvas in the README and docs/ (docs/images/*.png), and two for the website's docs page: "tests are
+ * running" and "to the right". Run it after the canvas has changed its looks:
  *   npm run build
  *   node tools/demo/repo-shots.mjs
  * It opens the canvas on a COPY of the example, so nobody's open canvas or files are touched. No test runs for the pictures of
@@ -37,8 +37,8 @@ const read = (section) => JSON.parse(readFileSync(join(data, 'canvas', 'web', 's
 const idsOf = (section, card) => read(section).find((n) => n.id === card).specRef.split(',').map((s) => s.trim());
 const all = ['accounts', 'menu', 'checkout', 'order-handling'].flatMap((s) => read(s).filter((n) => n.status === 'coded' && n.specRef).flatMap((n) => n.specRef.split(',').map((x) => x.trim())));
 
-async function open(size = { width: 1440, height: 810 }, direction) {
-  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce' });
+async function open(size = { width: 1440, height: 810 }, direction, colorScheme = 'light') {
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2, colorScheme, reducedMotion: 'reduce' });
   const page = await context.newPage();
   page.setDefaultTimeout(9000);
   if (direction)
@@ -95,6 +95,17 @@ const pictures = [
     await page.waitForTimeout(700);
     await save(page, `direction-${direction}`);
   }),
+  // and for the website: one section to the right, in both themes, big enough to read
+  ...['light', 'dark'].map((scheme) => async () => {
+    const page = await open({ width: 1240, height: 330 }, 'horizontal', scheme);
+    await section(page, 'Cart & Checkout');
+    await page.addStyleTag({ content: 'header, nav, aside, .react-flow__panel { display: none !important }' });
+    await page.waitForTimeout(300);
+    await page.locator('.react-flow__controls-fitview').evaluate((b) => b.click());
+    await page.waitForTimeout(700);
+    await page.mouse.move(5, 5);
+    await page.screenshot({ path: join(site, scheme === 'dark' ? 'dark' : '', 'ways.png') });
+  }),
   ...['web', 'courier'].map((name) => async () => {
     // only the map, as tall as it is: the panels and buttons would take room from it
     const page = await open({ width: 750, height: 2250 });
@@ -135,9 +146,22 @@ try {
   await page.waitForTimeout(500);
   await page.addStyleTag({ content: '.react-flow__minimap{display:none}' });
   await save(page, 'canvas-live');
-  await page.evaluate(drawMarks, [['[data-live=total]', 'br'], [node('checkout::co-pay')], [node('checkout::co-address')], ['[data-live=results]']]);
-  await page.screenshot({ path: join(site, 'live.png') });
   await page.context().close();
+  for (const scheme of ['light', 'dark']) {
+    const p = await open({ width: 1120, height: 700 }, undefined, scheme);
+    await section(p, 'Cart & Checkout');
+    await p.locator('[data-live=bar]').waitFor();
+    await zoomTo(p, 'checkout::co-address');
+    await wheel(p, 1);
+    await p.locator(node('checkout::co-pay')).click();
+    await p.waitForTimeout(500);
+    await p.addStyleTag({ content: '.react-flow__minimap{display:none}' });
+    await p.evaluate(drawMarks, [['[data-live=total]', 'br'], [node('checkout::co-pay')], [node('checkout::co-address')], ['[data-live=results]']]);
+    await p.mouse.move(5, 5);
+    await p.waitForTimeout(250);
+    await p.screenshot({ path: join(site, scheme === 'dark' ? 'dark' : '', 'live.png') });
+    await p.context().close();
+  }
 } finally {
   await browser.close();
   server.kill();

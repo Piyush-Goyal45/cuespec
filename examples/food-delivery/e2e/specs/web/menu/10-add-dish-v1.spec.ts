@@ -19,14 +19,15 @@ import { expectKept } from '../../../helpers/checks';
 import { passOn } from '../../../helpers/relay';
 import { openAs } from '../../../helpers/session';
 import { setupLabel } from '../../../helpers/setup-mode';
-import { readSheet, textOf, valuesFor } from '../../../helpers/sheet';
+import { caseIds, readSheet, textOf, valuesFor } from '../../../helpers/sheet';
 import { MenuPage } from '../../../pages/MenuPage';
 import { buildApprovedRestaurant } from '../accounts/accounts.reach';
 
 const SHEET = readSheet('menu', 'sheets/dish.csv');
 
+const IDS = caseIds(SHEET, '10');
 SHEET.cases.forEach((c, i) => {
-  const id = `E2E-10-${String(i + 1).padStart(3, '0')}`;
+  const id = IDS[i]!;
   const title =
     c.expected === 'accepted'
       ? `${id} · ${c.id} — saved under Draft dishes with its exact name, price and category`

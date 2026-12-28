@@ -64,8 +64,8 @@ Yes: `run.fullSpeed: true` in `cuespec.config.mjs`. No, or no answer: `false`. O
 
 Fill the routing table in `e2e/AGENTS.md` with the real paths of the business documents.
 
-**Fill in** every `<…>` that stands for a fact about this project: the tables in `e2e/AGENTS.md` §1 and §12, and
-`tracking.background` in `cuespec.config.mjs` (what the product is and who uses which app; the agent that judges a change
+**Fill in** every `<…>` that stands for a fact about this project: the tables in `e2e/AGENTS.md` §1 and §12, the
+folders in its §2, "Stack under test" in `e2e/docs/TEST_CODE.md` §13, and `tracking.background` in `cuespec.config.mjs` (what the product is and who uses which app; the agent that judges a change
 reads it first). Names like `<workflow>` inside a rule are part of the rule: leave them. No notification matrix? Delete
 that row.
 
@@ -93,8 +93,9 @@ Offer this, never do it unasked. Everything keeps working without it, except the
 0. An older CueSpec named the instruction files `CLAUDE.md`, and could be installed as a plugin. Rename `e2e/CLAUDE.md` (and
    the root one, if CueSpec wrote it) to `AGENTS.md`, change the references to it, and leave a one-line pointer under the old
    name if the user's agent needs it (step 2). Clone CueSpec next to the project; the plugin can be removed.
-1. Copy `e2e/cuespec.cjs`, `e2e/.gitattributes`, `e2e/.gitignore` (or add its lines to the one that's there), `e2e/.env.example` and
-   `e2e/docs/TEST_CODE.md`; create `e2e/.env` as above.
+1. Copy `e2e/cuespec.cjs`, `e2e/.gitattributes`, `e2e/.gitignore` (or add its lines to the one that's there), `e2e/.env.example`,
+   `e2e/helpers/relay.ts` and `e2e/docs/TEST_CODE.md`; in `e2e/docs/FLOW_AUTHORING.md` take over "Drawn to run together" and the
+   part about Stores; create `e2e/.env` as above.
 2. In `e2e/playwright.config.ts` take over from the template: the import from `./cuespec.cjs`, `reporter`, `projects` and
    `setupMode()`. Remove every path to CueSpec's own folder, here and in the notes (`grep -rn "tools/reporters"`).
 3. In `e2e/AGENTS.md` take over §1 (which file holds what), §9 and §12, and replace the parts that are now in
@@ -115,8 +116,8 @@ Create `e2e/data/manifest.json` with the canvases (e.g. `web`, `mobile`) and an 
 **Ask which way the map should run**, and let the user see both first:
 
 > "Your flows can run **down** (vertical: each step below the last one, each feature below the one before) or **to the
-> right** (horizontal: like reading a line). You can see both on an example: open https://cuespec.vercel.app and press
-> **Vertical** or **Horizontal**, above the map. Which one do you want? You can change it later; no flow has to be redrawn."
+> right** (horizontal: like reading a line). There is a picture of both here:
+> https://github.com/Piyush-Goyal45/cuespec/blob/main/docs/canvas.md#the-whole-map. Which one do you want? You can change it later; no flow has to be redrawn."
 
 Write the answer as `"direction": "vertical"` or `"horizontal"` in `manifest.json`, next to `project`. No preference: `vertical`.
 

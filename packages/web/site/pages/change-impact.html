@@ -1,0 +1,27 @@
+<!-- {"menu":"Change impact","about":"Find out which user flows a code change may have broken, and test exactly those."} -->
+<h1>Change impact</h1>
+<p class="lead">Find out which user flows a code change may have broken, and test those first.</p>
+<p>In a large product, a small change can affect a feature that seems unrelated. Testing everything after every change takes too long. Ask your agent instead:</p>
+<pre class="copy wrap">What did my last commit break?</pre>
+
+<h2>How it works</h2>
+<figure class="draw"><svg viewBox="0 0 760 92" role="img" aria-label="The change is summarised, an agent predicts the affected steps, their tests run, and you decide">
+  <g text-anchor="middle"><rect x="6" y="14" width="164" height="58" class="card" /><text x="88" y="38" class="b">1. Summarise</text><text x="88" y="57" class="s">what the change touches</text><path d="M172 43H198" class="a" />
+    <rect x="202" y="14" width="164" height="58" class="card" /><text x="284" y="38" class="b">2. Predict</text><text x="284" y="57" class="s">which steps are affected</text><path d="M368 43H394" class="a" />
+    <rect x="398" y="14" width="164" height="58" class="card" /><text x="480" y="38" class="b">3. Test</text><text x="480" y="57" class="s">those steps</text><path d="M564 43H590" class="a" />
+    <rect x="594" y="14" width="160" height="58" class="card" /><text x="674" y="38" class="b">4. Decide</text><text x="674" y="57" class="s">bug, or intended?</text></g>
+</svg></figure>
+<ol>
+  <li>A tool summarises the change: the parts of the app it touches, wording that changed on screen, and features that share the same code.</li>
+  <li>An agent compares this summary with your map and lists the steps that may be affected. It does so <b>before</b> any test runs, so the prediction can be checked.</li>
+  <li>The tests of those steps run, plus a few random ones as a safeguard.</li>
+  <li>You review the failures. Tests and flows are updated only after you decide what was intended.</li>
+</ol>
+
+<h2>Accuracy</h2>
+<p>The method was measured on 10 real changes to the product CueSpec was developed on:</p>
+<div class="facts" style="grid-template-columns: 1fr 1fr"><div><b>27 of 27</b>affected steps were found</div><div><b>11</b>steps were named that were not affected</div></div>
+<p>Treat the prediction as a list to check, not as a verdict. In later use it also missed steps, for example when a new dialog covered a screen of the mobile app. This is why the tests always run. See <a href="repo:docs/07-change-tracking.md#results-honest">how it was measured</a>.</p>
+
+<h2>Supported technology</h2>
+<p>The change summary supports React with TypeScript, Node.js servers and Flutter. For other technology, the tool <a href="repo:docs/07-change-tracking.md#adapting-it-to-your-stack">has to be adapted</a> first.</p>

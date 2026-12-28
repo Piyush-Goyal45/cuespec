@@ -1,8 +1,8 @@
 # 11 — When the same tests suddenly take twice as long
 
 > **In short.** On a Windows laptop, the same 29 tests took 35 s in one run and 75 s in another. Nothing in the tests
-> had changed: Windows had moved them to the processor's slow, power-saving cores. The parallel runner now prevents
-> that, and tells you when a run was slower than usual.
+> had changed: Windows had moved them to the processor's slow, power-saving cores. The parallel runner can now
+> prevent that if you say yes to it, and it tells you when a run was slower than usual.
 
 ## What happens
 

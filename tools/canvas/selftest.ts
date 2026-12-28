@@ -5,16 +5,18 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Graph } from '@cuespec/schema';
 import * as hosted from '../../packages/web/src/lib/hosted';
 import { readFlows, writeFlows } from '../../packages/web/src/lib/flowsFile';
 import { buildServer } from '../../packages/server/src/server';
 import { useGraphStore, hasUnsaved } from '../../packages/web/src/store/graphStore';
 import { absolute, sizeOf } from '../../packages/web/src/store/view';
-import { compare, wordDiff } from '../../packages/web/src/store/compare';
+import { labelSpot } from '../../packages/web/src/flow/edgePath';
+import { compare, isDifferent, wordDiff } from '../../packages/web/src/store/compare';
 import { useCompareStore } from '../../packages/web/src/store/compareStore';
 import { marksOf, nextFlow, readShape, screenFor, sum } from '../../packages/web/src/live/marks';
 import type { MapSection } from '../../packages/web/src/live/marks';
@@ -270,6 +272,33 @@ const cases: Record<string, () => void | Promise<void>> = {
       await new Promise((r) => setTimeout(r, 100));
       assert.throws(() => file('all-layout.json'));
     }),
+  'a word on a line keeps off the cards': () => {
+    const [left, right] = [{ left: 0, top: 0, right: 200, bottom: 80 }, { left: 300, top: 0, right: 500, bottom: 80 }];
+    const straight = [{ x: 200, y: 40 }, { x: 300, y: 40 }];
+    assert.deepEqual(labelSpot(straight, straight[1]!, 'approve', [left, right]), { x: 250, y: 40 }, 'the usual place is on the card, so the middle of the gap');
+    const bent = [{ x: 200, y: 40 }, { x: 250, y: 40 }, { x: 250, y: 300 }, { x: 300, y: 300 }];
+    assert.deepEqual(labelSpot(bent, bent[2]!, 'no', [left]), bent[2], 'nothing in the way: it stays where it was');
+    // several lines end at one card: the word stands on the part that only this line has
+    const below = [{ left: 230, top: 290, right: 290, bottom: 310 }];
+    assert.deepEqual(labelSpot(bent, bent[2]!, 'no', below, 'target'), { x: 225, y: 40 });
+    assert.deepEqual(labelSpot(bent, bent[2]!, 'no', below, 'source'), { x: 250, y: 170 });
+  },
+  'the gift card version of the example: only what gift cards change, and a new card says what everybody sees': () => {
+    const example = join(dirname(fileURLToPath(import.meta.url)), '../../examples/food-delivery');
+    const read = (dirs: string[], file: string) => JSON.parse(readFileSync(dirs.map((d) => join(example, d, file)).find((f) => existsSync(f))!, 'utf8'));
+    const version = (dirs: string[]) => {
+      const { sections } = read(dirs, 'manifest.json') as { sections: { id: string; canvas: string; title: string; graph: string }[] };
+      return { sections, graphs: Object.fromEntries(sections.map((x) => [`${x.canvas}/${x.id}`, read(dirs, x.graph) as Graph])), sheets: {}, links: [], problems: [] };
+    };
+    const [was, is] = [version(['data']), version(['versions/gift-cards', 'data'])];
+    const web = compare(was, is, 'web');
+    const cards = web.sections.flatMap((x) => x.cards);
+    assert.deepEqual(cards.filter((c) => c.status === 'changed').map((c) => c.id).sort(), ['checkout::co-pay', 'checkout::ct-add', 'checkout::ct-end', 'order-handling::cx1-do', 'order-handling::cx2-do']);
+    assert.deepEqual([web.counts, isDifferent(compare(was, is, 'courier')) || isDifferent(compare(was, is, 'mobile'))], [{ new: 4, changed: 5, removed: 2 }, false]);
+    const gift = cards.find((c) => c.id === 'checkout::co-gift')!;
+    assert.deepEqual(gift.fields.filter((f) => f.field.endsWith('sees')).map((f) => [f.field, f.before, f.after !== '']), [['customer sees', '', true], ['restaurant sees', '', true]]);
+    assert.ok(!gift.fields.some((f) => f.after === gift.title)); // not twice
+  },
   'which way the map runs: steps and sections both follow it, and dragged places of one direction stay out of the other': () =>
     canvas({ 'manifest.json': manifest(web, menu), 'web.json': FLOW, 'menu.json': MENU }, async ({ file, write }) => {
       const at = (id: string) => absolute(S().nodes, id);
@@ -386,7 +415,7 @@ const cases: Record<string, () => void | Promise<void>> = {
       assert.deepEqual([c.from, c.to, c.error, c.versions!.branches.sort(), c.versions!.commits.map((x) => x.subject)], ['git:HEAD', 'now', null, ['before', 'main'], ['first flows']]);
       const r = c.results.web!;
       const say = (id: string) => r.sections.find((x) => x.id === id)!.cards.map((x) => `${x.status} ${x.id.split('::')[1]!.replace(/^step-.*/, 'step')}: ${x.fields.map((f) => f.field).join(', ')}`);
-      assert.deepEqual(say('checkout').sort(), ['changed dish: Section, Group', 'changed loop: pay.csv, row "b", pay.csv, row "c"', 'changed pay: What happens, customer sees', 'new step: ', 'removed end: ']);
+      assert.deepEqual(say('checkout').sort(), ['changed dish: Section, Group', 'changed loop: pay.csv, row "b", pay.csv, row "c"', 'changed pay: What happens, customer sees', 'new step: Status', 'removed end: Version']);
       assert.deepEqual(r.sections.find((x) => x.id === 'checkout')!.cards.find((x) => x.id === 'checkout::dish')!.fields[0], { field: 'Section', before: 'The menu', after: 'Checkout' });
       assert.deepEqual([r.sections.find((x) => x.id === 'menu')!.was, say('menu'), r.sections.find((x) => x.id === 'old')!.status, say('old').length], ['Menu', [], 'removed', 2]);
       assert.deepEqual(r.counts, { new: 1, changed: 3, removed: 3 });

@@ -65,7 +65,6 @@ async function flyToChanges(): Promise<void> {
 async function editing(section: string, needs: string): Promise<void> {
   useNotes.setState({ open: false, editing: null });
   if (C().open) C().close();
-  await G().setDirection('vertical', true); // where the boxes of the tutorial stand is made for this one
   if (G().activeCanvas !== 'web') await G().selectCanvas('web');
   const there = () => G().content?.docs[sectionKey('web', section)]?.graph.nodes.some((n) => n.id === splitId(needs).id);
   if (G().activeId !== section || G().viewMode !== 'single') await G().selectSection(section);
@@ -85,7 +84,6 @@ const BEFORE = 'kept:original';
 const AFTER = 'kept:gift-cards';
 async function comparing(): Promise<void> {
   useNotes.setState({ open: false, editing: null });
-  if (G().direction !== 'vertical') await G().setDirection('vertical', true);
   if (!C().open) await C().start();
   if (C().from !== BEFORE || C().to !== AFTER || C().canvas !== 'web' || Object.keys(C().results).length === 0) {
     useCompareStore.setState({ canvas: 'web' });
@@ -104,7 +102,6 @@ const SCENES: Record<StepName, Scene> = {
   endings: { look: card(REFUSED), side: 'left', before: async () => (await editing('checkout', REFUSED), await fly(REFUSED, 1)) },
   sections: { look: on('work'), ring: on('sections'), side: 'corner-right', before: () => editing('checkout', PAY) },
   whole: { look: on('map'), side: 'right', before: async () => (await editing('checkout', PAY), await G().setViewMode('all'), await flyOut()) },
-  ways: { look: on('map'), ring: on('direction'), side: 'right', before: async () => (await editing('checkout', PAY), await G().setDirection('horizontal', true), await flyOut()) },
   apps: { look: on('work'), ring: on('maps'), side: 'corner-right', before: async () => (await editing('checkout', PAY), await G().setViewMode('all'), await flyOut()) },
   move: { look: on('map'), side: 'right', before: async () => (await editing('menu', SOLD_OUT), await fly(SOLD_OUT, 0.7)) },
   words: { look: on('work'), ring: on('what'), side: 'corner-left', before: async () => (await editing('menu', SOLD_OUT), await fly(SOLD_OUT, 0.9), G().select(SOLD_OUT), await show('what')) },
@@ -154,7 +151,6 @@ export async function startTour(which: 'short' | 'full'): Promise<void> {
     document.body.classList.remove('tour-flying');
     ring();
     box.destroy();
-    void G().setDirection(null); // the flows that open next run the way the visitor chose
     running = null;
   };
   const finish = () => {

@@ -16,8 +16,8 @@ npm run build
 npm run serve -- --data /path/to/your/repo/e2e/data   # your own flows → http://localhost:7790
 ```
 
-The canvas listens on `localhost` only; it can write your files. Set `CUESPEC_LAN=1` to share it on your
-network for a review session.
+The canvas listens on `localhost` only; it can write your files. With `npm run dev`, set `CUESPEC_LAN=1`
+to share it on your network for a review session.
 
 ## A section
 
@@ -87,8 +87,8 @@ keep everything.
 
 **Vertical or horizontal.** The map runs down, or to the right: steps and sections follow the same direction. Your agent asks
 at setup and writes `"direction": "vertical"` or `"horizontal"` in `manifest.json`; change it there at any time, and reload.
-Places you dragged things to are kept for each direction. The [website](https://cuespec.vercel.app) has a switch above the
-map, so you can look at both first.
+Places you dragged things to are kept for each direction. The example runs down, but that is only an example: arrange yours any
+way you like.
 
 | Vertical | Horizontal |
 | --- | --- |
@@ -110,7 +110,7 @@ You can edit in one section and on the whole map (**All sections**) alike. **Dou
   sections it is dotted and only for reading the map.
 - **Move** a card by dragging; it stays where you put it. Dropped on another section or group, it belongs to that one; dropped
   beside all boxes, to none. The canvas tells you when that happens. You can also choose section and group in the inspector.
-- **Click a box's name** to rename or delete a section or a group, **a line** to give it a label. A deleted section leaves the
+- **Click a box's name** to rename or delete a section, or to rename or dissolve a group (its cards stay), **a line** to give it a label. A deleted section leaves the
   canvas; its file stays on disk.
 - **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y) cover all of this, also after a save.
 - **Auto-layout** arranges everything again and forgets the places you chose.
@@ -131,7 +131,8 @@ is on the canvas now with your unsaved edits. It starts with the last commit and
   that section. Click a change to go to its card. The **+** beside a section (or Ctrl+click) shows it together with what is
   already there. Tick **Show all sections** in the top bar for the whole map, with only the changes standing out; a click on a
   section then glides to it.
-- **On the right** you see each difference before and after, with the words that differ marked: the step's text, what each
+- **On the right** a new card shows everything it says, and a removed one everything it said. For a changed card you see each
+  difference before and after, with the words that differ marked: the step's text, what each
   party sees, status, tests, and the rows of its data sheet.
 - A card that only moved to another section is one change (*Section: before → after*), not a lost and a new one. Where a card
   is on the map, and the order in a file, are not differences.
@@ -209,8 +210,9 @@ builds it as a plain static site in `packages/web/dist-demo` (`-- --data <dir>` 
   [`tourSteps.ts`](../packages/web/src/components/tourSteps.ts). They run on a copy of the example, so they change nothing.
 - **What visitors change** is kept in their own browser (IndexedDB) and sent nowhere. If the browser can't keep it, it asks before
   the page closes. "Upload a file" there opens a file to look at it.
-- **Docs:** [`docs.html`](../packages/web/site/docs.html). Its pictures come from the real canvas:
-  [`docs-shots.mjs`](../tools/demo/docs-shots.mjs) takes them again after the canvas changed.
+- **Docs:** one short page per file in [`site/pages`](../packages/web/site/pages). [`build-docs.mjs`](../tools/demo/build-docs.mjs)
+  puts them together and stops when a link, a picture or a quoted line of test code is no longer right. The pictures come from the
+  real canvas: [`docs-shots.mjs`](../tools/demo/docs-shots.mjs) and [`repo-shots.mjs`](../tools/demo/repo-shots.mjs) take them again.
 - **"Use it on my own app"** gives the message for an AI coding agent, the same one as in the README.
 
 ## Files it reads

@@ -16,11 +16,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
-import '../../../support/baton.dart';
-import '../../../support/ui_findings.dart';
-import '../../../support/ui_harness.dart'; // your app's harness: bootLiveApp, reveal, waitForFinder, loginAsCourier…
-import '../../../support/courier_store.dart'; // getCourierCast()
-import '../../../support/setup_mode.dart'; // setupMode (from --dart-define=E2E_SETUP), signInViaApi()
+import '../../support/baton.dart';
+import '../../support/ui_findings.dart';
+import '../../support/ui_harness.dart'; // your app's harness: bootLiveApp, reveal, waitForFinder, loginAsCourier…
+import '../../support/courier_store.dart'; // getCourierCast()
+import '../../support/setup_mode.dart'; // setupMode (from --dart-define=E2E_SETUP), signInViaApi()
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

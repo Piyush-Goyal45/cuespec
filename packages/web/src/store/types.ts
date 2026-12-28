@@ -102,8 +102,6 @@ export interface GraphStore {
   selectCanvas: (id: string) => Promise<void>;
   setViewMode: (mode: 'single' | 'all') => Promise<void>;
   setShowDetail: (v: boolean) => Promise<void>;
-  /** Website only. `byTutorial`: for as long as a tutorial needs it; null gives the choice back to the visitor. */
-  setDirection: (d: Direction | null, byTutorial?: boolean) => Promise<void>;
   onNodesChange: OnNodesChange<CanvasNode>;
   onEdgesChange: OnEdgesChange<PmEdge>;
   onConnectStart: OnConnectStart;

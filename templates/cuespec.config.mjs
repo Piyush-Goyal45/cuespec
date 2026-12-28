@@ -1,5 +1,5 @@
 // cuespec.config.mjs — put this at the root of YOUR repo. Every CueSpec tool reads its paths from here.
-// Anything you leave out uses the default shown (tools/config.mjs). Paths are relative to this file.
+// Anything you leave out uses the default in CueSpec's tools/config.mjs. Paths are relative to this file.
 export default {
   repo: '.',
   flowData: 'e2e/data', // manifest.json + canvas/<canvas>/sections/<id>/graph.json
@@ -29,7 +29,7 @@ export default {
   },
 
   // How reachers build a test's starting state (e2e/docs/TEST_CODE.md §4): 'api' (the app's own API, recommended) or
-  // 'ui' (the screens, every time). A run can override it with E2E_SETUP. Chosen at /cuespec:start.
+  // 'ui' (the screens, every time). A run can override it with E2E_SETUP. Chosen at setup.
   setupMode: 'api',
 
   // Many web tests at once (tools/run; e2e/docs/TEST_CODE.md §5). 'auto' = what tools/run/size-workers.mjs measured on this

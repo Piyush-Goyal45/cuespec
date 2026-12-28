@@ -158,7 +158,7 @@ Line types on the canvas:
 | grey solid | a step inside one workflow |
 | indigo solid | one workflow's end feeds the next start, same section |
 | red dotted | a hand-off between sections (including feeding a Store) |
-| faint dashed | an inherited, skip-level dependency (shown when selected) |
+| faint dashed | an inherited dependency, or another way to the same state (shown when selected) |
 
 ## The review loop
 

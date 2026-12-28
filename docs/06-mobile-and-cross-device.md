@@ -36,8 +36,8 @@ failed. The deadline (30 min) is only a backstop for a hard crash. Before it was
 form run (13 minutes) was reported as a "partner crash".
 
 Clients: [`harness/playwright/baton.ts`](../harness/playwright/baton.ts) and
-[`harness/flutter/baton.dart`](../harness/flutter/baton.dart). Both are no-ops when `BATON_URL` is unset, so
-either half can still run alone while you iterate.
+[`harness/flutter/baton.dart`](../harness/flutter/baton.dart). The phone half does nothing with the
+baton when `BATON_URL` is unset, so it can still run alone while you iterate. The web half runs only through the engine.
 
 ## The recipe
 
@@ -70,7 +70,7 @@ Run it: `node e2e/cuespec.cjs engine specs/mobile/dispatch/accept-delivery-v1.or
   Playwright), plus a self-contained run viewer (`index.html`): a tree of test case → step → screenshot, with the
   first failure pinned.
 - **A separate lane for layout bugs.** Flutter overflow errors go to a UI-findings list with their screenshot
-  instead of failing the functional test. Set `E2E_UI_STRICT=1` to make them fail.
+  instead of failing the functional test. Set `E2E_UI_STRICT=true` to make them fail.
 - **Prunes the Flutter build cache.** Each entry point gets its own ~110 MB build folder and nothing deletes
   them. In the original project this reached 31 GB, filled the disk and silently voided two whole batches.
 - **Reinstalls the app after the run** (flutter uninstalls it) and re-grants permissions, so the phone is left
@@ -133,8 +133,9 @@ Write these into your mirror contract. Each one was paid for:
 
 ## Running one half alone
 
-- Web: `npx --no-install playwright test <spec> --headed` (the baton calls are no-ops).
+- Web: not on its own. Playwright knows the web halves only during an engine run, so a plain `playwright test <spec>` answers
+  "No tests found".
 - Phone: `flutter test integration_test/.../x.mobile.dart -d <device> --dart-define=E2E_BASE_URL=...`
 
-Alone, a half won't interleave with its partner. Use this to iterate on one side's steps; use the engine for the
+Alone, the phone half has no partner to take turns with. Use this to iterate on its steps; use the engine for the
 real cross-device assertion.

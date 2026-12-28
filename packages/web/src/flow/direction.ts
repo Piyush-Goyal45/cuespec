@@ -1,6 +1,6 @@
 /**
  * WHICH WAY THE MAP RUNS. Vertical: steps go down, and the next section is below. Horizontal: steps go to the right, and so do
- * the sections. A project chooses it once ("direction" in manifest.json); on the website visitors can switch.
+ * the sections. A project chooses it once ("direction" in manifest.json).
  * Everything that arranges or draws asks here, so the two can't get mixed up.
  */
 export type Direction = 'vertical' | 'horizontal';

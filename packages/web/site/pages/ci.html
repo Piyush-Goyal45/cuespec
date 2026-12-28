@@ -1,0 +1,40 @@
+<!-- {"menu":"CI and performance","about":"Measured test times and memory use, and how to run CueSpec tests in a CI pipeline."} -->
+<h1>CI and performance</h1>
+<p class="lead">How long tests take, how much memory they need, and how to run them in a pipeline.</p>
+
+<h2>Measured on a laptop</h2>
+<p>The 51 web tests of the example take about <b>2 minutes 20 seconds</b> one at a time, and about <b>70 seconds</b> with four in parallel. A sample of 12 short tests shows what each additional browser costs:</p>
+<div class="wide"><table>
+  <tr><th class="num">Tests in parallel</th><th class="num">Time</th><th class="num">Memory</th></tr>
+  <tr><td class="num">1</td><td class="num">38 s</td><td class="num">0.8 GB</td></tr>
+  <tr><td class="num">2</td><td class="num">24 s</td><td class="num">1.1 GB</td></tr>
+  <tr><td class="num"><b>4</b> (recommended here)</td><td class="num"><b>18 s</b></td><td class="num"><b>2.1 GB</b></td></tr>
+  <tr><td class="num">8</td><td class="num">16 s</td><td class="num">3.3 GB</td></tr>
+</table></div>
+<p>Eight parallel tests saved only two more seconds. These figures come from one laptop and a small website, so <a href="page:running-tests#run-tests-in-parallel">measure your own setup</a>.</p>
+
+<h2>Run tests in CI</h2>
+<p>Clone CueSpec next to your project in the pipeline, then run:</p>
+<pre class="copy">node e2e/cuespec.cjs run --yes</pre>
+<p>The pipeline also needs the address of your app (<code>E2E_BASE_URL</code>), the test logins and, for parallel tests, their number (<code>E2E_WORKERS</code>).</p>
+<div class="note"><b>Don&apos;t omit <code>--yes</code></b><p>A pipeline can&apos;t confirm the plan. Without this option, no test runs, and the job still succeeds.</p></div>
+
+<h2>Suggested schedule</h2>
+<p>A large suite doesn&apos;t have to run completely every time:</p>
+<div class="wide"><table>
+  <tr><th>Event</th><th>Tests</th></tr>
+  <tr><td><b>Pull request</b></td><td>The flows <a href="page:change-impact">affected by the change</a>, selected by an AI agent</td></tr>
+  <tr><td><b>Merge</b></td><td>The same, plus a random sample</td></tr>
+  <tr><td><b>Every night</b></td><td>All web tests</td></tr>
+  <tr><td><b>Weekly</b></td><td>Tests with a phone, on a machine that has one connected</td></tr>
+</table></div>
+<p>This schedule is a recommendation based on measured run times. On the original project, the tests ran on a laptop, not in a pipeline.</p>
+
+<h2>AI usage</h2>
+<p>Running tests doesn&apos;t use AI. An agent is only involved when flows are drafted, tests are written, failures are explained or the impact of a change is predicted.</p>
+
+<h2>Learn more</h2>
+<ul>
+  <li><a href="repo:docs/09-ci-cd-and-resources.md">CI/CD and resources</a>: all measurements and machine sizes</li>
+  <li><a href="repo:docs/11-slow-runs.md">Slow runs on Windows</a>: why tests can suddenly take twice as long</li>
+</ul>

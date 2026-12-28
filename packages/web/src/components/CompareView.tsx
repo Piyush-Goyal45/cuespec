@@ -75,7 +75,7 @@ function SectionRow({ section, open, onMap, together }: { section: SectionChange
                 <span className="line-clamp-2">{c.title}</span>
                 <span className="text-[11px] text-muted-foreground">
                   {c.kind}
-                  {c.fields.length > 0 && `: ${c.fields.length === 1 ? c.fields[0]!.field : `${c.fields.length} differences`}`}
+                  {c.status === 'changed' && c.fields.length > 0 && `: ${c.fields.length === 1 ? c.fields[0]!.field : `${c.fields.length} differences`}`}
                 </span>
               </span>
             </button>
@@ -156,9 +156,16 @@ function Details({ result }: { result: Comparison | undefined }) {
       <p className="text-sm">{change.title}</p>
       {change.status === 'new' && <p className="text-xs text-muted-foreground">This card is only in "After".</p>}
       {change.status === 'removed' && <p className="text-xs text-muted-foreground">This card is only in "Before".</p>}
-      {change.fields.map((f) => (
-        <Field key={f.field} change={f} />
-      ))}
+      {change.fields.map((f) =>
+        change.status === 'changed' ? (
+          <Field key={f.field} change={f} />
+        ) : (
+          <div key={f.field}>
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{f.field}</div>
+            <div className="mt-1 whitespace-pre-wrap break-words border border-border p-1.5 text-xs">{f.after || f.before}</div>
+          </div>
+        ),
+      )}
     </div>
   );
 }

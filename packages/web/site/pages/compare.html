@@ -1,0 +1,42 @@
+<!-- {"menu":"Compare changes","about":"See on the map what a branch adds, changes or removes for your users, alone or as a team."} -->
+<h1>Compare changes</h1>
+<p class="lead">See what a branch adds, changes or removes for your users, directly on the map.</p>
+<p>A code diff shows which lines changed. Compare shows what those changes were meant to do for the people who use your product.</p>
+
+<h2>Compare two versions of the map</h2>
+<figure><img src="shot:versions.png" alt="Choosing the version to compare with" /><ol><li>Select <b>Compare</b>, then choose <b>Before</b> and <b>After</b>. In your own project you can choose any branch, a recent commit, the saved files, or your unsaved changes.</li></ol></figure>
+<figure><img src="shot:compare.png" alt="The example compared with a version that has gift cards" /><ol><li>The two versions, and the number of new, changed and removed cards.</li><li>The changes per feature. Select one to go to it.</li><li>The map. Everything that stayed the same is dimmed.</li><li>The exact wording before and after.</li></ol></figure>
+<div class="wide"><table>
+  <tr><th>Colour</th><th>Meaning</th></tr>
+  <tr><td><span class="c" style="background: #16a34a"></span><b>Green</b></td><td>New</td></tr>
+  <tr><td><span class="c" style="background: #2563eb"></span><b>Blue</b></td><td>Changed</td></tr>
+  <tr><td><span class="c" style="background: #dc2626"></span><b>Red</b></td><td>Removed</td></tr>
+  <tr><td><span class="c" style="background: #cbd5e1"></span><b>Dimmed</b></td><td>Unchanged</td></tr>
+</table></div>
+
+<h2>Use Compare in a team</h2>
+<p>In a large project, several people change the product at the same time. The map is stored in your Git repository, so it follows the same path as your code: branch, review, merge. Nobody needs a separate account.</p>
+<ol>
+  <li>A colleague changes a flow on a branch and pushes it.</li>
+  <li>You run <code>git fetch</code> and open Compare.</li>
+  <li>Set <b>Before</b> to <code>origin/main</code> and <b>After</b> to the colleague&apos;s branch, for example <code>origin/gift-cards</code>.</li>
+  <li>Review the change on the map, and leave your comments in the pull request.</li>
+</ol>
+<p>Your own branch and files stay as they are, so you can review in the middle of other work.</p>
+<div class="note"><b>Keep the branch up to date</b><p>Compare shows every difference between the two versions. If <code>main</code> has moved on, merge it into the branch first. Otherwise, other people&apos;s new work appears as removed.</p></div>
+
+<h3>One change, three points of view</h3>
+<p>The example above adds gift cards to Forkful. It also drops the minimum order, so that customers can use up a card with little left on it. Each person finds the answer to a different question:</p>
+<div class="wide"><table>
+  <tr><th>Who</th><th>Question</th><th>What Compare shows</th></tr>
+  <tr><td><b>Product owner</b></td><td>Is this what we agreed on?</td><td>The new gift card flow, the changed payment step, and the removed minimum order, in plain English</td></tr>
+  <tr><td><b>Developer</b></td><td>Which features did the map change in?</td><td>The changes, listed per feature</td></tr>
+  <tr><td><b>QA</b></td><td>What needs to be tested?</td><td>Every new or changed step, with the expected result for each role</td></tr>
+</table></div>
+
+<h2>Good to know</h2>
+<ul>
+  <li>Compare is read-only. It never switches your branch or changes a file.</li>
+  <li>It compares the map, not your code. If the code changed but the map didn&apos;t, use <a href="page:change-impact">Change impact</a>.</li>
+  <li>On this website, Compare offers two prepared versions of the example.</li>
+</ul>
