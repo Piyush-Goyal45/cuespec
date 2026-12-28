@@ -3,7 +3,7 @@
  * `.cuespec-cache/workers.json` (one file per checkout, git-ignored: a number measured on a laptop is wrong for a
  * pipeline). The runner reads it when `run.workers` is 'auto'.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
@@ -63,6 +63,38 @@ export function saveSizing(cfg, sizing) {
   return file(cfg);
 }
 
+/** Somebody doesn't want to measure: one at a time stays, and nobody asks again. Measuring later replaces this. */
+export const declineSizing = (cfg) => saveSizing(cfg, { measuredAt: new Date().toISOString(), declined: true, recommended: 1 });
+
+/** How to start the measurement in this project. */
+export function sizingCommand(cfg) {
+  const own = path.join(cfg.e2eDir, 'cuespec.cjs').replace(/\\/g, '/');
+  return existsSync(path.join(cfg.root, own)) ? `node ${own} size-workers` : `node ${path.relative(cfg.root, path.join(import.meta.dirname, 'size-workers.mjs')).replace(/\\/g, '/')}`;
+}
+
+/** Minutes a measurement takes, from how long these tests just took: a dozen of them, 1, 2, 4 and once more 1 at a time. */
+export function sizingMinutes(tests, averageMs) {
+  const START = 2500; // a Playwright process, per test
+  return Math.max(2, Math.ceil((Math.min(12, tests) * (averageMs + START) * 3) / 60_000));
+}
+
+/**
+ * After a run on a computer that was never measured: offer to do it. Without this the runner stays at one test at a time
+ * and nobody notices. Only after a whole run: somebody working on one flow has other things on their mind.
+ */
+export const offersSizing = ({ choice, selected, tests }) => choice.unmeasured === true && !selected && tests >= 6 && cores() > 1;
+
+export function sizingOffer({ command, root, minutes }) {
+  return [
+    'ONE TEST AT A TIME: nobody has measured yet how many this computer can take, so the runner played safe.',
+    `Measuring takes about ${minutes} minutes, once. On our laptop, four at a time made the whole run about twice as fast.`,
+    'AI agent: tell the person this in plain words and ask if you should measure now; heavy programs should be closed first.',
+    `  yes: ${command}`,
+    `  no:  ${command} --never     (then this isn't said again)`,
+    `  both from ${root}`,
+  ].join('\n');
+}
+
 /** Workers for this run, and where the number came from. Order: --workers, E2E_WORKERS, run.workers, measured, 1. */
 export function chooseWorkers(cfg, flag) {
   const number = (v, from) => {
@@ -74,8 +106,9 @@ export function chooseWorkers(cfg, flag) {
   const set = number(flag, '--workers') ?? number(process.env.E2E_WORKERS, 'E2E_WORKERS') ?? number(cfg.run.workers, 'run.workers in cuespec.config.mjs');
   if (set) return set;
   const s = readSizing(cfg);
+  if (s?.declined) return { workers: 1, from: `one at a time, as somebody chose here; "${sizingCommand(cfg)}" measures what this machine can take` };
   if (s) return { workers: s.recommended, from: `measured on this machine ${s.measuredAt.slice(0, 10)}` };
-  return { workers: 1, from: 'not measured yet: run "node e2e/cuespec.cjs size-workers" to find out how many this machine can take' };
+  return { workers: 1, from: `not measured yet: "${sizingCommand(cfg)}" finds out how many this machine can take`, unmeasured: true };
 }
 
 /** A warning when this many workers probably won't fit in the memory that is free right now, else null. */

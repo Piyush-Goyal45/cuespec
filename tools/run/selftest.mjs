@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { wantsFullSpeed } from './full-speed.mjs';
 import { verdict } from './live-reporter.mjs';
-import { drift, macFreeMB } from './machine.mjs';
+import { chooseWorkers, declineSizing, drift, macFreeMB, offersSizing, saveSizing, sizingCommand, sizingMinutes, sizingOffer } from './machine.mjs';
 import { judgePace, renderPace, usualTimes } from './pace.mjs';
 import { readEvents } from './live-file.mjs';
 import { buildPlan, isOrdered, renderGaps, renderPlan } from './plan.mjs';
@@ -684,6 +684,34 @@ const cases = {
   async 'a measurement on a machine that changed speed is refused'() {
     assert.deepEqual([drift(38, 40), drift(40, 33)], [null, null]);
     assert.ok(drift(38, 76) === 2 && drift(76, 38) === 2); // slower or faster at the end: both spoil it
+  },
+
+  async 'a computer nobody has measured: the runner offers it after a whole run, and a no is remembered'() {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'cuespec size '));
+    try {
+      const cfg = { root, e2eDir: 'e2e', run: { workers: 'auto' } };
+      const env = process.env.E2E_WORKERS;
+      delete process.env.E2E_WORKERS;
+      const offers = (o = {}, flag) => offersSizing({ choice: chooseWorkers(cfg, flag), selected: false, tests: 30, ...o });
+      assert.deepEqual([chooseWorkers(cfg).workers, offers()], [1, true]);
+      assert.deepEqual([offers({ selected: true }), offers({ tests: 3 }), offers({}, '1')], [false, false, false]); // one flow, a few tests, or a number somebody gave
+      // the command that works in this project
+      assert.match(sizingCommand(cfg), /^node .*size-workers\.mjs$/);
+      mkdirSync(path.join(root, 'e2e'));
+      writeFileSync(path.join(root, 'e2e', 'cuespec.cjs'), '');
+      assert.equal(sizingCommand(cfg), 'node e2e/cuespec.cjs size-workers');
+      const text = sizingOffer({ command: sizingCommand(cfg), root, minutes: 3 });
+      assert.match(text, /about 3 minutes[\s\S]*yes: node e2e\/cuespec\.cjs size-workers\n[\s\S]*size-workers --never/);
+      assert.deepEqual([sizingMinutes(51, 2600), sizingMinutes(4, 100), sizingMinutes(300, 40_000)], [4, 2, 26]); // slow tests take longer, and that is said
+      declineSizing(cfg);
+      assert.deepEqual([chooseWorkers(cfg).workers, offers()], [1, false]);
+      assert.match(chooseWorkers(cfg).from, /as somebody chose/);
+      saveSizing(cfg, { measuredAt: '2026-01-01T00:00', recommended: 4 }); // measured after all
+      assert.deepEqual([chooseWorkers(cfg).workers, offers()], [4, false]);
+      if (env !== undefined) process.env.E2E_WORKERS = env;
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   },
 
   async 'CueSpec is found next to the project, else in the home folder; CUESPEC_DIR wins, and a wrong one is said'() {

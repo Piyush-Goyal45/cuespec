@@ -130,6 +130,10 @@ node e2e/cuespec.cjs run e2e/specs/web/checkout/   # one folder (or test ids), p
 node e2e/cuespec.cjs size-workers                  # how many tests at once can this machine take?
 ```
 
+A computer that was never measured runs **one test at a time**. After a whole run the runner says so and offers to measure:
+in a terminal it asks, and an AI agent passes the question on to you. `size-workers --never` keeps it at one and ends the
+offer. The answer counts for this computer only.
+
 `e2e/cuespec.cjs` is a small file that setup puts in your project ([template](../templates/e2e/cuespec.cjs)). It finds
 the CueSpec folder on whatever computer it runs on (next to your project, in your home folder, or where `CUESPEC_DIR` says),
 so no project file holds its place.

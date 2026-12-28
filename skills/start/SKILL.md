@@ -100,10 +100,10 @@ save them in `e2e/.env` (git-ignored, see `e2e-setup` step 2) so nobody types th
 test goes red, follow `../triage-red/SKILL.md` and explain in plain words whether the
 test or the product is wrong.
 
-After this first run, **green or red** (real bugs keep some tests red), offer to find out how many tests this machine can run at the same time: "It takes about three minutes with
-short tests; close heavy programs first." On a yes, from the project root:
-`node e2e/cuespec.cjs size-workers`. Report the answer in one line (workers, how much faster,
-memory used). It is saved for this machine only.
+After this first run, **green or red** (real bugs keep some tests red), offer to find out how many tests this machine can run
+at the same time. The runner says at the end how long it takes here; tell the user, and that heavy programs should be closed.
+On a yes, from the project root: `node e2e/cuespec.cjs size-workers`. Report the answer in one line (workers, how much faster,
+memory used). On a no: the same with `--never`, and the runner stops offering it. Both count for this machine only.
 
 ## Finish
 

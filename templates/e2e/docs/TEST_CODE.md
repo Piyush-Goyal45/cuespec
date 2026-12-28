@@ -379,7 +379,8 @@ it are blind. Fix the root first.
   - A gate that is red for a **known** bug: `--past <gate id>` runs what is below it. The gate still counts as red.
     Ask before using it, and name the bug.
 - **How many at once:** `node e2e/cuespec.cjs size-workers` measures this machine once (time, memory, CPU at
-  1, 2 and 4 workers) and saves the answer; `run.workers: 'auto'` uses it. Unmeasured = 1. `E2E_WORKERS=<n>` or
+  1, 2 and 4 workers) and saves the answer; `run.workers: 'auto'` uses it. Unmeasured = 1, and the runner offers to measure
+  after a whole run: pass that on to the user (a no: `--never`). `E2E_WORKERS=<n>` or
   `--workers <n>` overrides it. Measure again on every new machine, including the pipeline's.
 - **"Slower than usual" at the end of a run:** many tests = suspect the computer or the app's server, and run again. A
   few named tests = look at what they touch. Never judge a change by one timing: compare several runs, old and new in turns.

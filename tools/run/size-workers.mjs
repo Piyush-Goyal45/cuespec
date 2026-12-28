@@ -6,6 +6,7 @@
  *   node tools/run/size-workers.mjs --counts 1,2,4,6,8  try more (a bigger machine, a pipeline runner)
  *   node tools/run/size-workers.mjs --sample 24         more tests: slower, steadier numbers
  *   node tools/run/size-workers.mjs checkout/ E2E-10-001    choose the sample yourself
+ *   node tools/run/size-workers.mjs --never             don't measure: one at a time, and the runner stops offering it
  *
  * It measures the WHOLE machine, so close what you don't need, and keep the app running where it really runs: if the
  * server is on this machine too, its share is part of the answer. It stops adding workers when one of these happens:
@@ -20,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../config.mjs';
-import { cores, drift, freeMB, saveSizing, totalMB } from './machine.mjs';
+import { cores, declineSizing, drift, freeMB, saveSizing, totalMB } from './machine.mjs';
 import { isOrdered } from './plan.mjs';
 import { listTests } from './suite.mjs';
 
@@ -33,15 +34,17 @@ const stop = (m) => {
 
 let counts = [1, 2, 4];
 let size = 12;
+let never = false;
 const chosen = [];
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 1) {
   if (argv[i] === '--counts') counts = argv[(i += 1)]?.split(',').map(Number) ?? [];
   else if (argv[i] === '--sample') size = Number(argv[(i += 1)]);
+  else if (argv[i] === '--never') never = true;
   else if (argv[i] === '--help' || argv[i] === '-h') {
     console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0].replace(/^\/\*\*\n?|^ \* ?/gm, ''));
     process.exit(0);
-  } else if (argv[i].startsWith('-')) stop(`Unknown option ${argv[i]} (--counts, --sample)`);
+  } else if (argv[i].startsWith('-')) stop(`Unknown option ${argv[i]} (--counts, --sample, --never)`);
   else chosen.push(argv[i]);
 }
 if (!counts.length || counts.some((n) => !Number.isInteger(n) || n < 1)) stop('--counts needs whole numbers, e.g. --counts 1,2,4');
@@ -51,6 +54,11 @@ counts = [...new Set([1, ...counts])].sort((a, b) => a - b);
 const cfg = await loadConfig();
 if (!cfg.configFile) stop('No cuespec.config.mjs here. Run this from your repo root, or set CUESPEC_CONFIG.');
 process.env.CUESPEC_CONFIG = cfg.configFile;
+if (never) {
+  declineSizing(cfg);
+  console.log('Not measured. The runner stays at one test at a time on this computer and won\'t offer it again. Run this without --never to measure after all.');
+  process.exit(0);
+}
 if (cfg.run.server?.url) process.env.E2E_BASE_URL ??= cfg.run.server.url;
 process.env.E2E_SETUP ??= cfg.setupMode;
 

@@ -57,7 +57,7 @@ itself. Then, in `e2e/`:
 
 | You want | Command |
 | --- | --- |
-| once, before the first run | `npm run size-workers`: measures how many tests this computer can take at once (a few minutes). Until then the runner does one at a time |
+| once, before the first run | `npm run size-workers`: measures how many tests this computer can take at once (about three minutes). Until then the runner does one at a time, and offers to measure after a run |
 | **all tests** | `npm run parallel`: the CueSpec runner. It shows which test unlocks which, asks, and runs them in the order of the lines on the canvas, as many at once as this computer can take (on a laptop with four at once about 70 s, against 140 s one by one). When a test fails, it doesn't start the tests that need its result. An AI agent, or a pipeline, adds `-- --yes`, so that it doesn't ask |
 | one file you are working on | `npx playwright test <file>`: one test at a time, in the order of the files, and it knows nothing about what needs what |
 | to watch and click through a test | `npm run ui`, see [the tutorial](../../docs/tutorial.md) |

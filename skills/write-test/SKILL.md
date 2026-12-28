@@ -61,7 +61,8 @@ may be coded. If a node is still flagged, stop and say so.
    if it doesn't exist yet, offer to create it (`e2e-setup`, step 2) instead of typing them into every command. Use the
    `triage-red` skill for every red; a new failure isn't labelled "correct-red" before the user confirms it.
    The plan says "not measured yet"? After this first run, **green or red**, offer `node e2e/cuespec.cjs size-workers` (about three
-   minutes; it leaves out tests that are red anyway).
+   minutes with short tests; it leaves out tests that are red anyway). After a whole run the runner reminds you: pass its offer on
+   to the user, and on a no run it with `--never`.
 8. **Link.** Set each node's `specRef` (comma-separated ids) and `status: "coded"`. On the step before a producing
    end, **the first id is the gate** (everything below waits for it), so a known-bug id goes after it. On a data-sheet step the first
    id is the normal row: only that one can block what is below. Everything the

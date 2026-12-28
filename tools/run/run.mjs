@@ -24,7 +24,7 @@ import { chooseDevice, devices } from '../orchestration/device.mjs';
 import { keepFullSpeed, wantsFullSpeed } from './full-speed.mjs';
 import { tellLive } from './live-file.mjs';
 import { MARK } from './live-reporter.mjs';
-import { chooseWorkers, machineId, memoryWarning } from './machine.mjs';
+import { chooseWorkers, declineSizing, machineId, memoryWarning, offersSizing, sizingCommand, sizingMinutes, sizingOffer } from './machine.mjs';
 import { judgePace, renderPace, usualTimes } from './pace.mjs';
 import { buildPlan, renderGaps, renderPlan } from './plan.mjs';
 import { schedule } from './schedule.mjs';
@@ -327,4 +327,28 @@ if (gaps) say(`\n${gaps}`);
 if (pace) say(`\n${pace}`);
 if (existsSync(report)) say(`Report: npx --no-install playwright show-report "${report}"`);
 if (broken.length) say(`Playwright reported errors outside the tests. Read: ${broken.join(', ')}`);
-process.exit(failed || blocked.length || broken.length ? 1 : 0);
+const code = failed || blocked.length || broken.length ? 1 : 0;
+
+// ---- a computer nobody has measured: offer it, or it stays slow without anybody noticing ----
+const ran = all.filter(({ r }) => r.ms > 0);
+if (offersSizing({ choice, selected: opt.select.length > 0, tests: ran.length })) {
+  const minutes = sizingMinutes(ran.length, oneByOne / ran.length);
+  if (!process.stdin.isTTY || !process.stdout.isTTY) say(`\n${sizingOffer({ command: sizingCommand(cfg), root: cfg.root, minutes })}`);
+  else {
+    say('\nThat was one test at a time: nobody has measured yet how many this computer can take at once.');
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const answer = await new Promise((r) => {
+      rl.question(`Measure it now? About ${minutes} minutes, once. Close heavy programs first. (y = yes, n = never, Enter = later) `, r);
+      rl.once('close', () => r(''));
+    });
+    rl.close();
+    if (/^n(o|ever)?$/i.test(answer.trim())) {
+      declineSizing(cfg);
+      say(`Fine. "${sizingCommand(cfg)}" does it if you change your mind.`);
+    } else if (/^y(es)?$/i.test(answer.trim())) {
+      killAll(); // our own app too: the measurement starts what it needs
+      await new Promise((r) => launch(process.execPath, [path.join(HERE, 'size-workers.mjs')], { cwd: cfg.root, stdio: 'inherit' }).once('close', r));
+    }
+  }
+}
+process.exit(code);
