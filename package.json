@@ -1,6 +1,6 @@
 {
   "name": "cuespec",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Show your AI what your app must do, and see it when that changes. CueSpec Canvas: an AI-first map of user flows. CueSpec QA: AI agents turn that map into end-to-end tests (web + mobile).",
