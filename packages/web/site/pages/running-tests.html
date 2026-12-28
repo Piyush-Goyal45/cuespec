@@ -1,6 +1,6 @@
-<!-- {"menu":"Running tests","about":"Run tests in the order of the map, several at once, with one clear cause when something fails."} -->
+<!-- {"menu":"Running tests","about":"Run tests in the order of your flows, several at once, with one clear cause when something fails."} -->
 <h1>Running tests</h1>
-<p class="lead">One command runs your web tests in the order the map defines, in parallel if your computer allows it.</p>
+<p class="lead">One command runs your web tests in the order your flows define, in parallel if your computer allows it.</p>
 <pre class="copy">node e2e/cuespec.cjs run</pre>
 <p>CueSpec shows the plan and waits for your confirmation. You can also ask your agent: &quot;Run the web tests.&quot; To run part of the suite, add a folder or test ids. Tests that involve a phone have <a href="page:web-and-mobile">their own command</a>.</p>
 
@@ -14,7 +14,7 @@
   <rect x="356" y="150" width="210" height="54" class="ok" /><text x="372" y="174" class="b">Cancel the order</text><text x="372" y="192" class="g">running</text>
   <path d="M584 10V200" stroke="var(--line)" /><text x="602" y="102" class="b">in parallel</text><text x="602" y="120" class="s">each with its own order</text>
 </svg></figure>
-<p>You don&apos;t configure this order. CueSpec reads it from the map: the steps within a flow, and what each flow needs and produces.</p>
+<p>You don&apos;t configure this order. CueSpec reads it from the canvas: the steps within a flow, and what each flow needs and produces.</p>
 
 <h2>When a test fails</h2>
 <figure class="draw"><svg viewBox="0 0 760 210" role="img" aria-label="Place an order fails, so accept and reject are blocked, while an unrelated flow still runs">

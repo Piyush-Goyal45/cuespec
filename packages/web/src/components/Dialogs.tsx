@@ -83,7 +83,7 @@ function GetIt() {
           <b className="text-foreground">CueSpec Canvas:</b> your agent sets it up, draws your flows, and asks you what it can&apos;t know.
         </li>
         <li>
-          <b className="text-foreground">CueSpec QA:</b> try it too. It turns the same map into tests, whenever you like.
+          <b className="text-foreground">CueSpec QA:</b> try it too. It turns the same flows into tests, whenever you like.
         </li>
       </ul>
       <p className="text-xs text-muted-foreground">CueSpec isn&apos;t in the cloud yet, so your agent can&apos;t connect to this website directly.</p>
@@ -120,7 +120,7 @@ const Row = ({ icon, label, about, go, href }: { icon: ReactNode; label: string;
 function Done({ onTour, sawAll }: { onTour: (which: 'short' | 'full') => void; sawAll: boolean }) {
   return (
     <Box title="That was an example">
-      <p>Want this map for your own app?</p>
+      <p>Want this for your own app?</p>
       <button onClick={() => useSpaces.getState().ask('get')} className={cn(main, 'px-4 py-2 text-sm')}>
         Get CueSpec <ArrowRight size={15} />
       </button>
@@ -135,7 +135,7 @@ function Done({ onTour, sawAll }: { onTour: (which: 'short' | 'full') => void; s
 
 function SmallScreen() {
   return (
-    <Box title="This map needs a bigger screen">
+    <Box title="CueSpec Canvas needs a bigger screen">
       <p>Open this page on a computer to try it. On your phone you can read how it works.</p>
       <div className="flex flex-wrap gap-2">
         <a href={DOCS} className={main}>

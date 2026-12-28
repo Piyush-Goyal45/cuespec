@@ -116,7 +116,7 @@ export function MoreMenu() {
       items={[
         { icon: <Download size={14} />, label: 'Download', about: 'All flows as one file', go: () => void download() },
         { icon: <Upload size={14} />, label: 'Upload a file', about: HOSTED ? 'Look at flows somebody sent you' : 'Adds its sections beside yours', go: pickFile },
-        ...(lastRun ? [{ icon: <Activity size={14} />, label: 'Last test run', about: 'Show on the map what passed and what didn\'t', go: () => useLive.getState().show() }] : []),
+        ...(lastRun ? [{ icon: <Activity size={14} />, label: 'Last test run', about: 'Show on the canvas what passed and what didn\'t', go: () => useLive.getState().show() }] : []),
       ]}
     />
   );

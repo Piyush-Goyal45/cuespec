@@ -206,7 +206,7 @@ function LineInspector({ id }: { id: string }) {
       ) : (
         <>
           <Field label="Label" value={typeof edge.label === 'string' ? edge.label : ''} placeholder="e.g. card declined" onChange={(v) => labelLine(id, v)} />
-          {id.startsWith('link::') && <p className="text-xs text-muted-foreground">A line between two sections is only for reading the map. Tests don&apos;t use it.</p>}
+          {id.startsWith('link::') && <p className="text-xs text-muted-foreground">A line between two sections is only for reading. Tests don&apos;t use it.</p>}
         </>
       )}
     </div>

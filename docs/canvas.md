@@ -164,7 +164,7 @@ results, reports and history are exactly the same without it.
 ![The last flows pass one after the other, the check marks fade, and it is an ordinary map again](images/film-passed.webp)
 
 There is nothing left to do, so the map gets out of your way: every card has its colours back, and the check marks fade after a few
-seconds. The result stays in the bar. **Show on map** brings them back, **Hide** takes them away.
+seconds. The result stays in the bar. **Show on canvas** brings them back, **Hide** takes them away.
 
 ### Something failed
 
@@ -183,7 +183,7 @@ An old result never comes up by itself. When you open or reload the canvas you g
 | | On the map | In the bar |
 | --- | --- | --- |
 | Running | colours come back, a moving light, check marks | numbers, **Follow** |
-| All passed | all colours, check marks that fade | "51 passed", **Show on map** |
+| All passed | all colours, check marks that fade | "51 passed", **Show on canvas** |
 | Something failed | a red line, and grey below it, until you hide it | "1 failed, 25 blocked", **Hide** |
 | Stopped by hand | like all passed, or like failed if something was red | "The tests were stopped" |
 

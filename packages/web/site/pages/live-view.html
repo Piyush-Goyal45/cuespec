@@ -1,12 +1,12 @@
-<!-- {"menu":"Live view","about":"Follow a test run on the map: what is being tested, what passed, and where it failed."} -->
+<!-- {"menu":"Live view","about":"Follow a test run on the canvas: what is being tested, what passed, and where it failed."} -->
 <h1>Live view</h1>
-<p class="lead">Follow a test run on the map, step by step, while it happens.</p>
+<p class="lead">Follow a test run on the canvas, step by step, while it happens.</p>
 <figure><img src="shot:film-follow.webp" alt="The view moves from flow to flow while the tests of the example run" /><figcaption>A real run of the example&apos;s 51 web tests, played faster.</figcaption></figure>
 <div class="go"><a href="site:#watch-tests">Watch tests running on the example</a></div>
-<p>No setup is needed. Keep the canvas open and start the tests, with CueSpec or with Playwright. The map turns grey, and each card regains its colour when its test starts.</p>
+<p>No setup is needed. Keep the canvas open and start the tests, with CueSpec or with Playwright. The canvas turns grey, and each card regains its colour when its test starts.</p>
 
 <h2>Read the live view</h2>
-<figure><img src="shot:live.png" alt="The map during a test run, with four parts marked" /><ol><li><b>Progress.</b> The number of running, passed and waiting tests. Select <b>Follow</b> to let the map move along with the tests.</li><li><b>Running.</b> A light moves around the card that is being tested.</li><li><b>Passed.</b> A check mark appears on the card.</li><li><b>Result.</b> Select a card to see its test and, if it failed, the reason.</li></ol></figure>
+<figure><img src="shot:live.png" alt="The canvas during a test run, with four parts marked" /><ol><li><b>Progress.</b> The number of running, passed and waiting tests. Select <b>Follow</b> to let the canvas move along with the tests.</li><li><b>Running.</b> A light moves around the card that is being tested.</li><li><b>Passed.</b> A check mark appears on the card.</li><li><b>Result.</b> Select a card to see its test and, if it failed, the reason.</li></ol></figure>
 <div class="wide"><table>
   <tr><th>Card</th><th>Status</th></tr>
   <tr><td>In colour, with a moving light</td><td>Running</td></tr>
@@ -18,10 +18,10 @@
 </table></div>
 
 <h2>After a successful run</h2>
-<p>The check marks fade, and the normal map returns. Select <b>Show on map</b> to display the result again.</p>
-<figure><img src="shot:film-passed.webp" alt="The last tests pass, then the normal map returns" /></figure>
+<p>The check marks fade, and the normal view returns. Select <b>Show on canvas</b> to display the result again.</p>
+<figure><img src="shot:film-passed.webp" alt="The last tests pass, then the normal view returns" /></figure>
 
 <h2>After a failure</h2>
-<p>In this run, the admin can&apos;t approve a restaurant. That step is outlined in red, and the flows that need an approved restaurant are blocked. The result stays on the map until you hide it.</p>
+<p>In this run, the admin can&apos;t approve a restaurant. That step is outlined in red, and the flows that need an approved restaurant are blocked. The result stays on the canvas until you hide it.</p>
 <figure><img src="shot:film-failed.webp" alt="One step fails, the flows that depend on it are blocked, and the inspector shows the reason" /></figure>
 <div class="note"><b>Availability</b><p>The live view works in your own project, because that is where tests run. Blocking requires CueSpec&apos;s <code>run</code> command; plain Playwright starts every test. Tests that involve a phone are not displayed yet.</p></div>

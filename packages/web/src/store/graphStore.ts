@@ -301,7 +301,7 @@ export const useGraphStore = create<GraphStore>((set, get) => {
       const { content, line } = edits.connect(s.content, s.activeCanvas, source, target);
       if (!line || !change(content)) return;
       const across = line.startsWith('link::');
-      if (across) set({ notice: 'This line joins two sections. It is only for reading the map: tests are not affected.' });
+      if (across) set({ notice: 'This line joins two sections. It is only for reading: tests are not affected.' });
       void draw(placesOf(s.nodes)).then(() =>
         // leave from the sides the person drew it from
         set((now) => ({ edges: applyLanes(now.edges.map((e) => (e.id === line ? { ...e, sourceHandle: sourceHandle ?? 'bottom', targetHandle: targetHandle ?? 'top' } : e)), now.centerX) })),

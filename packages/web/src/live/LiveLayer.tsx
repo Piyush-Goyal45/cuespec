@@ -245,15 +245,15 @@ export function LiveBar() {
           </button>
         )}
         {running ? (
-          <button onClick={() => setFollow(!follow)} aria-pressed={follow} title="The map glides to the tests that are running" className={cn('flex items-center gap-1 border border-border px-2 py-1', follow ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted')}>
+          <button onClick={() => setFollow(!follow)} aria-pressed={follow} title="The view glides to the tests that are running" className={cn('flex items-center gap-1 border border-border px-2 py-1', follow ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted')}>
             <LocateFixed size={12} /> Follow
           </button>
         ) : (
-          <button onClick={shown ? hide : show} title={shown ? 'Back to the normal map' : 'Colour the map with this result'} className="flex items-center gap-1 border border-border bg-surface px-2 py-1 hover:bg-muted">
-            {shown ? <EyeOff size={12} /> : <Eye size={12} />} {shown ? 'Hide' : 'Show on map'}
+          <button onClick={shown ? hide : show} title={shown ? 'Back to the normal colours' : 'Colour the cards with this result'} className="flex items-center gap-1 border border-border bg-surface px-2 py-1 hover:bg-muted">
+            {shown ? <EyeOff size={12} /> : <Eye size={12} />} {shown ? 'Hide' : 'Show on canvas'}
           </button>
         )}
-        <button onClick={simulation ? () => void stopSimulation() : close} aria-label="Close the test view" title={simulation ? 'Back to where you were' : running ? 'Back to the normal map. The tests go on.' : 'Close. Later: More, "Last test run".'} className="border border-border bg-surface p-1.5 hover:bg-muted">
+        <button onClick={simulation ? () => void stopSimulation() : close} aria-label="Close the test view" title={simulation ? 'Back to where you were' : running ? 'Back to the normal view. The tests go on.' : 'Close. Later: More, "Last test run".'} className="border border-border bg-surface p-1.5 hover:bg-muted">
           <X size={12} />
         </button>
       </span>

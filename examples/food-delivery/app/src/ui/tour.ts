@@ -49,7 +49,7 @@ const STEPS: { look: string; title: string; text: string; before?: () => Promise
       document.querySelector(row)?.setAttribute('data-tour', 'new-order');
     },
   },
-  { look: '#its-map', title: 'All of this is on one map', text: 'CueSpec Canvas shows every step, and who sees what.' },
+  { look: '#its-map', title: 'All of this is on one canvas', text: 'CueSpec Canvas shows every step, and who sees what.' },
 ];
 
 let running: Driver | null = null;

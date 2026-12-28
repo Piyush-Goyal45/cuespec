@@ -27,7 +27,7 @@ function goesTo(s: GraphStore): string {
     return name.includes('::') ? `${title(splitId(name).section)}, group ${splitId(name).id}` : title(name);
   }
   if (id && splitId(id).section !== LOOSE_SECTION) return title(splitId(id).section);
-  return s.viewMode === 'single' && s.activeId ? title(s.activeId) : 'the map, in no section';
+  return s.viewMode === 'single' && s.activeId ? title(s.activeId) : 'the canvas, in no section';
 }
 
 export function AddMenu() {

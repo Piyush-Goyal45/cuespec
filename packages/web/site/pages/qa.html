@@ -1,12 +1,12 @@
-<!-- {"menu":"QA overview","about":"CueSpec QA turns the approved map into end-to-end tests, and explains what every failure means."} -->
+<!-- {"menu":"QA overview","about":"CueSpec QA turns the approved flows into end-to-end tests, and explains what every failure means."} -->
 <h1>QA overview</h1>
-<p class="lead">CueSpec QA turns the approved map into end-to-end tests that check your app the way its users see it.</p>
-<p>AI agents can write tests quickly. The difficult part is making sure that those tests check the right thing. CueSpec QA solves this by separating two jobs: <b>people decide what is correct</b>, on the map, and <b>agents do the work</b> of writing, running and explaining the tests. Web tests use Playwright, mobile tests use Flutter.</p>
+<p class="lead">CueSpec QA turns the approved flows into end-to-end tests that check your app the way its users see it.</p>
+<p>AI agents can write tests quickly. The difficult part is making sure that those tests check the right thing. CueSpec QA solves this by separating two jobs: <b>people decide what is correct</b>, on the canvas, and <b>agents do the work</b> of writing, running and explaining the tests. Web tests use Playwright, mobile tests use Flutter.</p>
 
 <h2>Problems it solves</h2>
 <div class="wide"><table>
   <tr><th>Common problem</th><th>How CueSpec QA handles it</th></tr>
-  <tr><td><b>Tests confirm the bugs.</b> An agent reads the code to learn what is correct, so existing mistakes become expected results.</td><td>Expected results come from the reviewed map. The code only shows how to operate the app and which other cases exist.</td></tr>
+  <tr><td><b>Tests confirm the bugs.</b> An agent reads the code to learn what is correct, so existing mistakes become expected results.</td><td>Expected results come from the reviewed flows. The code only shows how to operate the app and which other cases exist.</td></tr>
   <tr><td><b>Tests are hard to review.</b> Few people read a thousand lines of test code.</td><td>You review plain-English cards before any test is written.</td></tr>
   <tr><td><b>Tests take shortcuts.</b> Data is written directly into the database, so tests pass in situations no user can reach.</td><td>Tests <a href="page:test-setup">reach every situation</a> through the app itself.</td></tr>
   <tr><td><b>One bug causes forty failures.</b></td><td>Tests that depend on a broken step are <a href="page:running-tests#when-a-test-fails">reported as blocked</a>. You see one failure, with its cause.</td></tr>
@@ -19,7 +19,7 @@
   <li><b>Approve.</b> You correct the cards and confirm them. No test is written from an unreviewed flow.</li>
   <li><b>Write.</b> The agent <a href="page:writing-tests">writes the tests</a> from the approved cards.</li>
   <li><b>Review.</b> A second agent, without knowledge of the first one&apos;s work, looks for mistakes in them.</li>
-  <li><b>Run.</b> The tests run against your app, and you can <a href="page:live-view">follow them on the map</a>.</li>
+  <li><b>Run.</b> The tests run against your app, and you can <a href="page:live-view">follow them on the canvas</a>.</li>
   <li><b>Explain.</b> Each failure is classified as <a href="page:results">a problem in the app or in the test</a>.</li>
 </ol>
 

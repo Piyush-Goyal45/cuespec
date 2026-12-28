@@ -58,8 +58,8 @@ function SectionRow({ section, open, onMap, together }: { section: SectionChange
         </button>
         {!whole && <button
           onClick={() => void show(section.id, true)}
-          title={onMap ? 'Take it off the map' : 'Show it together with what is on the map (or Ctrl+click its name)'}
-          aria-label={onMap ? `Take ${title} off the map` : `Also show ${title}`}
+          title={onMap ? 'Take it off the canvas' : 'Show it together with what is on the canvas (or Ctrl+click its name)'}
+          aria-label={onMap ? `Take ${title} off the canvas` : `Also show ${title}`}
           className={cn('mr-1.5 shrink-0 p-1 text-muted-foreground hover:text-foreground focus:opacity-100', onMap && !together ? 'invisible' : 'opacity-0 group-hover:opacity-100')}
         >
           {onMap ? <Minus size={13} /> : <Plus size={13} />}
@@ -273,7 +273,7 @@ export function CompareView() {
             ))}
           </span>
         )}
-        <label data-tour="show-all" title="The whole map: what is the same is dimmed, the changes stand out" className="flex cursor-pointer items-center gap-1.5 border border-transparent px-2 py-1 text-xs">
+        <label data-tour="show-all" title="Everything: what is the same is dimmed, the changes stand out" className="flex cursor-pointer items-center gap-1.5 border border-transparent px-2 py-1 text-xs">
           <input type="checkbox" checked={shown === 'map'} onChange={(e) => void showAll(e.target.checked)} className="h-3.5 w-3.5 cursor-pointer accent-check" />
           Show all sections
         </label>
