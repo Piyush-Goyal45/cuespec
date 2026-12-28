@@ -38,6 +38,7 @@
       .toc a.here { color: var(--ink); border-left-color: var(--ink); font-weight: 500; }
       h1 { font-size: clamp(28px, 5vw, 38px); line-height: 1.2; letter-spacing: -0.02em; margin: 40px 0 8px; }
       h2 { font-size: 23px; line-height: 1.3; letter-spacing: -0.01em; margin: 64px 0 6px; }
+      h3 { font-size: 18px; line-height: 1.35; margin: 34px 0 4px; }
       p { margin: 10px 0; }
       .lead { font-size: 18px; color: var(--soft); }
       figure { margin: 22px 0; border: 1px solid var(--line); background: var(--panel); }
@@ -227,6 +228,12 @@
         <h2 id="live">Watch tests run</h2>
         <p>While tests run on your computer, the map lights up by itself.</p>
         <figure class="shot"><img src="docs/live.png" width="1813" height="1067" loading="lazy" alt="The map while tests run: two cards are being tested, the ones above them have passed" /><ol><li>How many are running, passed or waiting. <b>Follow</b> on the right lets the map glide along.</li><li>A green light goes round what is being tested now.</li><li>A tick: it passed. This card has one test for each row of its table.</li><li>Click a card to see its result, and the reason when it failed.</li></ol></figure>
+        <h3>All passed</h3>
+        <p>The whole map is green for a moment. Then it is your normal map again. <b>Show on map</b> brings the colours back.</p>
+        <figure class="shot"><img src="docs/film-passed.webp" width="1100" height="640" loading="lazy" alt="The last tests pass, the map turns green and fades back to normal" /></figure>
+        <h3>Something failed</h3>
+        <p>Here the admin can&apos;t approve a restaurant. That card turns red, and everything that needs an approved restaurant is not even tried. So you see <b>one</b> problem. It stays on the map until you hide it.</p>
+        <figure class="shot"><img src="docs/film-failed.webp" width="1200" height="680" loading="lazy" alt="One card turns red, the flows below it are blocked, and a click shows the reason" /></figure>
         <table>
           <tr><td><span class="c" style="background: #16a34a"></span><b>Green</b></td><td>running or passed</td></tr>
           <tr><td><span class="c" style="background: #dc2626"></span><b>Red</b></td><td>failed</td></tr>

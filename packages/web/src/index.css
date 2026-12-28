@@ -357,9 +357,22 @@ body {
 .live-tint {
   border-radius: 12px !important;
 }
+.live-in {
+  animation: live-in 0.35s ease-out;
+}
+@keyframes live-in {
+  from {
+    opacity: 0;
+  }
+}
+.live-out {
+  opacity: 0;
+  transition: opacity 0.7s ease-out; /* FADE in live/live.ts */
+}
 @media (prefers-reduced-motion: reduce) {
   .live-run,
-  .live-dot {
+  .live-dot,
+  .live-in {
     animation: none;
   }
 }

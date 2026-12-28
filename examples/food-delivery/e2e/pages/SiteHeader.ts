@@ -16,8 +16,15 @@ export class SiteHeader {
     return this.nav.getByRole('link', { name, exact: true });
   }
 
+  /**
+   * Click a link in the header and wait until the page has really been drawn again. The old one stays on the screen until the
+   * new one has its data, and when both look the same (you open the page you are already on) a test would type into a form that
+   * is about to be replaced. It happened: a resubmitted application went out with the old licence number.
+   */
   async open(name: string): Promise<void> {
+    const old = await this.page.evaluateHandle(() => document.querySelector('main')?.firstElementChild ?? null);
     await this.link(name).click();
+    await this.page.waitForFunction((el) => !el?.isConnected, old);
   }
 
   /** The first name shown after sign-in (a span labelled "Signed in as"). */

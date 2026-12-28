@@ -46,7 +46,7 @@ export function FlowNode({ id, data, selected }: NodeProps<PmNode>) {
 
   return (
     <div
-      className={cn('pm-card relative w-[260px] border bg-surface text-foreground', dashed && 'border-dashed', diff === 'same' && 'opacity-30 grayscale', diff === 'removed' && 'opacity-80', !diff && fade)}
+      className={cn('pm-card transition-opacity duration-500 relative w-[260px] border bg-surface text-foreground', dashed && 'border-dashed', diff === 'same' && 'opacity-30 grayscale', diff === 'removed' && 'opacity-80', !diff && fade)}
       style={{
         borderColor: accent,
         borderLeftWidth: 4,

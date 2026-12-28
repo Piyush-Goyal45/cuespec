@@ -1,13 +1,13 @@
 /** LIVE TESTS, the part one sees: a light round the flow and the card whose test runs, and a bar with the numbers. */
 import { useEffect, useRef, useState } from 'react';
 import { ViewportPortal, useReactFlow, useStore } from '@xyflow/react';
-import { Ban, Check, LocateFixed, PenLine, X } from 'lucide-react';
+import { Ban, Check, Eye, EyeOff, LocateFixed, PenLine, X } from 'lucide-react';
 import { useGraphStore } from '../store/graphStore';
 import { absolute, sizeOf } from '../store/view';
 import type { CanvasNode } from '../flow/types';
 import { cn } from '../utilities/cn';
 import { useLive, watchTests } from './live';
-import { totals } from './marks';
+import { needsLook, totals } from './marks';
 import type { Mark, State } from './marks';
 
 const COLOUR: Record<State, string> = {
@@ -36,7 +36,8 @@ const told = (m: Mark) => (m.total < 2 || m.s === 'blocked' ? null : m.s === 'fa
 
 /** On a card. Drawn inside it, so it moves with it. */
 export function LiveCard({ id }: { id: string }) {
-  const mark = useLive((s) => (s.open ? s.cards[id] : undefined));
+  const mark = useLive((s) => (s.colours ? s.cards[id] : undefined));
+  const fading = useLive((s) => s.fading);
   const grow = useGrow();
   if (!mark || mark.s === 'waiting' || mark.s === 'out') return null;
   const far = grow >= FAR;
@@ -44,7 +45,7 @@ export function LiveCard({ id }: { id: string }) {
   const Icon = mark.s === 'passed' ? Check : mark.s === 'failed' ? X : mark.s === 'blocked' ? Ban : mark.s === 'none' ? PenLine : null;
   const word = mark.saved ? 'Saved' : told(mark) ?? (mark.s === 'passed' ? null : WORD[mark.s]);
   return (
-    <>
+    <div className={cn('live-in', fading && 'live-out')}>
       {coloured && <div className="live-tint pointer-events-none absolute inset-0" style={{ background: COLOUR[mark.s], opacity: far ? 0.45 : mark.s === 'running' ? 0.16 : 0.1 }} />}
       {(coloured || mark.s === 'blocked') && <Ring mark={mark} radius={12} line={(mark.way ? 1.5 : 3) * grow} />}
       {!far && !(mark.way && !mark.saved) && (Icon || word) && (
@@ -57,14 +58,14 @@ export function LiveCard({ id }: { id: string }) {
           {word}
         </span>
       )}
-    </>
+    </div>
   );
 }
 
 /** Cards fade while they wait or can't run, so that the eye goes to what happens now. */
 export const useLiveFade = (id: string) =>
   useLive((s) => {
-    if (!s.open) return '';
+    if (!s.colours || s.fading) return '';
     const state = s.cards[id]?.s;
     return state === 'running' || state === 'passed' || state === 'failed' ? '' : state === 'blocked' || state === 'none' ? 'opacity-60 grayscale' : 'opacity-60';
   });
@@ -80,13 +81,14 @@ function around(nodes: CanvasNode[], cards: string[], space: number) {
 
 /** Round every flow that has tests in this run. */
 export function LiveFlows() {
-  const open = useLive((s) => s.open);
-  return open ? <Boxes /> : null;
+  const colours = useLive((s) => s.colours);
+  return colours ? <Boxes /> : null;
 }
 function Boxes() {
   const nodes = useGraphStore((s) => s.nodes);
   const shape = useLive((s) => s.shape);
   const flows = useLive((s) => s.flows);
+  const fading = useLive((s) => s.fading);
   const grow = useGrow();
   if (!shape) return null;
   return (
@@ -96,7 +98,7 @@ function Boxes() {
         const box = mark && mark.s !== 'out' && mark.s !== 'waiting' ? around(nodes, f.cards, 20) : null;
         if (!mark || !box) return null;
         return (
-          <div key={f.id} data-live-flow={mark.s} className="pointer-events-none absolute" style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.width, height: box.height, zIndex: 1 }}>
+          <div key={f.id} data-live-flow={mark.s} className={cn('live-in pointer-events-none absolute', fading && 'live-out')} style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.width, height: box.height, zIndex: 1 }}>
             {mark.s !== 'blocked' && <div className="absolute inset-0" style={{ background: COLOUR[mark.s], opacity: mark.s === 'running' ? 0.1 : 0.05 }} />}
             <Ring mark={mark} radius={0} line={3 * grow} />
             {grow < FAR && (
@@ -116,7 +118,8 @@ function Boxes() {
 
 /** The map glides to a flow whose tests run, and stays there while they do. Moving the map by hand ends it. */
 function useFollow() {
-  const on = useLive((s) => s.open && s.follow);
+  const on = useLive((s) => s.colours && s.follow && s.run?.endedAt === null);
+  const well = useLive((s) => s.colours && s.follow && s.run !== null && s.run.endedAt !== null && !needsLook(s.run));
   const flows = useLive((s) => s.flows);
   const runId = useLive((s) => s.run?.id);
   const map = useReactFlow();
@@ -139,6 +142,10 @@ function useFollow() {
     there.current = to.id;
     void map.fitBounds(box, { duration: 700 });
   }, [flows, on, map]);
+  // followed to the end and all is well: step back, so that the whole map is seen green for a moment
+  useEffect(() => {
+    if (well) void map.fitView({ padding: 0.06, duration: 1100 });
+  }, [well, map]);
   useEffect(() => {
     if (!on) return;
     const byHand = (e: Event) => e.target instanceof Element && e.target.closest('.react-flow') && useLive.getState().setFollow(false);
@@ -155,8 +162,8 @@ const seconds = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `$
 
 /** Always there and watching; to be seen only while tests run, or right after. */
 export function LiveBar() {
-  const { run, open, follow, cards } = useLive();
-  const { close, setFollow } = useLive.getState();
+  const { run, open, colours, fading, follow, cards } = useLive();
+  const { close, setFollow, show, hide } = useLive.getState();
   const [now, setNow] = useState(Date.now());
   useEffect(watchTests, []);
   useFollow();
@@ -169,7 +176,8 @@ export function LiveBar() {
   if (!open || !run) return null;
   const t = totals(run);
   const none = Object.values(cards).filter((m) => m.s === 'none').length;
-  const what = running ? 'Tests are running' : run.stopped ? 'The tests were stopped' : t.failed ? 'Tests finished, not all passed' : 'All tests finished';
+  const what = running ? 'Tests are running' : run.stopped ? 'The tests were stopped' : needsLook(run) ? 'Tests are over: please look' : 'Tests are over: all passed';
+  const shown = colours && !fading;
   return (
     <div data-live="bar" role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-bar px-4 py-1.5 text-xs">
       <b className="flex items-center gap-1.5">
@@ -186,10 +194,16 @@ export function LiveBar() {
         {none > 0 && <span className="text-muted-foreground">{none} {none === 1 ? 'step has' : 'steps have'} no test yet</span>}
       </span>
       <span className="ml-auto flex items-center gap-1.5">
-        <button onClick={() => setFollow(!follow)} aria-pressed={follow} title="The map glides to the tests that are running" className={cn('flex items-center gap-1 border border-border px-2 py-1', follow ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted')}>
-          <LocateFixed size={12} /> Follow
-        </button>
-        <button onClick={close} aria-label="Close the test view" title="Back to the normal map. The tests go on." className="border border-border bg-surface p-1.5 hover:bg-muted">
+        {running ? (
+          <button onClick={() => setFollow(!follow)} aria-pressed={follow} title="The map glides to the tests that are running" className={cn('flex items-center gap-1 border border-border px-2 py-1', follow ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-muted')}>
+            <LocateFixed size={12} /> Follow
+          </button>
+        ) : (
+          <button onClick={shown ? hide : show} title={shown ? 'Back to the normal map' : 'Colour the map with this result'} className="flex items-center gap-1 border border-border bg-surface px-2 py-1 hover:bg-muted">
+            {shown ? <EyeOff size={12} /> : <Eye size={12} />} {shown ? 'Hide' : 'Show on map'}
+          </button>
+        )}
+        <button onClick={close} aria-label="Close the test view" title={running ? 'Back to the normal map. The tests go on.' : 'Close. Later: More, "Last test run".'} className="border border-border bg-surface p-1.5 hover:bg-muted">
           <X size={12} />
         </button>
       </span>

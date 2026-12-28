@@ -107,11 +107,11 @@ try {
   // ---- tests are running: everything before paying has passed, paying and the declined card are on their way ----
   const pay = [...idsOf('checkout', 'co-pay'), ...idsOf('checkout', 'co-declined')];
   const until = all.indexOf(pay[0]);
-  let tell = tellLive(data, { by: 'runner', tests: all });
+  const tell = tellLive(data, { by: 'runner', tests: all });
   all.slice(0, until).forEach((id) => tell.end(id, { status: 'passed', ms: 1500 }));
   pay.forEach((id) => tell.start(id));
   began(52);
-  let page = await open({ width: 1360, height: 800 });
+  const page = await open({ width: 1360, height: 800 });
   await section(page, 'Cart & Checkout');
   await page.locator('[data-live=bar]').waitFor();
   await zoomTo(page, 'checkout::co-address');
@@ -123,30 +123,6 @@ try {
   await page.evaluate(drawMarks, [['[data-live=total]', 'br'], [node('checkout::co-pay')], [node('checkout::co-address')], ['[data-live=results]']]);
   await page.screenshot({ path: join(site, 'live.png') });
   await page.context().close();
-
-  // ---- one is red: approving a restaurant failed, so everything below it is blocked ----
-  const [approve] = idsOf('accounts', 'ar-approve');
-  const below = all.slice(all.indexOf(idsOf('menu', 'md-fill')[0]));
-  tell = tellLive(data, { by: 'runner', tests: all });
-  for (const id of all) if (id !== approve && !below.includes(id)) tell.end(id, { status: 'passed', ms: 1500 });
-  tell.end(approve, { status: 'failed', ms: 11100, error: 'Expected: "Approved"\nReceived: "Under review"\n\nThe restaurant is still in the review queue after "Approve".' });
-  below.forEach((id) => tell.blocked(id, approve));
-  tell.done();
-  began(39);
-  page = await open();
-  await page.locator('[data-live=bar]').waitFor();
-  await page.getByRole('button', { name: 'All sections' }).click();
-  await page.waitForTimeout(700);
-  await page.addStyleTag({ content: '.react-flow__minimap{display:none}' });
-  await zoomTo(page, 'accounts::ar-approve');
-  await wheel(page, 4);
-  // the whole red flow, not only its right half
-  await page.mouse.move(1010, 660);
-  await page.mouse.down();
-  await page.mouse.move(1190, 640, { steps: 8 });
-  await page.mouse.up();
-  await page.locator(node('accounts::ar-approve')).click();
-  await save(page, 'canvas-live-failed');
 } finally {
   await browser.close();
   server.kill();

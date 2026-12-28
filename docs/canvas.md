@@ -136,21 +136,46 @@ While tests run on this computer, an open canvas shows it. There is nothing to s
 with a plain `npx playwright test`, and with Playwright's own window (`--ui`). The canvas only watches. The tests, their
 results, reports and history are exactly the same without it.
 
-![Tests are running: two steps of the checkout are being tested, everything above them has passed](images/canvas-live.png)
+### While they run
 
-- **On the map:** a green light goes round the flow and the card whose test is running. Done and passed is green, failed is
-  red. A dashed grey card is **blocked**: it didn't run, because a test above it failed. A data-sheet card counts its rows
-  ("3 of 7"). A saved account says **Saved** when the test that proves it has passed.
+![Two steps of the checkout are being tested; everything above them has passed](images/canvas-live.png)
+
+- **On the map:** a green light goes round the flow and the card whose test is running. A tick means passed. A data-sheet
+  card counts its rows ("3 of 7"). A saved account says **Saved** when the test that proves it has passed.
 - **Dim cards** wait, or aren't part of this run. **No test yet** marks a step that is designed, but has no test.
-- **The bar** under the top bar has the numbers. **Follow** lets the map glide to the flow that is running, until you move the map
-  yourself. **✕** closes the view; the tests go on.
-- **Click a card** to see its tests on the right: passed or failed, how long it took, and the error.
+- **The bar** has the numbers. **Follow** lets the map glide to the flow that is running, until you move the map yourself.
+- **✕** closes the view; the tests go on.
 
-  ![One test failed: its card is red with the reason on the right, and the flows below it are blocked](images/canvas-live-failed.png)
+### All passed
 
-- The result stays for ten minutes after a run. Later: **⋯ → Last test run**.
+![The last tests pass, the whole map is green for a moment, and then it is an ordinary map again](images/film-passed.webp)
 
-Web + phone tests, which run through the engine, aren't shown yet.
+There is nothing left to do, so the map gets out of your way: the green fades after a few seconds. The result stays in the bar.
+**Show on map** brings the colours back, **Hide** takes them away.
+
+### Something failed
+
+![Approving a restaurant fails: its card turns red, everything below is blocked, and a click shows the reason](images/film-failed.webp)
+
+- **Red** is what failed. Click the card: its tests are on the right, with the error.
+- **Dashed grey** is **blocked**: it didn't run, because a test above it failed. Here one broken approval blocks 25 tests, and you
+  see one problem, not 26.
+- This stays on the map until you press **Hide** or **✕**. It needs somebody to look.
+
+### Later
+
+An old result never comes up by itself. When you open or reload the canvas you get the ordinary map, and
+**⋯ → Last test run** shows the last run again.
+
+| | On the map | In the bar |
+| --- | --- | --- |
+| Running | lights, ticks | numbers, **Follow** |
+| All passed | green, then it fades | "51 passed", **Show on map** |
+| Something failed | red and dashed grey, until you hide it | "1 failed, 25 blocked", **Hide** |
+| Stopped by hand | like all passed, or like failed if something was red | "The tests were stopped" |
+
+The films show real runs of the example's 51 web tests, played faster ([how they are made](../tools/demo/films.mjs)). Web + phone
+tests, which run through the engine, aren't shown yet.
 
 ## Download and upload
 

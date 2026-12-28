@@ -9,14 +9,21 @@ import { useGraphStore } from '../store/graphStore';
 import { sectionKey } from '../store/edits';
 import { sectionsOn } from '../store/view';
 import type { Content } from '../store/types';
-import { marksOf, readShape, sum } from './marks';
+import { marksOf, readShape, screenFor, sum } from './marks';
 import type { Mark, Shape } from './marks';
 
-const RECENT = 10 * 60_000; // a run that ended before that is only shown when somebody asks for it
+/** All passed: the green stays this long, then the map is an ordinary map again. */
+const STAY = 5000;
+export const FADE = 700;
 
 interface LiveState {
   run: LiveRun | null;
+  /** the bar with the numbers */
   open: boolean;
+  /** the map shows the tests */
+  colours: boolean;
+  /** the colours are on their way out */
+  fading: boolean;
   /** the map glides to the flow whose tests run */
   follow: boolean;
   shape: Shape | null;
@@ -24,6 +31,7 @@ interface LiveState {
   flows: Record<string, Mark>;
   close: () => void;
   show: () => void;
+  hide: () => void;
   setFollow: (on: boolean) => void;
 }
 
@@ -37,23 +45,37 @@ const kept = () => {
 };
 
 let closed: string | null = null; // the run somebody closed: it doesn't come back by itself
+let later: ReturnType<typeof setTimeout> | undefined;
+/** Colours out, softly, after a while. Whatever a person presses meanwhile wins. */
+function fadeAfter(ms: number): void {
+  clearTimeout(later);
+  later = setTimeout(() => {
+    useLive.setState({ fading: true });
+    later = setTimeout(() => useLive.setState({ fading: false, colours: false }), FADE);
+  }, ms);
+}
 
 export const useLive = create<LiveState>((set, get) => ({
   run: null,
   open: false,
+  colours: false,
+  fading: false,
   follow: typeof window !== 'undefined' && kept(),
   shape: null,
   cards: {},
   flows: {},
   close: () => {
     closed = get().run?.id ?? null;
-    set({ open: false });
+    clearTimeout(later);
+    set({ open: false, colours: false, fading: false });
   },
   show: () => {
     closed = null;
-    set({ open: true });
+    clearTimeout(later);
+    set({ open: true, colours: true, fading: false });
     draw();
   },
+  hide: () => fadeAfter(0),
   setFollow: (follow) => {
     set({ follow });
     try {
@@ -92,9 +114,9 @@ const keep = (old: Record<string, Mark>, now: Record<string, Mark>) => {
 };
 
 function draw(): void {
-  const { run, open, cards, flows } = useLive.getState();
+  const { run, colours, cards, flows } = useLive.getState();
   const shape = shapeNow();
-  if (!run || !open || !shape) return;
+  if (!run || !colours || !shape) return;
   useLive.setState({ shape, cards: keep(cards, marksOf(run, shape)), flows: keep(flows, Object.fromEntries(shape.flows.map((f) => [f.id, sum(run, f.tests)]))) });
 }
 
@@ -102,6 +124,7 @@ function draw(): void {
 export function watchTests(): () => void {
   if (HOSTED) return () => {};
   let seen = '';
+  let first = true; // the page has just been opened
   let timer = 0;
   let over = false;
   const ask = async () => {
@@ -112,10 +135,17 @@ export function watchTests(): () => void {
         if (over) return;
         seen = news.stamp;
         const run = news.run;
-        const fresh = run !== null && run.id !== closed && (run.endedAt === null || Date.now() - run.endedAt < RECENT);
-        const before = useLive.getState();
-        useLive.setState({ run, open: run !== null && (fresh || (before.open && before.run?.id === run.id)) });
+        const b = useLive.getState();
+        const { fade, ...screen } = screenFor({ runId: b.run?.id ?? null, running: b.run?.endedAt === null, open: b.open, colours: b.colours }, run, { first, closed });
+        first = false;
+        // only a run that is going, or another one, may stop the fading: late news about the one that is over must not
+        if (screen.colours && (run?.endedAt === null || run?.id !== b.run?.id)) {
+          clearTimeout(later); // a new run while the last one is fading
+          useLive.setState({ fading: false });
+        }
+        useLive.setState({ run, ...screen });
         draw();
+        if (fade) fadeAfter(STAY);
       }
     } catch {
       // the server is restarting, or an older one that doesn't know this question: just ask again later

@@ -157,3 +157,25 @@ export function totals(run: LiveRun): Record<Exclude<TestState, never>, number> 
   for (const { s } of Object.values(run.tests)) t[s] += 1;
   return t;
 }
+
+/** Is there something a person should look at? */
+export const needsLook = (run: LiveRun) => Object.values(run.tests).some((t) => (t.s === 'failed' && !t.known) || t.s === 'blocked');
+
+/**
+ * What a new picture of the run means for the screen. `open` = the bar is there, `colours` = the map shows the tests.
+ *   running               both
+ *   just over, all well   the bar stays; the colours stay a moment and `fade`
+ *   just over, a red      both stay until somebody closes them
+ *   the page was opened   nothing: an old result never comes up by itself (it is under More, "Last test run")
+ */
+export function screenFor(before: { runId: string | null; running: boolean; open: boolean; colours: boolean }, run: LiveRun | null, how: { first: boolean; closed: string | null }): { open: boolean; colours: boolean; fade: boolean } {
+  const nothing = { open: false, colours: false, fade: false };
+  if (!run || run.id === how.closed) return nothing;
+  if (run.endedAt === null) return before.runId === run.id && before.open ? { open: true, colours: before.colours, fade: false } : { open: true, colours: true, fade: false };
+  if (how.first) return nothing;
+  const justOver = before.runId !== run.id || before.running;
+  if (!justOver) return { open: before.open, colours: before.colours, fade: false };
+  // a run so short that it was over before we looked shows its colours too
+  const colours = before.runId === run.id ? before.colours : true;
+  return { open: true, colours: needsLook(run) || colours, fade: !needsLook(run) && colours };
+}

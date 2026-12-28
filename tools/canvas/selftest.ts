@@ -16,7 +16,7 @@ import { useGraphStore, hasUnsaved } from '../../packages/web/src/store/graphSto
 import { absolute, sizeOf } from '../../packages/web/src/store/view';
 import { compare, wordDiff } from '../../packages/web/src/store/compare';
 import { useCompareStore } from '../../packages/web/src/store/compareStore';
-import { marksOf, readShape } from '../../packages/web/src/live/marks';
+import { marksOf, readShape, screenFor } from '../../packages/web/src/live/marks';
 import type { MapSection } from '../../packages/web/src/live/marks';
 import type { LiveRun, LiveTest } from '../run/live-file.mjs';
 import { liveFile, tellLive } from '../run/live-file.mjs';
@@ -488,6 +488,20 @@ const cases: Record<string, () => void | Promise<void>> = {
   'live: one red row makes the card red, and what is blocked is not red': () => {
     const m = shown(RUN({ 'T-1': 'failed', 'T-2': 'passed', 'T-3': 'passed', 'T-4': 'blocked' }, true));
     assert.deepEqual([m.fill!.s, m.fill!.failed, m.verify!.s], ['failed', 1, 'blocked']);
+  },
+  'live: an old result never comes up by itself, a red one stays, a green one fades': () => {
+    const off = { runId: null, running: false, open: false, colours: false };
+    const during = { runId: 'r', running: true, open: true, colours: true };
+    const news = { first: false, closed: null };
+    const [going, green, red] = [RUN({ 'T-1': 'running' }), RUN({ 'T-1': 'passed' }, true), RUN({ 'T-1': 'failed', 'T-4': 'blocked' }, true)];
+    assert.deepEqual(screenFor(off, green, { first: true, closed: null }), { open: false, colours: false, fade: false });
+    assert.deepEqual(screenFor(off, red, { first: true, closed: null }), { open: false, colours: false, fade: false });
+    assert.deepEqual(screenFor(off, going, { first: true, closed: null }), { open: true, colours: true, fade: false }); // opened during a run
+    assert.deepEqual(screenFor(during, green, news), { open: true, colours: true, fade: true });
+    assert.deepEqual(screenFor(during, red, news), { open: true, colours: true, fade: false });
+    assert.deepEqual(screenFor({ ...off, runId: 'older' }, green, news), { open: true, colours: true, fade: true }); // shorter than one look
+    assert.deepEqual(screenFor(during, going, { first: false, closed: 'r' }), { open: false, colours: false, fade: false }); // somebody closed it
+    assert.deepEqual(screenFor({ runId: 'r', running: false, open: true, colours: false }, green, news), { open: true, colours: false, fade: false }); // it has faded: it stays so
   },
   'live: the canvas server hands out what the runner tells, once per change': () =>
     canvas({ 'manifest.json': manifest(web), 'web.json': FLOW }, async ({ get, dir }) => {

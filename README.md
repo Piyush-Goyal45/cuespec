@@ -36,7 +36,11 @@ It has two parts, and you can use the first without the second:
 ### CueSpec QA: the proof
 
 When you want more than a map, an agent turns the approved flows into end-to-end tests for web and phone: Playwright and
-Flutter.
+Flutter. And you can watch them run, on the same map:
+
+![Tests running on the map: the view glides from flow to flow, cards light up, and at the end everything is green](docs/images/film-follow.webp)
+
+<sub>A real run of the example's 51 web tests, played faster. [What it shows when something fails](docs/canvas.md#something-failed)</sub>
 
 - **Every test checks its feature through the real UI, and nothing is ever seeded.** Rows written straight into a database skip
   what a real user triggers, so such tests pass where no user could ever get. A test here reaches its starting point through
