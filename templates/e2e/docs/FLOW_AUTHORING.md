@@ -68,7 +68,7 @@ Any node may also carry:
 - **Cards in no section** (`sections/loose-cards/`) and lines in `links.json` are a person's sketches. Leave them alone, never
   write a test from them, and never put a flow there. Asked to turn one into a flow? Move it into its section and draft it
   properly.
-- **`hidden`**: shown only under *Show detail*. **Only when the user asks** to hide something (a crowded map), and then
+- **`hidden`**: shown only under *Show detail*. **Only when the user asks** to hide something (a crowded canvas), and then
   exactly what they named. Never on your own initiative, and never as a suggestion: by default every card is shown.
 
 Edges: `flow` (a real step), `reference` (attaches a precondition to a start, off the spine), `comment`

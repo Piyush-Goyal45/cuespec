@@ -14,7 +14,7 @@
  *   node e2e/cuespec.cjs setup                  install and build the canvas (once per CueSpec version)
  *   node e2e/cuespec.cjs where                  which CueSpec is used
  *
- * On the canvas every card is shown. A map too crowded? Ask your agent to hide some flows; "Show detail" brings them back.
+ * On the canvas every card is shown. Too crowded? Ask your agent to hide some flows; "Show detail" brings them back.
  *
  * It looks for CueSpec in this order: CUESPEC_DIR, a folder "cuespec" next to this project, a folder "cuespec" in your
  * home folder. That differs per computer, so it is looked up on every run and never written into the project.

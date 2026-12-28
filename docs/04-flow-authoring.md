@@ -41,7 +41,7 @@ e2e/data/
 Any node may also carry:
 
 - `review`: why a human must look at it. The canvas shows a yellow REVIEW badge.
-- `hidden`: shown only under *Show detail*. Set it only when a person asks for a calmer map; by default every card is shown.
+- `hidden`: shown only under *Show detail*. Set it only when a person asks for a calmer canvas; by default every card is shown.
 
 Edges are `flow` (a step), `reference` (attach a precondition) or `comment` (attach a note).
 

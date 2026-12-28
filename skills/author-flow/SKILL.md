@@ -14,7 +14,7 @@ features it will build on.
 **No `e2e/cuespec.cjs` in the project?** It was set up by an older CueSpec. Say so and offer the upgrade (`e2e-setup`, "A
 project set up by an older CueSpec") before you go on; the commands below need that file.
 
-**Hide steps only when the user asks for it** ("hide the archive flows, the map is too crowded"): set `hidden: true` on exactly
+**Hide steps only when the user asks for it** ("hide the archive flows, the canvas is too crowded"): set `hidden: true` on exactly
 those cards. Never hide, or suggest hiding, anything by yourself. By default every step is shown.
 
 **One flow at a time, and only one the user asked for or agreed to.** Drafting a flow takes several minutes and real

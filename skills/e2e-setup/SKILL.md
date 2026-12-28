@@ -113,15 +113,15 @@ Offer this, never do it unasked. Everything keeps working without it, except the
 Create `e2e/data/manifest.json` with the canvases (e.g. `web`, `mobile`) and an empty `sections` list. Use
 `../../examples/food-delivery/data` as the reference format.
 
-**Ask which way the map should run**, and let the user see both first:
+**Ask which way the flows should run**, and let the user see both first:
 
 > "Your flows can run **down** (vertical: each step below the last one, each feature below the one before) or **to the
 > right** (horizontal: like reading a line). There is a picture of both here:
-> https://github.com/Piyush-Goyal45/cuespec/blob/main/docs/canvas.md#the-whole-map. Which one do you want? You can change it later; no flow has to be redrawn."
+> https://github.com/Piyush-Goyal45/cuespec/blob/main/docs/canvas.md#all-sections-together. Which one do you want? You can change it later; no flow has to be redrawn."
 
 Write the answer as `"direction": "vertical"` or `"horizontal"` in `manifest.json`, next to `project`. No preference: `vertical`.
 
-## 4. Propose the section map
+## 4. Propose the section list
 
 From the documents and the UI routes, propose the features as sections, in **spine order** (what must exist
 first: accounts → shared Store → the features that need it). Show the list to the user for approval. Don't draft

@@ -19,7 +19,7 @@ when only they can answer.
   show exactly what it will do (files and commands) and wait for OK. If the user says "approve all" / "go ahead
   with everything", stop asking per stage, but still stop on anything unexpected.
 - **Explain, then ask, one at a time.** A choice the user may not know (how tests get to their starting point, which way
-  the map runs, fast mode) gets a message of its own: what it is, what each answer means for them, your suggestion, and
+  the flows run, fast mode) gets a message of its own: what it is, what each answer means for them, your suggestion, and
   the question. Wait for the answer before the next one. Plain facts that need no explaining (the product's name, where the
   documents are, who decides) may come together, at most three per message. Skip every question that doesn't apply here or
   that the project already answers. The rest can wait, or go on the canvas as notes.
@@ -36,7 +36,7 @@ when only they can answer.
 2. **Learn the product**: what it is, who uses it, where the requirement documents are, who decides questions,
    and **how tests should reach their starting point** (through your app's API, recommended, or the screens).
 3. **Write the instruction files** that tell any AI agent how testing works here.
-4. **Open the canvas**, the visual map where flows are drawn and reviewed.
+4. **Open the canvas**, where flows are drawn and reviewed.
 5. **Agree the feature list**, in the order things depend on each other.
 6. **Draft the first flow** for you to review on the canvas.
 7. **Write and check the first tests** from the flow you approved, then run them.
@@ -64,7 +64,7 @@ decisions come first, then the documents, then the code; an assumption becomes a
 ## Stage 3: write the instruction files
 
 Follow steps 2 and 3 of `../e2e-setup/SKILL.md` (templates, routing table, flow data
-folder). Two of its choices come here, each explained and asked on its own: **which way the map runs** (step 3), and on
+folder). Two of its choices come here, each explained and asked on its own: **which way the flows run** (step 3), and on
 Windows **fast mode** (step 2). Show the list of files first. The personal `personal-AGENTS.md` is only offered, never installed without
 an explicit yes.
 
@@ -77,7 +77,7 @@ node e2e/cuespec.cjs setup         # once: installs the canvas's packages in the
 node e2e/cuespec.cjs canvas        # in the background → http://localhost:7790
 ```
 
-Tell the user the address and what they will see (an empty map until stage 6). If port 7790 is busy, ask before
+Tell the user the address and what they will see (an empty canvas until stage 6). If port 7790 is busy, ask before
 picking another (`--port`).
 
 ## Stage 5: agree the feature list

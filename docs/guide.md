@@ -37,9 +37,9 @@ CueSpec is the set of habits, files and tools that fixed these, one incident at 
 > **Draw the flow. Approve it. Prove it.**
 
 1. **Draw:** before any test exists, the agent writes down what the product should do, as plain sentences on a
-   visual map (the canvas): "The customer pays. The customer sees Total $36.49. The restaurant sees the order
+   visual canvas: "The customer pays. The customer sees Total $36.49. The restaurant sees the order
    under Incoming. The other restaurant sees nothing."
-2. **Approve:** a person reads the map and corrects it. This is the review. Sentences are easy to check; code
+2. **Approve:** a person reads the flows and corrects them. This is the review. Sentences are easy to check; code
    isn't.
 3. **Prove:** only now does the agent write tests, one per approved sentence, driving the real app.
 
@@ -50,7 +50,7 @@ The full loop: [01 — The method](01-method.md).
 
 ---
 
-## Chapter 3. The canvas: a map of the product
+## Chapter 3. The canvas: the product at a glance
 
 The canvas is a small web app that draws your flows. Each **section** is one feature (Accounts, Menu,
 Checkout…). Inside a section, each **workflow** is one journey, drawn as boxes and arrows:
@@ -62,7 +62,7 @@ Checkout…). Inside a section, each **workflow** is one journey, drawn as boxes
 That last point is the backbone. Ends and starts carry names, called **handles** (`filled-cart`,
 `placed-order`). They chain the whole product into one tree, from sign-up at the top to delivery at the bottom.
 
-A few more pieces you'll see on the map:
+A few more pieces you'll see on the canvas:
 
 - **Versions.** One workflow can end in different ways. Same start, different ends become 1.1, 1.2 (card
   accepted, card declined). A different start becomes version 2 (cancel from "placed" vs cancel from
@@ -187,7 +187,7 @@ SUBJECT  — restaurant: in Preparing, gone from Incoming
 AFFECTED — customer: "Preparing — ready in about 20 min" and the notice
 ```
 
-The test's id (`E2E-30-001`) is also written on the canvas box it proves, so you can go from map to test and
+The test's id (`E2E-30-001`) is also written on the canvas box it proves, so you can go from canvas to test and
 back.
 
 ### Many tests at the same time
@@ -202,7 +202,7 @@ needs what, so that is where the order comes from. You see the plan before anyth
 shows it: a card gets its colours when its test runs, a check mark when it passed, a red line when it failed, and it stays
 grey when it was blocked.
 
-![Tests running on the map](images/canvas-live.png)
+![Tests running on the canvas](images/canvas-live.png)
 
 Inside a flow it is the same: "verify the email" waits for "sign up", and goes on with that very person.
 
