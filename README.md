@@ -345,6 +345,15 @@ Read [01 — The method](docs/01-method.md), then the topic you need:
 | — | [The canvas](docs/canvas.md) | every canvas feature, with screenshots |
 | — | [Playwright tutorial](docs/tutorial.md) | 15 minutes, hands-on, reading the Forkful tests line by line |
 
+## Fun fact
+
+This is how the canvas looked in my head before any of it existed. I drew it by hand in three to four hours, turned the drawing into
+text an AI could read, and built the tool from that.
+
+![The first hand-drawn sketch of the canvas: boxes for features, small cards inside them, and arrows from one card to the next](docs/images/first-drawing.png)
+
+<sub>The words are scrambled on purpose: the flows belong to a private project.</sub>
+
 ## License
 
 [MIT](LICENSE). Built by Piyush Goyal.
